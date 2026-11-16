@@ -15,7 +15,9 @@ It builds on M01's [kingdom overview](docs/verification/kingdom-overview.md).
 M02's contextual orders, persistent routes and local seasonal consequences are
 implemented; [its verification record](docs/verification/map-orders.md) owns
 the acceptance scope. M03 regional geography is complete under its [recorded
-scope](docs/verification/regional-geography.md); M04 opening-guide closeout remains.
+scope](docs/verification/regional-geography.md); M04 opening-guide walkthroughs
+are complete under their [recorded scope](docs/verification/opening-guide.md).
+M05 integrated acceptance remains outstanding.
 The [notification feature plan](docs/notification-plan.md) is implemented:
 durable receipts, conditional forecasts, the compact event rail/card and local
 delivery settings. The [hero portrait generator](docs/hero-portrait-generator-plan.md)
@@ -145,7 +147,9 @@ then enters that capital's region and returns to the Country Map. Movement
 the first End Turn follow; careers, household review and Records come after
 rivals have acted. It can be dismissed
 or resumed from How to Play; an already developed capital does not require a
-second investment. Further contextual teaching remains M04 of the map plan.
+second investment. M04's opening walkthrough is recorded in
+[verification](docs/verification/opening-guide.md); broader integrated
+playability acceptance remains M05 of the map plan.
 
 ## Current map limitations
 

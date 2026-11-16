@@ -33,7 +33,11 @@ persistent routes and local outcomes, with scoped action and visual evidence.
 landscapes, country branches, current-browser rendering and supported older-save
 loading.
 
-[Opening guide](opening-guide.md) records the guide's new strategic lessons (threat, second army, rival aggression) and moves careers and households after the first End Turn.
+[Opening guide](opening-guide.md) records M04's 2026-11-17 production
+walkthroughs across Riverfold, Westmere, and Eastfold, including blocked
+movement recovery and Help resume. Career, household, and Records coverage
+remains supported by the existing capture evidence; the report does not claim
+published-build or first-time human acceptance.
 
 [Opening balance](opening-balance.md) records the first-100-turn rule changes: supply-dependent income, stalemate peace, strength-gated AI wars with parity build-up, relief armies and headquarters re-founding, with before/after observer measurements.
 

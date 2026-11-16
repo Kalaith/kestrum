@@ -97,10 +97,16 @@ impl Game {
 
 fn reconcile_lessons(campaign: &mut kestrum::state::StrategicCampaign) {
     reconcile_city_development(campaign);
-    if campaign.tutorial.current() == Some(TutorialStep::ClearThreat)
-        && kestrum::engine::project(campaign, campaign.player)
-            .is_ok_and(|view| view.threats.is_empty())
-    {
+    if campaign.tutorial.current() != Some(TutorialStep::ClearThreat) {
+        return;
+    }
+    let player = campaign.player;
+    let known_sites = kestrum::engine::explored_sites(campaign, player);
+    let known_threat_remains = campaign.threats.values().any(|threat| {
+        threat.status == kestrum::state::threat::ThreatStatus::Active
+            && known_sites.contains(&threat.site)
+    });
+    if !known_threat_remains {
         campaign.tutorial.record(TutorialStep::ClearThreat);
     }
 }

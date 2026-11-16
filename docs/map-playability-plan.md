@@ -2,7 +2,7 @@
 
 Updated 2026-11-17. **Status: M01, M01A, M02, M03 and city-created regions are
 implemented under their recorded scope and verification; M04 opening-guide
-closeout remains next, followed by M05.**
+closeout is complete, and M05 integrated acceptance remains next.**
 
 The 2026-10-03 request supersedes the eight fixed production regions assumed
 below. New campaigns show all physical nodes on the country map, with no region
@@ -42,8 +42,9 @@ M01A before M02. M01A implementation and its scoped validation are recorded in
 [spatial scale verification](verification/spatial-scale.md); M02's are recorded
 in [map orders and consequences](verification/map-orders.md). M03's country
 expansion is complete under its recorded scope in
-[regional geography evidence](verification/regional-geography.md). M04-M05
-remain next.
+[regional geography evidence](verification/regional-geography.md). M04 is now
+complete under its [opening-guide walkthrough](verification/opening-guide.md);
+M05 remains next.
 Ordinary design tuning is resolved during implementation and recorded in the
 owning chapter.
 
@@ -232,7 +233,7 @@ committed before the country expansion.
 | M01A | Spacious navigable geography, useful camera defaults and detail appropriate to scale | M01 | Complete; [evidence and limits](verification/spatial-scale.md) |
 | M02 | Orders, common actions and seasonal consequences stay connected to the map | M01A | Implemented; [evidence and limits](verification/map-orders.md) |
 | M03 | Distinct regional geography with coherent terrain and compatible saves | M02 | Complete under [recorded scope](verification/regional-geography.md) |
-| M04 | Opening play teaches a complete strategic loop | M03 | Audit and closeout in progress |
+| M04 | Opening play teaches a complete strategic loop | M03 | Complete under [opening-guide verification](verification/opening-guide.md); published-build and first-time human acceptance remain outside this closeout |
 | M05 | Integrated early and developed campaign acceptance | M01, M01A, M02–M04 | Not started |
 
 The [hero portrait generator](hero-portrait-generator-plan.md#remaining-delivery)

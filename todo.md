@@ -6,17 +6,6 @@ investigation or hygiene.
 
 ## P2 — Gameplay and milestone work
 
-- [ ] **Audit and close the remaining M04 opening-loop requirements.** The
-  2026-10-08 `docs/verification/opening-guide.md` records the movement, threat,
-  second-army and first-rival-turn lessons. The broader acceptance in
-  `docs/map-playability-plan.md` still calls for a useful contextual choice and
-  consequence, alternate legal actions, blocked-action recovery, dismiss/resume
-  and old-guide compatibility, plus a second starting region. Compare that scope
-  with `src/game/tutorial.rs`, `src/state/tutorial.rs` and
-  `src/game/tutorial_capture.rs`; implement only gaps confirmed by the audit.
-  Close with an agent walkthrough of two production starts and a current
-  verification record.
-
 - [ ] **Investigate AI conquests that leave disconnected holdings.** The last
   recorded Observer evidence was seed 4242 at round 120: Balanced Hesta Evers
   held 42 sites, 20 disconnected after eliminating a rival. Expansion in

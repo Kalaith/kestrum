@@ -244,6 +244,33 @@ impl Planner<'_> {
         if !self.at_war_anywhere() {
             return None;
         }
+        let observed_empty = self
+            .view
+            .world
+            .sites
+            .iter()
+            .filter(|site| {
+                site.controller.is_some_and(|owner| self.at_war(owner))
+                    && self.view.armies.iter().any(|army| {
+                        self.view
+                            .world
+                            .connected_route(army.site, site.id)
+                            .is_some()
+                    })
+                    && !self
+                        .view
+                        .threats
+                        .iter()
+                        .any(|threat| threat.site == site.id)
+            })
+            .map(|site| site.id);
+        self.attack_targets(observed_empty)
+    }
+
+    pub(super) fn tactical_attack(&self) -> Option<AiDecision> {
+        if !self.at_war_anywhere() {
+            return None;
+        }
         for siege in &self.view.sieges {
             if ![siege.defender, siege.besieger]
                 .into_iter()
@@ -272,35 +299,19 @@ impl Planner<'_> {
                 }
             }
         }
-        let observed_empty = self
-            .view
-            .world
-            .sites
-            .iter()
-            .filter(|site| {
-                site.controller.is_some_and(|owner| self.at_war(owner))
-                    && self.view.armies.iter().any(|army| {
-                        self.view
-                            .world
-                            .connected_route(army.site, site.id)
-                            .is_some()
-                    })
-                    && !self
-                        .view
-                        .threats
-                        .iter()
-                        .any(|threat| threat.site == site.id)
-            })
-            .map(|site| site.id);
-        let mut targets = self.targets(
-            self.view
-                .hostile_presence
-                .iter()
-                .copied()
-                .chain(observed_empty),
-        );
+        self.attack_targets(self.view.hostile_presence.iter().copied())
+    }
+
+    fn attack_targets(&self, sites: impl Iterator<Item = SiteId>) -> Option<AiDecision> {
+        let mut targets = self.targets(sites);
         let mut ranked = targets.drain(..).enumerate().collect::<Vec<_>>();
-        ranked.sort_by_key(|(rank, site)| (!self.has_hero_battle_opportunity(*site), *rank));
+        ranked.sort_by_key(|(rank, site)| {
+            (
+                !self.has_hero_battle_opportunity(*site),
+                !self.joins_supplied_territory(*site),
+                *rank,
+            )
+        });
         ranked
             .into_iter()
             .map(|(_, site)| site)
@@ -416,6 +427,14 @@ impl Planner<'_> {
                     && self.army_has_pending_hero_service(army.id)
                     && self.view.world.connected_route(army.site, site).is_some()
             })
+    }
+
+    fn joins_supplied_territory(&self, site: SiteId) -> bool {
+        self.view
+            .world
+            .adjacent_sites(site)
+            .into_iter()
+            .any(|neighbor| self.view.supplied_sites.contains(&neighbor))
     }
 
     fn order_contact_groups(

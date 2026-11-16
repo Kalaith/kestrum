@@ -6,17 +6,6 @@ investigation or hygiene.
 
 ## P2 — Gameplay and milestone work
 
-- [ ] **Investigate AI conquests that leave disconnected holdings.** The last
-  recorded Observer evidence was seed 4242 at round 120: Balanced Hesta Evers
-  held 42 sites, 20 disconnected after eliminating a rival. Expansion in
-  `src/engine/ai/expansion.rs` prices detached claims, while wartime targets in
-  `src/engine/ai/military.rs` are ranked by `src/engine/ai/travel.rs` travel and
-  strategic priority, without a supply-connection preference. Re-run that
-  production replay and a second seed; if the pattern persists, adjust attack
-  ranking or reconnection priorities while preserving legitimate tactical
-  targets. Record supplied/disconnected counts and the resulting recovery in
-  `docs/verification/ai-recovery.md` or a follow-up report.
-
 - [ ] **Investigate the Defensive and Peaceful city-development balance report.**
   The seed-777 observation that army upkeep prevents these temperaments from
   investing in cities is not yet established across production runs. Compare

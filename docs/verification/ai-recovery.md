@@ -92,3 +92,39 @@ and the full project suite remains unrun. Tests are compiled by all-target
 Clippy; compilation is not a claim that they ran.
 
 External publication is deliberately excluded by `PROJECT_AGENTS.md`.
+
+## Disconnected holdings follow-up — 2026-11-17
+
+Replayed production campaigns at seeds 4242 and 260926 through round 160 with
+four factions. The old seed-4242 report did not reproduce: Balanced Hesta Evers
+held 20 sites with 0 detached at both rounds 120 and 160. The 260926 baseline
+did show a growing split. At round 120, Bera Lark held 65 sites with 5
+detached and 6/6 supplied armies; at round 160 it held 65 with 27 detached
+and only 1/7 supplied armies. Aggressive Ashen Wren held 7 detached sites and
+had 0/3 supplied armies at both checkpoints.
+
+Wartime planning now handles siege actions and attacks on observed enemy
+forces before regrouping, then tries the existing supply-reconnection plan
+before selecting another march toward an empty rival site. Within attack
+targets, hero-service battle opportunities retain first priority, followed by
+targets that join supplied territory; all other valid targets remain eligible.
+
+| Seed 260926 | Bera Lark | Ashen Wren |
+| --- | --- | --- |
+| Baseline, round 160 | 65 sites, 27 detached; 1/7 armies supplied | 7 sites, 7 detached; 0/3 armies supplied |
+| Updated, round 120 | 59 sites, 4 detached; 6/6 armies supplied | 10 sites, 7 detached; 0/3 armies supplied |
+| Updated, round 160 | 59 sites, 7 detached; 6/6 armies supplied | 10 sites, 7 detached; 0/3 armies supplied |
+
+Bera's disconnected holdings fell from 27 to 7 at the same cap, and all six
+armies remained supplied. Ashen Wren remains isolated and cashless, though it
+kept ten sites and took an action in round 159. This replay therefore shows a
+recovery for Bera, not a general cure for enclaves. It recorded no completed
+battles and 40 siege-history entries. Seed 4242 ended with Hesta at 20 sites,
+0 detached and 3/3 supplied armies; Mira Thorn's Defensive faction held 38
+sites, 13 detached and 5/5 supplied armies, so disconnected holdings still
+occurred outside the original Balanced-ruler observation.
+
+Both Observer commands exited successfully at their 160-round caps. Formatting,
+strict all-target/all-feature Clippy, the source-size gate, and the asset
+registry gate passed. No focused test covers target ordering; no new test was
+added. The complete game suite and browser/device validation were not run.

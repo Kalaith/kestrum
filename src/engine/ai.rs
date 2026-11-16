@@ -139,8 +139,11 @@ fn propose_with_diagnostics(
                 .and_then(|_| planner.pursue_attack())
         })
         .or_else(|| planner.recover_lost_territory())
-        .or_else(|| planner.attack())
+        .or_else(|| planner.tactical_attack())
+        // Finish immediate fighting before regrouping; reconnect before another
+        // strategic march can extend the realm beyond its supply network.
         .or_else(|| planner.reconnect_supply())
+        .or_else(|| planner.attack())
         .or_else(|| planner.retreat())
         .or_else(|| planner.recruit(emergency))
         .or_else(|| planner.progression())

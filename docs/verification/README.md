@@ -29,6 +29,10 @@ rejection, Keep, Revert, timeout and reload persistence without desktop takeover
 [Map orders and consequences](map-orders.md) records M02's contextual orders,
 persistent routes and local outcomes, with scoped action and visual evidence.
 
+[Regional geography](regional-geography.md) records M03 topology 3, all eight
+landscapes, country branches, current-browser rendering and supported older-save
+loading.
+
 [Opening guide](opening-guide.md) records the guide's new strategic lessons (threat, second army, rival aggression) and moves careers and households after the first End Turn.
 
 [Opening balance](opening-balance.md) records the first-100-turn rule changes: supply-dependent income, stalemate peace, strength-gated AI wars with parity build-up, relief armies and headquarters re-founding, with before/after observer measurements.

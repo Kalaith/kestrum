@@ -1,8 +1,8 @@
 # Map playability implementation plan
 
-Updated 2026-10-10. **Status: M01, M01A, M02 and city-created regions are
-implemented under their recorded scope and verification; M03 country expansion
-is in progress after the committed three-landscape prototype. M04-M05 follow.**
+Updated 2026-11-17. **Status: M01, M01A, M02, M03 and city-created regions are
+implemented under their recorded scope and verification; M04 opening-guide
+closeout remains next, followed by M05.**
 
 The 2026-10-03 request supersedes the eight fixed production regions assumed
 below. New campaigns show all physical nodes on the country map, with no region
@@ -40,8 +40,9 @@ implementation decisions are recorded below and in the owning chapters;
 and inherited limits. The subsequent request for a more spacious world adds
 M01A before M02. M01A implementation and its scoped validation are recorded in
 [spatial scale verification](verification/spatial-scale.md); M02's are recorded
-in [map orders and consequences](verification/map-orders.md). M03's three-city
-prototype is committed in `8c77426`; country expansion is in progress. M04-M05
+in [map orders and consequences](verification/map-orders.md). M03's country
+expansion is complete under its recorded scope in
+[regional geography evidence](verification/regional-geography.md). M04-M05
 remain next.
 Ordinary design tuning is resolved during implementation and recorded in the
 owning chapter.
@@ -164,7 +165,7 @@ Source entry points: [world rendering](../src/ui/world.rs),
 - Keep 4–8 factions and the 152 physical site identities. The city-region change
   exposes one country marker per site and replaces the earlier 80-marker limit.
   M01A expands their presentation space; varied connections and control
-  objectives follow in M03.
+  objectives were added in M03.
 - Keep the world/region distinction for this delivery. Give regions coherent
   local terrain and a visible breadcrumb. A seamless zoom transition can be
   considered later if these views still break orientation.
@@ -230,8 +231,8 @@ committed before the country expansion.
 | M01 | Readable kingdom overview and truthful map information | Reconciled baseline `3073c18` | Complete; [evidence and limits](verification/kingdom-overview.md) |
 | M01A | Spacious navigable geography, useful camera defaults and detail appropriate to scale | M01 | Complete; [evidence and limits](verification/spatial-scale.md) |
 | M02 | Orders, common actions and seasonal consequences stay connected to the map | M01A | Implemented; [evidence and limits](verification/map-orders.md) |
-| M03 | Distinct regional geography with coherent terrain and compatible saves | M02 | In progress; topology compatibility committed |
-| M04 | Opening play teaches a complete strategic loop | M03 | Not started |
+| M03 | Distinct regional geography with coherent terrain and compatible saves | M02 | Complete under [recorded scope](verification/regional-geography.md) |
+| M04 | Opening play teaches a complete strategic loop | M03 | Audit and closeout in progress |
 | M05 | Integrated early and developed campaign acceptance | M01, M01A, M02–M04 | Not started |
 
 The [hero portrait generator](hero-portrait-generator-plan.md#remaining-delivery)
@@ -482,11 +483,13 @@ not only direct engine tests. Review multiple armies and simultaneous outcomes.
 ### M03 Distinct regions and local terrain
 
 The compatibility boundary is implemented in `c72d15c`; supported historical
-layouts retain topology revision 1. Topology 2 / layout 5 prototypes Northwatch,
-Alder Vale and Westmere with paid city access, branching travel, supply and
-completed road work. Country expansion follows in a separate slice.
-[Regional geography evidence](verification/regional-geography.md) records checks
-and remaining acceptance.
+layouts retain their saved topology. Topology 3 / layout 5 adds eight distinct
+landscapes, 16 country branches and paid city access. The earlier topology 2
+three-landscape prototype remains a historical checkpoint. The
+[regional geography record](verification/regional-geography.md) covers all
+eight starting regions, route use in production Observer, browser rendering,
+and a read-only older-save load, with the remaining platform and balance limits
+kept in their respective acceptance items.
 
 #### Regional screen brief
 
@@ -500,9 +503,10 @@ and remaining acceptance.
 | Layout and camera | Existing 1920x1080 canvas and local extent, with fixed geography transforms and deliberate Overview framing. |
 | Input and feedback | Visible city investment, Enter Region, Country Map and camera controls; route geometry matches destinations and bridges. |
 
-Implement the compatibility boundary below before changing physical topology.
-Prototype city regions in three contrasting landscapes, then extend their
-geographic variety across the country using the same validated content model.
+The completed topology uses the compatibility boundary below. City regions
+remain unlocked by investment at eligible nodes; no fixed region bundles were
+restored. Eight contrasting authored landscapes use the same validated content
+model.
 Regions remain unlocked by city investment at eligible nodes; do not restore
 eight fixed region bundles. Keep an authored reason for each route, resource,
 crossing and control objective. Branching approaches should offer meaningful

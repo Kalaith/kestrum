@@ -53,14 +53,14 @@ const MAJOR_CITIES: [MajorCity; 3] = [
         name: "Riverfold",
         headquarters: SiteId(1035),
         center: SiteId(32),
-        landscape_sites: &[SiteId(28), SiteId(31), SiteId(33)],
+        landscape_sites: &[SiteId(31), SiteId(33)],
     },
     MajorCity {
         scene: "m03_lakeward_major",
         name: "Lakeward",
         headquarters: SiteId(1045),
         center: SiteId(41),
-        landscape_sites: &[SiteId(37), SiteId(42), SiteId(44)],
+        landscape_sites: &[SiteId(40), SiteId(42)],
     },
 ];
 
@@ -175,8 +175,8 @@ impl Game {
         );
         for marker in 73..=80 {
             assert!(matches!(
-                campaign
-                    .world
+                self.data
+                    .production_layout
                     .marker(MarkerId(marker))
                     .map(|entry| &entry.location),
                 Some(MarkerLocation::Region { .. })

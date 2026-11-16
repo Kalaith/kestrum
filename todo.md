@@ -6,22 +6,6 @@ investigation or hygiene.
 
 ## P2 — Gameplay and milestone work
 
-- [ ] **Complete M03 country-expansion acceptance and reconcile its status.**
-  The five additional landscapes, all eight country sectors and branches
-  207–222 are already authored in `assets/data/regional_geography.json`;
-  `src/data/production_topology.rs` sets topology 3/layout 5, and
-  `src/game/m03_expansion_capture.rs` has expansion capture scenes. The indexed
-  `docs/verification/regional-geography.md` has no record of the latest
-  expansion beyond the earlier three-city prototype. README and map plan still
-  describe topology 2 and the three-landscape/five-route prototype. Verify
-  Riverfold, Lakeward, Rosevale, Eastfold and Southplain,
-  including routes, crossings, city views and browser rendering at 1920×1080;
-  check all eight starts and a supported older save. Record the results and
-  update `README.md`, `docs/map-playability-plan.md` and
-  `docs/verification/README.md`; the README also still calls deferred portrait
-  catalog expansion active agent work. Do not re-author sectors already
-  present or reopen that deferred catalog scope.
-
 - [ ] **Audit and close the remaining M04 opening-loop requirements.** The
   2026-10-08 `docs/verification/opening-guide.md` records the movement, threat,
   second-army and first-rival-turn lessons. The broader acceptance in

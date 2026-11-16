@@ -26,10 +26,11 @@ Commands: `cargo fmt --all -- --check`,
 `..\rust_management\cargo.ps1 clippy -p kestrum --all-targets --all-features '--' -D warnings`,
 and `..\rust_management\cargo.ps1 test -p kestrum`.
 
-## Three-landscape prototype
+## Three-landscape prototype checkpoint
 
-New production worlds use topology 2 / layout 5. Northwatch has a wooded
-fort approach and a longer bypass; Alder Vale a productive basin with lateral
+At this checkpoint, new production worlds used topology 2 / layout 5.
+Northwatch has a wooded fort approach and a longer bypass; Alder Vale a
+productive basin with lateral
 connections; Westmere a river-bank landscape with secondary crossing geometry.
 The overlay preserves 152 physical sites and all 191 baseline route identities,
 endpoints and costs, adding routes 192-196. All 32 internal prototype roads have
@@ -103,6 +104,59 @@ orders. No siege-history entries occurred in this bounded replay. These counts
 establish exercised connections, not long-campaign balance or victory quality.
 The six failed-capture logs created by this task were removed after verifying
 their contents and successful replacement evidence; older ignored logs remain.
+
+## Country expansion acceptance — 2026-11-17
+
+The production overlay now uses topology 3 / layout 5. It preserves the 152
+physical country sites and 191 baseline route identities, and adds eight
+sector layouts with 72 country patches and routes 207–222. The five added
+landscapes were reviewed alongside Northwatch, Alder Vale and Westmere.
+Production-content validation and focused generation/atlas tests pass; those
+checks cover all eight designated starts, supported historic layouts, and
+four- and eight-faction generated worlds. The BFS start table above records
+wood and stone distances for each headquarters (all within three routes).
+Focused targets passed: atlas revision 4/4, content 5/5 and generation 2/2.
+Formatting, strict all-target/all-feature Clippy and the source-size gate also
+passed on the final capture helper.
+
+| Scene | What was reviewed | Bytes |
+| --- | --- | ---: |
+| [Country map](ui_m03_country.png) | Seed 260926, eight Observer kingdoms, eight sectors and country branches | 4,232,131 |
+| [Riverfold](ui_m03_riverfold.png) | River valley, bridge and distinct local roads | 316,599 |
+| [Lakeward](ui_m03_lakeward.png) | Coastal approaches, crossings and local roads | 300,817 |
+| [Rosevale](ui_m03_rosevale.png) | Marsh approach, causeway and local roads | 338,374 |
+| [Eastfold](ui_m03_eastfold.png) | Mountain pass and alternate approach | 326,086 |
+| [Southplain](ui_m03_southplain.png) | Open routes and settlement/supply hub | 334,373 |
+| [Riverfold city journey](ui_m03_riverfold_major.png) | Production route through the paid city neighborhood | 203,531 |
+| [Lakeward city journey](ui_m03_lakeward_major.png) | Production route through the paid city neighborhood | 266,235 |
+| [Browser country map](ui_m03_browser_country.png) | Current release WebGL at an exact 1920×1080 canvas and drawing buffer | 3,433,355 |
+| [Existing older save](ui_m03_legacy.png) | Actual catalogue payload 36, layout 3, read-only legacy load | 2,676,355 |
+
+The hidden capture wrapper completed the native scenes and verified each image
+at 1920×1080. Capture-helper assumptions initially failed on authored marker
+types and the dynamic paid-city radius; both checks were corrected to match
+the production topology and city neighborhood, then the captures passed. No
+sector geometry or routes were re-authored for this acceptance.
+
+The browser used the current release WASM build and checkout assets. Chromium
+reported no page or console errors, failed requests or server misses; the
+visible country map showed all eight starting kingdoms. Fullscreen was not
+used. This verifies rendered browser map acceptance at the target resolution,
+not physical touch or publication.
+
+The 8-faction, 40-round Observer replay for seed 260926 exited successfully
+after 1,270 steps. It recorded 57 traversals of new route IDs (21 distinct
+IDs), including 207–221; 29 battles, 84 completed road orders and no siege
+history. This confirms that AI movement used expansion routes while operating
+on the production map. The replay ended at its round cap without a campaign
+victory, so it does not establish long-campaign balance. Detached holdings were
+observed in this run and remain covered by the separate AI recovery task.
+
+The actual older catalogue payload loaded through normal campaign parsing,
+validation and serialization in read-only capture mode. Its SHA256 remained
+`FEA3D8D1C8D421F21DBB634292413E40388F7ED18A65C94452FFF5ED91522224` before
+and after. The file was not modified. The separate normal title Continue path
+and developed regional view remain in the active acceptance queue.
 
 ## Production start validation — 2026-11-17
 

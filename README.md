@@ -14,7 +14,8 @@ record supersedes the inherited production-victory failure.
 It builds on M01's [kingdom overview](docs/verification/kingdom-overview.md).
 M02's contextual orders, persistent routes and local seasonal consequences are
 implemented; [its verification record](docs/verification/map-orders.md) owns
-the acceptance scope. Regional geography and the opening guide follow in M03/M04.
+the acceptance scope. M03 regional geography is complete under its [recorded
+scope](docs/verification/regional-geography.md); M04 opening-guide closeout remains.
 The [notification feature plan](docs/notification-plan.md) is implemented:
 durable receipts, conditional forecasts, the compact event rail/card and local
 delivery settings. The [hero portrait generator](docs/hero-portrait-generator-plan.md)
@@ -22,9 +23,10 @@ provides persistent identity, save compatibility, cleaner anime layered artwork
 and cached portraits in person-related views. The current proof catalog has two
 faces, two noses, two eye styles and three hair silhouettes; the larger release
 catalog is deferred at the user's wrap-up request.
-[Outstanding agent work](todo.md) records catalog expansion and remaining
-platform/context acceptance. The [verification record](docs/verification/portraits-events.md)
-distinguishes actual checks from those remaining tasks.
+[Outstanding agent work](todo.md) records remaining platform/context acceptance;
+the larger release portrait catalog remains deferred as requested. The
+[verification record](docs/verification/portraits-events.md) distinguishes
+actual checks from those remaining tasks.
 The [design index](docs/README.md) identifies the owning documents and historical
 evidence.
 
@@ -153,8 +155,9 @@ the event rail to inspect it. Detailed army composition, diplomacy and histories
 retain their dedicated views. The current city-region change replaces the eight
 pre-unlocked production regions with country nodes and local views earned
 through investment. The underlying
-authored route clusters remain. M03 now prototypes distinctive Northwatch,
-Alder Vale and Westmere geography; the remaining country expansion follows.
+authored route clusters remain. M03 now provides eight distinct regional
+landscapes on topology revision 3, with 16 new country branches; its acceptance
+and known limits are in the [regional geography record](docs/verification/regional-geography.md).
 
 These are known design problems addressed by the active plan. The map's full
 canvas and unclipped controls alone do not establish strategic readability.
@@ -370,7 +373,7 @@ hidden and omit fullscreen/visible options.
 - `assets/fonts/`: Cinzel (SIL OFL) and DejaVu Sans (Bitstream Vera license).
 - `catalog_thumbnail.png`: stable publishing thumbnail.
 
-Current new campaigns use topology revision 2 and country layout revision 5.
-`regional_geography.json` layers three contrasting landscapes and five new
-connections over the unchanged authored baseline. Existing saves retain their
+Current new campaigns use topology revision 3 and country layout revision 5.
+`regional_geography.json` layers eight distinct landscapes and 16 new country
+branches over the unchanged authored baseline. Existing saves retain their
 supported topology and geography, including saves without a topology field.

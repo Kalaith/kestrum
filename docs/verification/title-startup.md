@@ -43,3 +43,20 @@ skips. The Country Map, capital-selection, and developed regional captures and
 the border-layer findings are recorded in
 [capital-border-colours.md](capital-border-colours.md). No save action was
 invoked and no campaign entry was created, overwritten, or edited.
+
+## Batched title/Observer capture follow-up — 2026-11-17
+
+Rechecked the earlier `title` then `observer_world` lifecycle failure with the
+hidden shared wrapper and `RUST_BACKTRACE=1`:
+
+```powershell
+scripts/capture_ui.ps1 -Scenes title,observer_world -Frames 12 `
+  -WindowWidth 1920 -WindowHeight 1080
+```
+
+The run built the debug executable, captured both stable PNGs, and exited with
+code 0. `ui_title.png` was 3,594,624 bytes and `ui_observer_world.png` was
+4,232,419 bytes; both were reviewed. The wrapper waited for PID 30436 to exit,
+and a process check confirmed it was gone. The earlier panic was not reproduced,
+so no lifecycle fault could be assigned to Kestrum or the toolkit. No source or
+shared harness change was needed.

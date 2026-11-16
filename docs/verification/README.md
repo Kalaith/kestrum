@@ -56,7 +56,8 @@ political and local-control values on an existing campaign.
 
 [Title startup](title-startup.md) records the native debug startup correction,
 the explicit Continue route, focused validation, and an existing-campaign
-Continue check. The title capture itself still skips catalogue polling.
+Continue check. The title capture itself still skips catalogue polling; the
+previously failing title/Observer batch now passes through the shared wrapper.
 
 [Portraits and campaign events](portraits-events.md) records persistent portrait
 identity, the cleaner anime proof catalog, runtime composition, durable events

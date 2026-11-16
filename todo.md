@@ -6,14 +6,6 @@ investigation or hygiene.
 
 ## P3 — Capture follow-up
 
-- [ ] **Isolate the batched title/Observer capture panic.** The recorded
-  `title` then `observer_world` batch exited 101 in miniquad `graphics.rs:335`,
-  while each scene passed separately (`docs/verification/title-startup.md`).
-  Recheck `scripts/capture_ui.ps1` with `src/game/observer_capture.rs`; identify
-  whether the lifecycle fault is in Kestrum or the shared toolkit before
-  changing code. Close when the combined batch passes or a minimal reproduction
-  and owning component are recorded.
-
 - [ ] **Remove the four stale failed-capture logs** from `docs/verification/`:
   `.capture_stdout_32012.log`, `.capture_stderr_32012.log`,
   `.capture_stdout_404.log` and `.capture_stderr_404.log`. First confirm their

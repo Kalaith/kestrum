@@ -4,7 +4,7 @@ mod actions;
 mod display;
 
 use crate::ui::{self, UiAction};
-use display::DisplaySettings;
+use display::{DisplaySettings, DisplayUpdate};
 mod battle;
 mod battle_capture;
 mod battlefield;
@@ -442,8 +442,19 @@ impl Game {
             warn!("Portrait composition unavailable: {error}");
         }
         self.poll_storage();
-        if self.display_settings.update(dt) {
-            self.notice = Some((self.data.game_text.text("display_reverted").to_owned(), 3.5));
+        match self.display_settings.update(dt) {
+            Some(DisplayUpdate::TimedOut) => {
+                self.notice = Some((self.data.game_text.text("display_reverted").to_owned(), 3.5));
+            }
+            #[cfg(target_arch = "wasm32")]
+            Some(DisplayUpdate::RequestRejected) => {
+                self.error = Some(format!(
+                    "{}: {}",
+                    self.data.game_text.text("settings_failed"),
+                    self.data.game_text.text("display_rejected")
+                ));
+            }
+            None => {}
         }
         if !self.display_settings.is_previewing() {
             self.progress_observer(dt);
@@ -553,7 +564,11 @@ impl Game {
                 (
                     None,
                     None,
-                    ui::draw_display_preview(&ui::Context { pointer, ..ctx }, remaining),
+                    ui::draw_display_preview(
+                        &ui::Context { pointer, ..ctx },
+                        remaining,
+                        self.display_settings.preview_ready(),
+                    ),
                     None,
                 )
             } else {
@@ -644,7 +659,7 @@ impl Game {
             return pointer.suppressed();
         }
         if self.display_settings.is_previewing() {
-            if is_key_pressed(KeyCode::Escape) {
+            if self.display_settings.preview_ready() && is_key_pressed(KeyCode::Escape) {
                 self.display_settings.revert_preview();
                 self.notice = Some((self.data.game_text.text("display_reverted").to_owned(), 3.5));
                 return pointer.suppressed();

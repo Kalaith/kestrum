@@ -23,6 +23,9 @@ result still describes the recorded run.
 
 ## Latest relevant records
 
+[Web fullscreen preference](web-fullscreen.md) records browser-shim acceptance,
+rejection, Keep, Revert, timeout and reload persistence without desktop takeover.
+
 [Map orders and consequences](map-orders.md) records M02's contextual orders,
 persistent routes and local outcomes, with scoped action and visual evidence.
 

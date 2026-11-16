@@ -349,7 +349,11 @@ fn settings(ctx: &Context<'_>) -> Option<UiAction> {
     None
 }
 
-pub(super) fn draw_display_preview(ctx: &Context<'_>, remaining: f32) -> Option<UiAction> {
+pub(super) fn draw_display_preview(
+    ctx: &Context<'_>,
+    remaining: f32,
+    preview_ready: bool,
+) -> Option<UiAction> {
     use kestrum::navigation::{HEIGHT, WIDTH};
 
     draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, Color::new(0.02, 0.04, 0.04, 0.86));
@@ -366,7 +370,11 @@ pub(super) fn draw_display_preview(ctx: &Context<'_>, remaining: f32) -> Option<
     horizontal_rule(vec2(WIDTH * 0.5, rect.y + 64.0), 260.0);
     body(
         ctx,
-        &ctx.text("display_keep_prompt"),
+        &ctx.text(if preview_ready {
+            "display_keep_prompt"
+        } else {
+            "display_requesting"
+        }),
         vec2(rect.x + 42.0, rect.y + 112.0),
         22.0,
         CREAM,
@@ -387,7 +395,7 @@ pub(super) fn draw_display_preview(ctx: &Context<'_>, remaining: f32) -> Option<
         ctx,
         Rect::new(rect.x + 42.0, button_y, 286.0, 52.0),
         &ctx.text("continue"),
-        true,
+        preview_ready,
         true,
     ) {
         return Some(UiAction::KeepDisplay);
@@ -396,7 +404,7 @@ pub(super) fn draw_display_preview(ctx: &Context<'_>, remaining: f32) -> Option<
         ctx,
         Rect::new(rect.right() - 328.0, button_y, 286.0, 52.0),
         &ctx.text("back"),
-        true,
+        preview_ready,
         false,
     ) {
         return Some(UiAction::RevertDisplay);

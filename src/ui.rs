@@ -444,8 +444,12 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     centered_sheet(ctx, draw_sheet)
 }
 
-pub fn draw_display_preview(ctx: &Context<'_>, remaining: f32) -> Option<UiAction> {
-    menus::draw_display_preview(ctx, remaining)
+pub fn draw_display_preview(
+    ctx: &Context<'_>,
+    remaining: f32,
+    preview_ready: bool,
+) -> Option<UiAction> {
+    menus::draw_display_preview(ctx, remaining, preview_ready)
 }
 
 /// Management content has a fixed pixel size within the larger map canvas.

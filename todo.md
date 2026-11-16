@@ -4,20 +4,6 @@ Only agent-owned, unfinished work belongs here. P1 blocks a current feature or
 acceptance; P2 is a needed gameplay or milestone improvement; P3 is nonblocking
 investigation or hygiene.
 
-## P1 — Settings blockers
-
-- [ ] **Make the Web Fullscreen choice enter browser fullscreen.** In
-  `src/game/display.rs`, WASM startup forces the loaded fullscreen choice off,
-  and `begin_preview` only changes local state; `set_fullscreen` is native-only.
-  `src/game/actions.rs` routes Fullscreen, Keep and Revert through that state,
-  so the current Web choice cannot change browser display. Keep startup
-  windowed, request fullscreen directly from the user's click, preserve the
-  saved choice separately from active fullscreen, and handle a rejected request.
-  Keep saves only on Keep; Revert, timeout and rejection restore windowed state.
-  Verify accepted/rejected requests, Keep, Revert, timeout and reload persistence
-  with a browser shim that stubs `requestFullscreen` and cannot take over the
-  desktop.
-
 ## P2 — Gameplay and milestone work
 
 - [ ] **Complete M03 country-expansion acceptance and reconcile its status.**

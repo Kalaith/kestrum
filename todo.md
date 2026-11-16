@@ -4,18 +4,6 @@ Only agent-owned, unfinished work belongs here. P1 blocks a current feature or
 acceptance; P2 is a needed gameplay or milestone improvement; P3 is nonblocking
 investigation or hygiene.
 
-## P2 — Gameplay and milestone work
-
-- [ ] **Verify title Continue and capital border colours with a saved campaign.**
-  `docs/verification/title-startup.md` and
-  `docs/verification/capital-border-colours.md` cover title, in-memory Continue,
-  fresh capital and regional rendering, but capture mode skips catalogue
-  polling. Use an existing native save read-only through the normal title
-  Continue path in `src/game/storage.rs`; capture the loaded capital and a
-  developed regional view. Do not create, overwrite or alter entries in the
-  user's catalogue. Record whether political and local-control colours match
-  their documented layers.
-
 ## P3 — Capture follow-up
 
 - [ ] **Isolate the batched title/Observer capture panic.** The recorded

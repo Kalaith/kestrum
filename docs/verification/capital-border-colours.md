@@ -21,6 +21,27 @@ batched-capture failure remain there.
 Both scenes passed separately through the hidden shared capture wrapper at
 1920×1080, with the game process exiting successfully.
 
+## Native saved-campaign Continue — 2026-11-17
+
+Started the release build from this checkout and selected Continue on the title
+screen. It loaded the existing Briarhold campaign at Summer, Year 16, Round 62,
+with Westmere open. The screenshots are direct captures of that native session:
+each is 1906×1054 from the running Kestrum window.
+
+- [Westmere's Country Map border](ui_saved_continue_political.jpg)
+- [Loaded capital selection](ui_saved_continue_capital.jpg)
+- [Developed Westmere regional view](ui_saved_continue_region.jpg)
+
+On the Country Map, Westmere reported **Political claim: Briarhold** and
+**Local control (10 sites): Briarhold 10**. Entering Westmere showed Westmere
+Orchard, Westmere Bridge, and the capital's developed vicinity; selecting the
+capital reported both local control and political claim as Briarhold. The
+observed colours follow the documented layers: Country Map borders use political
+claims, while regional borders use each revealed site's physical controller.
+This save has matching claim and control owners for Westmere, so it does not
+show a case where those colours differ. Continue and region navigation did not
+invoke Save or End Turn; no campaign entry was created, overwritten, or edited.
+
 ## Validation
 
 - `cargo fmt -p kestrum --check` and `git diff --check`: passed.

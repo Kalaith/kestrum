@@ -33,3 +33,13 @@ change removes the only storage-ready auto-load path; the focused checks cover
 title campaign state, persistence behavior, and the explicit Continue action.
 No save catalogue entries were created or modified. Publishing was not run per
 the project validation override.
+
+## Native Continue follow-up — 2026-11-17
+
+The release build remained on the title screen until Continue was selected.
+That normal title action loaded an existing Summer, Year 16, Round 62 Briarhold
+campaign at Westmere. This confirms the on-disk catalogue path that capture mode
+skips. The Country Map, capital-selection, and developed regional captures and
+the border-layer findings are recorded in
+[capital-border-colours.md](capital-border-colours.md). No save action was
+invoked and no campaign entry was created, overwritten, or edited.

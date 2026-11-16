@@ -51,11 +51,12 @@ implementation slice.
 
 [Capital fill and borders](capital-border-colours.md) records the local-control
 rendering correction and fresh/developed regional captures, with world political
-claims and fog unchanged.
+claims and fog unchanged. Its 2026-11-17 native Continue follow-up confirms the
+political and local-control values on an existing campaign.
 
 [Title startup](title-startup.md) records the native debug startup correction,
-the explicit Continue route, and focused validation. The title capture does not
-exercise real catalogue polling because capture mode skips storage.
+the explicit Continue route, focused validation, and an existing-campaign
+Continue check. The title capture itself still skips catalogue polling.
 
 [Portraits and campaign events](portraits-events.md) records persistent portrait
 identity, the cleaner anime proof catalog, runtime composition, durable events

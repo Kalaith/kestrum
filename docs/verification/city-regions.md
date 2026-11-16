@@ -213,11 +213,19 @@ browser and server were closed again after this check.
 
 The two diagnosed failed capture batches left four shared-wrapper logs:
 `.capture_stdout_32012.log`, `.capture_stderr_32012.log`,
-`.capture_stdout_404.log`, and `.capture_stderr_404.log`. Their contents and
-timestamps identify them as this task's failure diagnostics, and the failed
-processes have exited. Automatic approval review rejected exact-path cleanup
-with only `blocked by policy`; the logs remain untracked and are excluded from
-the feature commit. No alternate deletion method was attempted.
+`.capture_stdout_404.log`, and `.capture_stderr_404.log`. A previous cleanup
+attempt was blocked by automatic approval review, so the logs remained at that
+checkpoint. On 2026-11-17, both capture PIDs were confirmed exited and the
+contents were rechecked. The `32012` stdout repeats the six
+completed captures listed above and their routine profile metrics; its stderr
+records an overview selection assertion (`MarkerId(112)` was returned where
+`SiteId(1036)` was expected). The `404` stdout contains the 1920×1080 client
+check; its stderr records an overview campaign-equality assertion whose only
+state difference was `TutorialProgress.completed` (`{}` versus
+`{CityDevelopment}`). An exact-path `Remove-Item` attempt was again rejected by
+automatic approval review with only `blocked by policy`; no alternate deletion
+method was attempted. The logs remain, while this report and its accepted
+screenshots are preserved.
 
 The Kestrum-specific workflow in [PROJECT_AGENTS.md](../../PROJECT_AGENTS.md)
 requires local pooled builds and hidden verification; external publication is

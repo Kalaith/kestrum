@@ -9,7 +9,7 @@ use super::super::{
     },
 };
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const SECTOR_KEYS: [&str; 8] = [
     "northwatch",
@@ -556,8 +556,8 @@ fn validate_country_semantics(layout: &WorldLayout) -> Result<(), String> {
 
 fn country_route_distance(layout: &WorldLayout, start: SiteId, target: SiteId) -> Option<usize> {
     let mut seen = BTreeSet::from([start]);
-    let mut pending = vec![(start, 0usize)];
-    while let Some((site, distance)) = pending.pop() {
+    let mut pending = VecDeque::from([(start, 0usize)]);
+    while let Some((site, distance)) = pending.pop_front() {
         if site == target {
             return Some(distance);
         }
@@ -567,7 +567,7 @@ fn country_route_distance(layout: &WorldLayout, start: SiteId, target: SiteId) -
             .filter_map(|route| route.other_endpoint(site))
         {
             if seen.insert(next) {
-                pending.push((next, distance + 1));
+                pending.push_back((next, distance + 1));
             }
         }
     }

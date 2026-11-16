@@ -103,3 +103,30 @@ orders. No siege-history entries occurred in this bounded replay. These counts
 establish exercised connections, not long-campaign balance or victory quality.
 The six failed-capture logs created by this task were removed after verifying
 their contents and successful replacement evidence; older ignored logs remain.
+
+## Production start validation — 2026-11-17
+
+The current production-content check reproduced the recorded Settings startup
+failure: `SiteId(1005)` was reported without accessible wood. The graph did
+contain wood and stone within three routes for every designated start; the
+distance helper used a depth-first stack and could report a longer path before
+exploring the nearer one. It now traverses breadth-first, preserving the
+three-route rule while measuring shortest route distance.
+
+| Start | Wood routes | Stone routes |
+| --- | ---: | ---: |
+| Northwatch (`1005`) | 2 | 3 |
+| Alder Vale (`1015`) | 2 | 2 |
+| Westmere (`1025`) | 2 | 3 |
+| Riverfold (`1035`) | 1 | 3 |
+| Lakeward (`1045`) | 3 | 3 |
+| Rosevale (`1055`) | 3 | 3 |
+| Eastfold (`1065`) | 3 | 2 |
+| Southplain (`1075`) | 3 | 2 |
+
+Formatting, strict all-target/all-feature Clippy and the full retained test
+suite passed: 38 tests, with the release profiling test intentionally ignored.
+The suite includes production content and source-size validation. The hidden
+Settings capture starts at 1920×1080 and exits successfully; see
+[Settings capture](ui_settings.png). No browser interaction or publication was
+needed for this validator-only correction.

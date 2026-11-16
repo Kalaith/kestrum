@@ -18,17 +18,6 @@ investigation or hygiene.
   with a browser shim that stubs `requestFullscreen` and cannot take over the
   desktop.
 
-- [ ] **Recheck the production start validation blocking Settings capture.**
-  The latest recorded M03 run in commit `0e3f7e0` still failed startup with
-  `headquarters SiteId(1005) needs accessible WoodSource`. The current
-  start validator is in `src/data/regional_geography/country.rs`; authored
-  starts and resources are in `assets/data/regional_geography.json`. Reproduce
-  against the current checkout before changing content. If it persists, repair
-  the affected start, tags or routes without weakening validation. Close when
-  the Settings capture starts and all eight production starts pass the
-  three-route wood and stone checks; if it no longer reproduces, record the
-  current passing evidence and retire this item.
-
 ## P2 — Gameplay and milestone work
 
 - [ ] **Complete M03 country-expansion acceptance and reconcile its status.**

@@ -144,3 +144,41 @@ all-target Clippy, the 800-line gate, and focused tests `opening_rules`,
 suite and the scripted-player fixtures (`midgame`, `k18_production_battle`)
 were not run for this slice; rivals now gain an early Apprentice, which shifts
 later people draws.
+
+## Defensive and Peaceful city investment — 2026-11-17
+
+Replayed production Observer campaigns at seeds 777, 260926 and 4242 through
+round 160 with four factions. `observe_campaign` now prints each faction's
+seasonal Gold income, upkeep paid/due, shortfall and receipt round beside its
+city count. Its final action totals show how often each faction recruited and
+developed cities.
+
+| Seed and ruler | Round 40 | Round 80 | Round 120 | Round 160 |
+| --- | --- | --- | --- | --- |
+| 260926 Peaceful Rose | 0 cities; 174 income / 120 upkeep | 5; 320 / 190 | 5; 349 / 230 | 6; 385 / 244; no shortfall |
+| 777 Peaceful Talia Ashford | 0; 116 / 100 | 0; 122 / 120 | 1; 235 / 180 | 5; 409 / 240; no shortfall |
+| 4242 Defensive Mira Thorn | 0; 142 / 100 | 0; 309 / 178 | 4; 466 / 362 | 8; 473 / 312; no shortfall |
+
+Each cell lists cities, then Gold income / upkeep due for that completed round.
+Peaceful Rose recorded 6 city developments and 21 recruit orders; Peaceful
+Talia recorded 5 and 36; Defensive Mira Thorn recorded 9 and 64. The initial
+round-40 delays matched the reserve rule: available Gold had to cover both the
+city cost and two rounds of upkeep. By the cap, both Peaceful rulers had
+developed multiple cities, and the Defensive ruler had eight. Their final
+receipts remained solvent. The seed-777 Defensive faction was eliminated
+before round 120, after losing its holdings and recording a 60 Gold upkeep
+shortfall; that run does not isolate a profile investment choice.
+
+The original seed-777 concern is one campaign outcome, but it does not repeat
+across these production runs. No personality settings were changed. All three
+Observer replays exited successfully at round 160; `finished=false` means they
+reached the requested cap. Formatting, strict all-target/all-feature Clippy,
+and the source-size gate passed. The full game suite was not run.
+
+Reproduce each run through the shared Cargo pool:
+
+```powershell
+& ..\rust_management\cargo.ps1 run -p kestrum --locked --release --example observe_campaign '--' 777 160 4
+& ..\rust_management\cargo.ps1 run -p kestrum --locked --release --example observe_campaign '--' 260926 160 4
+& ..\rust_management\cargo.ps1 run -p kestrum --locked --release --example observe_campaign '--' 4242 160 4
+```

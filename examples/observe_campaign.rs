@@ -291,7 +291,18 @@ fn report(campaign: &StrategicCampaign, activity: &BTreeMap<FactionId, Activity>
         let peak = activity
             .get(&faction.id)
             .map_or(0, |entry| entry.peak_armies);
-        println!("  #{} {} {:?} {:?}: armies={} supplied={} peak={} sites={} detached={detached} cities={} gold={} last_action={active:?}",
+        let economy = faction.last_economy.as_ref();
+        let economy_round = economy.map(|statement| statement.completed_rounds);
+        let (income, upkeep_paid, upkeep_due, shortfall) =
+            economy.map_or((0, 0, 0, 0), |statement| {
+                (
+                    statement.income.gold,
+                    statement.upkeep_paid,
+                    statement.upkeep_due,
+                    statement.shortfall,
+                )
+            });
+        println!("  #{} {} {:?} {:?}: armies={} supplied={} peak={} sites={} detached={detached} cities={} income_gold={income} upkeep={upkeep_paid}/{upkeep_due} shortfall={shortfall} economy_round={economy_round:?} gold={} last_action={active:?}",
             faction.id.0, faction.name, faction.personality, faction.status, armies.len(), supplied, peak, sites.len(), cities, faction.resources.gold);
         report_personnel(campaign, faction.id, activity.get(&faction.id));
     }

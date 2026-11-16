@@ -71,9 +71,13 @@ Save, Menu and New Game and calls itself the kingdom milestone.
 Eight native captures cover relations, incoming peace, defeated-rival choice and
 the reloaded ending at 1920×1080 fullscreen and 1280×720. Review found the current
 decision, consequences, 48-pixel minimum actions and Back/Save routes legible,
-without clipping or overlapping controls. The fixture exercises actual commands
-and serialized reloads. Capture processes exited; the final minimum and refreshed
-normal runs were PIDs 3828 and 15020. Stable evidence:
+without clipping or overlapping controls. The Relations pair now uses the
+production Observer campaign at seed 260926, round 80. Rose is the Peaceful
+campaign player; Expansionist Ashen Lark is selected in the Kingdom view. The
+other decision captures exercise accepted commands and serialized reloads.
+The two refreshed Relations captures replaced the authored prototype. Both
+capture processes exited after 30 frames at their requested sizes. Stable
+evidence:
 
 | Decision | Normal | Minimum |
 | --- | --- | --- |

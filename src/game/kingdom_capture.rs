@@ -3,7 +3,9 @@
 use super::*;
 use kestrum::{
     data::{
+        ai::AiPersonality,
         economy::TroopKind,
+        generation::ProductionSetup,
         world::{DiplomaticState, FactionId, MilitaryLayer, SiteId},
     },
     engine::{Actor, MoveOrder},
@@ -16,11 +18,34 @@ impl Game {
         if !scene.starts_with("diplomacy_") {
             return false;
         }
-        self.capture_campaign();
         if scene == "diplomacy_relations" {
+            let mut campaign = StrategicCampaign::new_production_observer(
+                &self.data,
+                &ProductionSetup {
+                    kingdom_name: "Rose".into(),
+                    emblem: kestrum::data::rules::Emblem::Rose,
+                    factions: 4,
+                    seed: 260_926,
+                },
+            )
+            .expect("production relations campaign");
+            while campaign.completed_rounds < 80 && !campaign.observer_finished() {
+                kestrum::engine::advance_observer_without_diagnostics(&mut campaign, &self.data)
+                    .expect("advance production relations campaign");
+            }
+            assert_eq!(campaign.completed_rounds, 80);
+            assert_eq!(
+                campaign.factions[&campaign.player].personality,
+                AiPersonality::Peaceful
+            );
+            self.state
+                .load_campaign(Campaign::Strategic(Box::new(campaign)), &self.data)
+                .expect("load production relations campaign");
+            self.invalidate_projection();
             self.open_kingdom(Some(FactionId(2)));
             return true;
         }
+        self.capture_campaign();
         let Campaign::Strategic(campaign) = self.state.campaign.as_mut().expect("campaign") else {
             unreachable!()
         };

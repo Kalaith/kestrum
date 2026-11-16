@@ -6,17 +6,6 @@ investigation or hygiene.
 
 ## P2 — Gameplay and milestone work
 
-- [ ] **Investigate the Defensive and Peaceful city-development balance report.**
-  The seed-777 observation that army upkeep prevents these temperaments from
-  investing in cities is not yet established across production runs. Compare
-  city counts, upkeep and recruitment decisions in deterministic Observer runs
-  across seeds using `assets/data/ai.json`, `src/engine/ai/economy.rs` and
-  `src/engine/ai/expansion.rs`. If repeated, tune profiles while preserving
-  distinct temperaments; capture the Kingdom screen from a production campaign
-  with a non-Balanced ruler (`src/game/kingdom_capture.rs` currently uses an
-  authored prototype for `diplomacy_relations`). Close with recorded results
-  whether or not a balance change is justified.
-
 - [ ] **Verify title Continue and capital border colours with a saved campaign.**
   `docs/verification/title-startup.md` and
   `docs/verification/capital-border-colours.md` cover title, in-memory Continue,

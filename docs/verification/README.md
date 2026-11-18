@@ -23,6 +23,9 @@ result still describes the recorded run.
 
 ## Latest relevant records
 
+[Responsive viewport](responsive-viewport.md) records Full HD fitting, compact
+layout, and headless resize and input checks.
+
 [Web fullscreen preference](web-fullscreen.md) records browser-shim acceptance,
 rejection, Keep, Revert, timeout and reload persistence without desktop takeover.
 

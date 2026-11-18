@@ -11,11 +11,37 @@ use kestrum::{
     data::world::{
         AnchorExpression, DiplomaticState, FactionId, MarkerId, MarkerLocation, Site, SiteId,
     },
-    navigation::{MapNavigation, MapScope, MapSelection, MapView, WIDTH},
+    navigation::{MapNavigation, MapScope, MapSelection, MapView},
     state::{world::CampaignWorld, FactionStatus, Overlay},
 };
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::{truncate_text_to_width_ex, wrap_text_ex};
+
+pub(super) fn map_panel_bounds(map: Rect, target_on_right: bool, height: f32) -> Rect {
+    let top = (map.h - 772.0).clamp(96.0, 180.0);
+    let x = if uses_compact_map_dock(map) || target_on_right {
+        24.0
+    } else {
+        map.w - 382.0
+    };
+    Rect::new(x, top, 358.0, height.min(map.h - top - 152.0))
+}
+
+pub(super) fn uses_compact_map_dock(map: Rect) -> bool {
+    map.h < 932.0
+}
+
+pub(super) fn compact_map_panel(map: Rect) -> bool {
+    map_panel_bounds(map, false, 620.0).h < 620.0
+}
+
+pub(crate) fn map_context_page_size(map: Rect) -> usize {
+    if compact_map_panel(map) {
+        2
+    } else {
+        3
+    }
+}
 
 /// Drawing and input use the same side, opposite the selected map target.
 pub fn bounds(navigation: &MapNavigation, world: &CampaignWorld, view: &MapView) -> Option<Rect> {
@@ -29,13 +55,9 @@ pub fn bounds(navigation: &MapNavigation, world: &CampaignWorld, view: &MapView)
             }
         }
     };
-    let left = view.project_normalized(position).x >= WIDTH * 0.5;
-    Some(Rect::new(
-        if left { 24.0 } else { WIDTH - 382.0 },
-        180.0,
-        358.0,
-        620.0,
-    ))
+    let map = view.bounds();
+    let target_on_right = view.project_normalized(position).x >= map.w * 0.5;
+    Some(map_panel_bounds(map, target_on_right, 620.0))
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {

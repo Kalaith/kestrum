@@ -1,7 +1,7 @@
 //! Authored country geography drawn below discovery fog and place markers.
 
 use super::*;
-use kestrum::{data::world::TerrainFeatureKind, navigation::MAP_RECT};
+use kestrum::data::world::TerrainFeatureKind;
 
 pub(super) fn draw(ctx: &Context<'_>) {
     let Some(campaign) = ctx.campaign_view else {
@@ -20,6 +20,7 @@ pub(super) fn draw(ctx: &Context<'_>) {
     let local_scale = local
         .and_then(|region| world.region_geometry_scale(region))
         .unwrap_or(1.0);
+    let bounds = ctx.view.bounds();
     for feature in &world.terrain_features {
         if local.is_some_and(|region| world.region_site_position(region, feature.anchor).is_none())
         {
@@ -41,34 +42,45 @@ pub(super) fn draw(ctx: &Context<'_>) {
         }
         let width =
             (feature.width * ctx.view.extent().x * ctx.view.camera.zoom() * local_scale).max(5.0);
-        draw_feature(feature.kind, &points, width, feature.key.as_bytes());
+        draw_feature(bounds, feature.kind, &points, width, feature.key.as_bytes());
     }
 }
 
-fn draw_feature(kind: TerrainFeatureKind, points: &[Vec2], width: f32, key: &[u8]) {
+fn draw_feature(bounds: Rect, kind: TerrainFeatureKind, points: &[Vec2], width: f32, key: &[u8]) {
     match kind {
-        TerrainFeatureKind::River => river(points, width),
-        TerrainFeatureKind::Forest => forest(points, width, key),
-        TerrainFeatureKind::Marsh => marsh(points, width, key),
-        TerrainFeatureKind::Ridge => ridge(points, width, key),
-        TerrainFeatureKind::Coast => coast(points, width),
-        TerrainFeatureKind::Fields => fields(points, width),
+        TerrainFeatureKind::River => river(bounds, points, width),
+        TerrainFeatureKind::Forest => forest(bounds, points, width, key),
+        TerrainFeatureKind::Marsh => marsh(bounds, points, width, key),
+        TerrainFeatureKind::Ridge => ridge(bounds, points, width, key),
+        TerrainFeatureKind::Coast => coast(bounds, points, width),
+        TerrainFeatureKind::Fields => fields(bounds, points, width),
     }
 }
 
-fn river(points: &[Vec2], width: f32) {
-    terrain_ribbon(points, width + 8.0, Color::new(0.11, 0.20, 0.20, 0.72));
-    terrain_ribbon(points, width, Color::new(0.25, 0.48, 0.57, 0.88));
+fn river(bounds: Rect, points: &[Vec2], width: f32) {
     terrain_ribbon(
+        bounds,
+        points,
+        width + 8.0,
+        Color::new(0.11, 0.20, 0.20, 0.72),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.25, 0.48, 0.57, 0.88));
+    terrain_ribbon(
+        bounds,
         points,
         (width * 0.17).max(2.0),
         Color::new(0.70, 0.82, 0.78, 0.72),
     );
 }
 
-fn forest(points: &[Vec2], width: f32, key: &[u8]) {
-    terrain_ribbon(points, width + 10.0, Color::new(0.08, 0.16, 0.12, 0.36));
-    terrain_ribbon(points, width, Color::new(0.16, 0.29, 0.20, 0.50));
+fn forest(bounds: Rect, points: &[Vec2], width: f32, key: &[u8]) {
+    terrain_ribbon(
+        bounds,
+        points,
+        width + 10.0,
+        Color::new(0.08, 0.16, 0.12, 0.36),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.16, 0.29, 0.20, 0.50));
     for (index, (center, direction, normal)) in framed_samples(points, (width * 0.34).max(14.0))
         .into_iter()
         .enumerate()
@@ -117,9 +129,14 @@ fn conifer(center: Vec2, radius: f32) {
     );
 }
 
-fn marsh(points: &[Vec2], width: f32, key: &[u8]) {
-    terrain_ribbon(points, width + 7.0, Color::new(0.12, 0.19, 0.15, 0.42));
-    terrain_ribbon(points, width, Color::new(0.36, 0.39, 0.24, 0.60));
+fn marsh(bounds: Rect, points: &[Vec2], width: f32, key: &[u8]) {
+    terrain_ribbon(
+        bounds,
+        points,
+        width + 7.0,
+        Color::new(0.12, 0.19, 0.15, 0.42),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.36, 0.39, 0.24, 0.60));
     for (index, point) in sample(points, (width * 0.42).max(14.0))
         .into_iter()
         .enumerate()
@@ -141,9 +158,14 @@ fn marsh(points: &[Vec2], width: f32, key: &[u8]) {
     }
 }
 
-fn ridge(points: &[Vec2], width: f32, key: &[u8]) {
-    terrain_ribbon(points, width + 8.0, Color::new(0.13, 0.17, 0.16, 0.34));
-    terrain_ribbon(points, width, Color::new(0.39, 0.40, 0.34, 0.42));
+fn ridge(bounds: Rect, points: &[Vec2], width: f32, key: &[u8]) {
+    terrain_ribbon(
+        bounds,
+        points,
+        width + 8.0,
+        Color::new(0.13, 0.17, 0.16, 0.34),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.39, 0.40, 0.34, 0.42));
     for (index, (center, direction, normal)) in framed_samples(points, (width * 0.48).max(20.0))
         .into_iter()
         .enumerate()
@@ -192,19 +214,30 @@ fn ridge(points: &[Vec2], width: f32, key: &[u8]) {
     }
 }
 
-fn coast(points: &[Vec2], width: f32) {
-    terrain_ribbon(points, width + 9.0, Color::new(0.15, 0.22, 0.23, 0.40));
-    terrain_ribbon(points, width, Color::new(0.74, 0.70, 0.52, 0.66));
+fn coast(bounds: Rect, points: &[Vec2], width: f32) {
     terrain_ribbon(
+        bounds,
+        points,
+        width + 9.0,
+        Color::new(0.15, 0.22, 0.23, 0.40),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.74, 0.70, 0.52, 0.66));
+    terrain_ribbon(
+        bounds,
         points,
         (width * 0.28).max(2.0),
         Color::new(0.48, 0.62, 0.59, 0.76),
     );
 }
 
-fn fields(points: &[Vec2], width: f32) {
-    terrain_ribbon(points, width + 8.0, Color::new(0.18, 0.21, 0.15, 0.28));
-    terrain_ribbon(points, width, Color::new(0.58, 0.53, 0.32, 0.24));
+fn fields(bounds: Rect, points: &[Vec2], width: f32) {
+    terrain_ribbon(
+        bounds,
+        points,
+        width + 8.0,
+        Color::new(0.18, 0.21, 0.15, 0.28),
+    );
+    terrain_ribbon(bounds, points, width, Color::new(0.58, 0.53, 0.32, 0.24));
     let spacing = (width * 0.27).max(30.0);
     for (index, (center, direction, normal)) in
         framed_samples(points, spacing).into_iter().enumerate()
@@ -268,7 +301,7 @@ fn field_parcel(
     }
 }
 
-fn terrain_ribbon(points: &[Vec2], width: f32, color: Color) {
+fn terrain_ribbon(bounds: Rect, points: &[Vec2], width: f32, color: Color) {
     let mut path = Vec::with_capacity(points.len());
     for point in points {
         if path
@@ -329,7 +362,7 @@ fn terrain_ribbon(points: &[Vec2], width: f32, color: Color) {
             .copied()
             .reduce(Vec2::max)
             .expect("ribbon segment has corners");
-        if !Rect::new(min.x, min.y, max.x - min.x, max.y - min.y).overlaps(&MAP_RECT) {
+        if !Rect::new(min.x, min.y, max.x - min.x, max.y - min.y).overlaps(&bounds) {
             continue;
         }
         draw_triangle(left[index], right[index], left[index + 1], color);

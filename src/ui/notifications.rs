@@ -21,7 +21,17 @@ const RAIL_GAP: f32 = 8.0;
 const RAIL_MAX_GROUPS: usize = 8;
 const MORE_WIDTH: f32 = 92.0;
 const NOTIFICATIONS_WIDTH: f32 = 264.0;
-const CARD: Rect = Rect::new(24.0, 160.0, 480.0, 620.0);
+pub fn compact_notification_card(bounds: Rect) -> bool {
+    super::selection::uses_compact_map_dock(bounds)
+}
+
+fn card_bounds(bounds: Rect) -> Rect {
+    if compact_notification_card(bounds) {
+        Rect::new(bounds.right() - 504.0, 76.0, 480.0, 568.0)
+    } else {
+        Rect::new(24.0, 160.0, 480.0, 620.0)
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationAction {
@@ -219,33 +229,50 @@ impl NotificationSession {
 }
 
 pub fn rail_bounds(
+    bounds: Rect,
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
-) -> Rect {
+) -> Option<Rect> {
+    if session.is_open && compact_notification_card(bounds) {
+        return None;
+    }
     let (groups, overflow) = groups_for_rail(session, projection);
-    Rect::new(
-        RAIL_X,
+    Some(Rect::new(
+        rail_x(bounds),
         RAIL_Y,
         rail_width(groups.len(), overflow > 0),
         RAIL_HEIGHT,
-    )
+    ))
+}
+
+fn rail_x(bounds: Rect) -> f32 {
+    if compact_notification_card(bounds) {
+        392.0
+    } else {
+        RAIL_X
+    }
 }
 
 pub fn notification_controls_contain(
     point: Vec2,
+    bounds: Rect,
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
 ) -> bool {
-    rail_bounds(session, projection).contains(point) || (session.is_open && CARD.contains(point))
+    rail_bounds(bounds, session, projection).is_some_and(|rail| rail.contains(point))
+        || (session.is_open && card_bounds(bounds).contains(point))
 }
 
 pub fn notification_reserved_rects(
+    bounds: Rect,
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
 ) -> Vec<Rect> {
-    let mut rects = vec![rail_bounds(session, projection)];
+    let mut rects: Vec<_> = rail_bounds(bounds, session, projection)
+        .into_iter()
+        .collect();
     if session.is_open {
-        rects.push(CARD);
+        rects.push(card_bounds(bounds));
     }
     rects
 }
@@ -272,8 +299,10 @@ pub fn draw_notification_overlay(ctx: &Context<'_>) -> Option<super::UiAction> {
     let projection = ctx
         .notifications
         .visible_projection(ctx.notification_projection);
-    if let Some(action) = rail::draw(ctx, projection) {
-        return Some(super::UiAction::Notification(action));
+    if !ctx.notifications.is_open || !compact_notification_card(ctx.view.bounds()) {
+        if let Some(action) = rail::draw(ctx, projection) {
+            return Some(super::UiAction::Notification(action));
+        }
     }
     if !ctx.notifications.is_open {
         return None;

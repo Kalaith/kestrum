@@ -9,7 +9,7 @@ use kestrum::state::{
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::{truncate_text_to_width_ex, wrap_text_ex};
 
-pub fn bounds(state: &GameState) -> Option<Rect> {
+pub fn bounds(state: &GameState, map: Rect) -> Option<Rect> {
     if state.screen != Screen::Campaign {
         return None;
     }
@@ -18,17 +18,37 @@ pub fn bounds(state: &GameState) -> Option<Rect> {
     if campaign.diplomacy.ending.is_some() {
         return None;
     }
+    let sheet_top = (map.h - 720.0) * 0.5;
     match state.overlay {
-        Overlay::None | Overlay::Settlement => Some(Rect::new(400.0, 24.0, 1120.0, 64.0)),
+        Overlay::None => {
+            let rect = centered_bounds(map, (map.w - 464.0).min(1120.0), 24.0, 64.0);
+            let left = rect.x.max(264.0);
+            Some(if left > rect.x {
+                Rect::new(left, 20.0, rect.right() - left, 72.0)
+            } else {
+                rect
+            })
+        }
+        Overlay::Settlement if sheet_top < 88.0 => Some(centered_bounds(
+            map,
+            1096.0,
+            (sheet_top - 54.0).max(0.0),
+            54.0,
+        )),
+        Overlay::Settlement => Some(centered_bounds(map, 1120.0, 24.0, 64.0)),
         Overlay::Armies | Overlay::MoveGroup | Overlay::MoveReview => {
-            Some(Rect::new(412.0, 220.0, 1096.0, 56.0))
+            Some(centered_bounds(map, 1096.0, sheet_top + 40.0, 56.0))
         }
         _ => None,
     }
 }
 
+fn centered_bounds(map: Rect, width: f32, y: f32, height: f32) -> Rect {
+    Rect::new((map.w - width) * 0.5, y, width, height)
+}
+
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    let rect = bounds(ctx.state)?;
+    let rect = bounds(ctx.state, ctx.view.bounds())?;
     let campaign = ctx.state.campaign.as_ref()?.strategic()?;
     let step = campaign.tutorial.current()?;
     let show_capital = matches!(

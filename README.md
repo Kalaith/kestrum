@@ -116,8 +116,9 @@ Overview aggregates nearby forces. Tap a crowded group to focus it before
 choosing an exact place or army. Regional force groups and armies sharing one
 physical site remain distinct. Map Key explains these scales and symbols.
 
-The map has independent presentation bounds: 5280×2970 for the world and
-3360×1890 for regions. At normal zoom 1, they span 2.75 and 1.75 screen widths.
+The map has independent presentation bounds of 5280×2970 for the world and
+3360×1890 for regions. At normal zoom 1 in a 1920×1080 layout, they span 2.75
+and 1.75 screen widths.
 Kingdom overview, campaign and local detail bands reveal information as space
 allows. Different entry and exit thresholds keep labels stable near a boundary.
 These dimensions change the drawing; the saved physical graph and travel costs
@@ -181,7 +182,7 @@ regional maps reveal all places, borders and armies without fog.
 | Primary action | Pause or resume; advance one AI action while paused; choose 1×, 2× or 4× speed. |
 | Supporting information | Season, current AI kingdom, playback status and speed; a Log button opens notable events and shows where the native audit file is written. |
 | Deferred information | All AI kingdoms in a separate roster; local detail on selection; help in the menu. |
-| Layout and camera | Full map at the sole supported 1920×1080 canvas; compact controls along the lower edge. |
+| Layout and camera | Full-window map with compact controls along the lower edge. |
 | Input and feedback | Visible tap controls, drag/pinch and zoom buttons; selected speed and paused status remain visible. |
 
 Opening a sheet suspends automatic turns. The simulation handles battles and
@@ -214,12 +215,13 @@ Supply warnings explain recovery, foreign control shows the diplomatic state,
 and a closed peaceful border opens that kingdom's war review. The existing
 confirmation remains the point where war is declared.
 
-**1920×1080 is the sole design and acceptance resolution**, including logical
-UI coordinates, per the user's 2026-10-01 correction. Native and browser checks
-must measure the actual usable canvas. Smaller hosts can scale/letterbox the
-same composition; there is no separate 1280×720 layout or acceptance requirement.
-M01A composes the map directly in these coordinates. Its 48–60 pixel controls
-retain their intended size, leaving most of the canvas for navigable terrain.
+Kestrum fits the actual canvas with the toolkit's Full HD preset. From 1280×720
+through 1920×1080, each layout unit uses one window pixel, so the atlas reveals
+more terrain at the same working zoom as the canvas grows. Larger canvases scale
+with the limiting dimension, giving 4K a 1920×1080 layout at 2×. Compact layouts
+support a minimum canvas of **1088×612** at the 85% automatic scale floor.
+Smaller canvases show a prompt to enlarge the window or turn the device.
+Measure the usable canvas separately from window decorations and browser chrome.
 Resources and actual receipts sit above the bottom camera controls; Attention
 opens upward at the right. A selected place uses one narrow side inspector.
 Overview deliberately frames known land, Return View restores the working
@@ -249,9 +251,9 @@ The current decision is the selected army, place, record, save or setup choice.
 That sheet is the dominant focus; costs, eligibility and confirmation remain
 next to its primary action. The map is dimmed behind it and secondary systems
 stay in their own sheets. Existing sheet content keeps its readable pixel sizes
-in a centered 1280×720 content region of the 1920×1080 canvas, without enlargement.
-The toolkit viewport handles the host boundary; sheet drawing and pointer input
-receive the same translation. Back, confirmations and on-screen text entry
+in a centered 1280×720 logical region of the fitted canvas. Sheet drawing and
+pointer input receive the same translation and viewport scale. Back,
+confirmations and on-screen text entry
 remain visible touch controls. Sheet navigation preserves map camera context.
 
 ### Portrait and notification integration brief
@@ -265,7 +267,7 @@ and unknown identities use generic silhouettes. Dated memories render only their
 saved appearance. Portraits add no gameplay action or permanent map panel.
 
 Seasonal notifications support deciding whether a recent change needs attention
-before End Turn. The atlas remains dominant at the supported 1920x1080 canvas.
+before End Turn. The atlas remains visible around the notification card.
 A compact rail beneath the header opens one narrow, dismissible card; the card
 temporarily replaces the inspector/expanded Attention region. End Turn and map
 pan/zoom remain available outside it. Details, Recent and per-type delivery
@@ -281,9 +283,8 @@ offers play/pause, step, speed and skip; those controls only present the resolve
 receipt. Aftermath shows surviving groups and Continue returns to campaign play.
 Detailed reports remain retrievable.
 
-M01A centers the existing battlefield content at its original pixel size within
-1920×1080. Its inherited small tactic and playback controls, dense placement and
-other recorded battle findings remain outside this map milestone's redesign.
+The fitted viewport centers the battlefield within a 1280×720 logical sheet.
+The battle review records dense placement and small tactic and playback controls.
 
 The [battle plan](docs/battle-system-implementation-plan.md) records the completed
 delivery and the [battle review](docs/verification/battle-review.md) records later
@@ -304,8 +305,8 @@ These limits remain:
   and `midgame` suites; the remaining tests cover only the source-size and asset
   gates, content and save integrity, and settled algorithms. Gameplay is
   verified by playing and capturing affected scenes.
-- Historical minimum-size WebGL acceptance remained unverified: the viewport
-  override produced a smaller rendered image with black remainder after interaction.
+- Current canvas fitting and browser resize checks are recorded in
+  [responsive viewport verification](docs/verification/responsive-viewport.md).
 - Dense battlefield placement, target-priority editing, small tactic controls
   and aggregate morale have recorded presentation findings.
 - Physical-touch testing was waived on 2026-09-28; further platform, performance
@@ -357,7 +358,8 @@ current task because the wrapper updates an external deployment tracker.
 
 For UI changes, use affected scenes in `scripts/capture_ui.ps1`, write directly
 to `docs/verification/`, replace equivalent captures and confirm launched games
-exit. Use an actual 1920x1080 canvas plus relevant headless browser interactions.
+exit. Review the actual canvas at 1920×1080 and relevant compact sizes, and
+exercise affected browser interactions in a headless session.
 Add `-ShowOutput` to the capture command to expose successful game metric lines
 through the shared wrapper (toolkit commit `0e495c0` or later). Keep verification
 hidden and omit fullscreen/visible options.

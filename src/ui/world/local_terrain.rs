@@ -6,7 +6,6 @@ use kestrum::{
         economy::Habitation,
         world::{Geography, MarkerId, MarkerLocation, Site, SiteId, SiteTag},
     },
-    navigation::{HEIGHT, MAP_RECT, WIDTH},
     state::construction::Focus,
 };
 
@@ -14,7 +13,14 @@ pub(super) fn draw_background(ctx: &Context<'_>) -> bool {
     if active_city(ctx).is_none() {
         return false;
     }
-    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, Color::new(0.17, 0.25, 0.20, 1.0));
+    let bounds = ctx.view.bounds();
+    draw_rectangle(
+        0.0,
+        0.0,
+        bounds.w,
+        bounds.h,
+        Color::new(0.17, 0.25, 0.20, 1.0),
+    );
     let zoom = ctx.view.camera.zoom().clamp(0.8, 1.6);
     for (position, width, height, shade) in [
         ([0.24, 0.29], 380.0, 180.0, 0.045),
@@ -55,7 +61,7 @@ pub(super) fn draw(ctx: &Context<'_>) {
             continue;
         };
         let at = ctx.view.project_normalized(position);
-        if !Rect::new(at.x - 100.0, at.y - 100.0, 200.0, 200.0).overlaps(&MAP_RECT) {
+        if !Rect::new(at.x - 100.0, at.y - 100.0, 200.0, 200.0).overlaps(&ctx.view.bounds()) {
             continue;
         }
         draw_site_countryside(world, site, at, zoom);

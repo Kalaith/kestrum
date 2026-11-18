@@ -24,20 +24,21 @@ that view while deferring detailed management until the player selects it.
 
 ## Viewport specification
 
-The user's 2026-10-01 correction establishes a usable **1920×1080 canvas as the
-sole design and acceptance spec**, including logical UI coordinates. It replaces
-the earlier dual-resolution target. The map HUD and title now compose directly
-in 1920×1080 logical coordinates. Controls retain their intended pixel sizes;
-the map uses the added space for geography.
+The title and strategic maps compose against the toolkit's fitted viewport.
+Between 1280×720 and 1920×1080, controls keep their pixel sizes and the map shows
+more terrain at the same working zoom. Above that range, the limiting dimension
+sets the scale. At 3840×2160 the game uses 1920×1080 logical units at 2× scale.
+Below 1280×720, the viewport shrinks to the preset's 85% floor. The supported
+minimum canvas is **1088×612**, which fits the 1280×720 logical management sheet.
+Below that minimum the game pauses campaign progression and prompts the player
+to enlarge the canvas or use landscape.
 
-Check native and embedded/full-screen WebGL at an actual 1920×1080 canvas;
-window decorations and host chrome do not count toward its usable area.
-Other host sizes may scale or letterbox this same composition with the toolkit's
-viewport mapping. They do not require separate layouts or visual acceptance.
-Historical smaller-size captures retain their original results.
+Measure the usable native or browser canvas independently of window decorations
+and host chrome. Exercise picking, drag and zoom after resizing. Historical
+captures retain their original scope.
 
 Use visible touch controls, with ordinary primary controls at least 48 logical
-pixels high at the 1920×1080 design canvas. Reflow or collapse secondary information
+pixels high. Reflow or collapse secondary information
 before shrinking text or targets. Dense battlefield tactic controls currently
 fall short of this target and remain a recorded issue. Physical-device touch
 testing is waived under the existing scope; mouse-equivalent checks must be
@@ -118,8 +119,8 @@ records measured results and remaining limits.
 ### Management and setup sheets
 
 Army, place, records, save, setup and other management content is centered in a
-1280×720 content region of the 1920×1080 canvas. Its existing readable controls
-keep their pixel size. A full-canvas scrim makes the current sheet the focus.
+1280×720 logical content region of the fitted canvas. A full-canvas scrim makes
+the current sheet the focus.
 The toolkit viewport camera and pointer/press origin receive the same translation,
 so drawing and picking use identical coordinates. Sheet navigation preserves
 the map camera. Costs, eligibility, confirmation, Back and text-entry controls
@@ -135,8 +136,7 @@ a completed receipt. No forecast or hidden rival treasury is displayed.
 
 Attention starts collapsed beside the accounts strip and expands upward with at
 most three rows per page and visible previous/next controls. It automatically
-collapses during place or army selection. M01's original captures covered both
-then-supported sizes; new work follows the sole 1920×1080 spec above. The lower
+collapses during place or army selection. The lower
 placement preserves capitals and other targets near the top of a dense overview;
 inspectors and order cards end above the accounts. Tapping Attention while an
 object is selected dismisses that selection and reopens the list. Site entries
@@ -263,7 +263,8 @@ recovery. Utility screens stay on demand.
 
 ## Visual and interaction review
 
-For each changed milestone, review the 1920×1080 canvas, early fog, developed
+For each changed milestone, review the 1920×1080 canvas and affected compact
+layouts. Include relevant states such as early fog, developed
 territory, long labels, dense stacks, expanded inspectors, multiple orders and
 urgent conditions. Exercise selection, dismissal, movement, cancellation,
 regional boundaries, seasonal feedback and save/reload through visible controls.

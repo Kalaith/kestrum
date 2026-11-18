@@ -78,15 +78,27 @@ impl MapNavigation {
 
     /// Overview is explicit and restores the working camera independently per scope.
     pub fn toggle_overview(&mut self, world: &CampaignWorld, view: &mut MapView) {
-        let positions: Vec<_> = match self.scope {
+        view.toggle_overview(&self.overview_positions(world));
+    }
+
+    pub fn resize(&self, view: &mut MapView, bounds: Rect, world: Option<&CampaignWorld>) {
+        if view.bounds() != bounds {
+            view.resize(bounds);
+            if let Some(world) = world.filter(|_| view.overview_active()) {
+                view.frame_positions(&self.overview_positions(world));
+            }
+        }
+    }
+
+    fn overview_positions(&self, world: &CampaignWorld) -> Vec<[f32; 2]> {
+        match self.scope {
             MapScope::World => world.markers.iter().map(|marker| marker.position).collect(),
             MapScope::Region(region) => world
                 .region_sites(region)
                 .into_iter()
                 .filter_map(|site| world.region_site_position(region, site))
                 .collect(),
-        };
-        view.toggle_overview(&positions);
+        }
     }
 
     pub fn scope(&self) -> MapScope {
@@ -102,8 +114,10 @@ impl MapNavigation {
     }
 
     pub fn reset(&mut self, view: &mut MapView) {
+        let bounds = view.bounds();
         *self = Self::configured(&view.settings);
         *view = self.world_view;
+        view.resize(bounds);
     }
 
     /// Invalid or off-scope identities leave the current selection intact.
@@ -140,8 +154,10 @@ impl MapNavigation {
             return Err("This location has no available region.".into());
         }
         self.world_view = *view;
+        let bounds = view.bounds();
         *view = self.region_views.get(&id).copied().unwrap_or_else(|| {
             let mut initial = MapView::configured(&self.world_view.settings, MapScope::Region(id));
+            initial.resize(bounds);
             // Authored regions keep their local atlas coordinates. A city uses
             // the center of its stable, normalized neighborhood view.
             let focus = match &marker.location {
@@ -160,6 +176,7 @@ impl MapNavigation {
             initial
         });
         self.scope = MapScope::Region(id);
+        self.resize(view, bounds, Some(world));
         self.selection = None;
         Ok(())
     }
@@ -167,8 +184,10 @@ impl MapNavigation {
     /// Restore the exact world camera and identify the region just left.
     pub fn show_world(&mut self, view: &mut MapView) {
         if let MapScope::Region(id) = self.scope {
+            let bounds = view.bounds();
             self.region_views.insert(id, *view);
             *view = self.world_view;
+            view.resize(bounds);
             self.scope = MapScope::World;
             self.selection = Some(MapSelection::Marker(id));
         }
@@ -198,7 +217,7 @@ impl MapNavigation {
                 })
                 .collect(),
         };
-        targets.retain(|target| target.center.is_finite() && MAP_RECT.contains(target.center));
+        targets.retain(|target| target.center.is_finite() && view.bounds().contains(target.center));
         targets.sort_by_key(|target| target.selection);
         targets
     }
@@ -211,7 +230,7 @@ impl MapNavigation {
         view: &MapView,
         logical_point: Vec2,
     ) -> Option<MapSelection> {
-        if !logical_point.is_finite() || !MAP_RECT.contains(logical_point) {
+        if !logical_point.is_finite() || !view.bounds().contains(logical_point) {
             return None;
         }
         let grouped = self.place_groups(world, view);

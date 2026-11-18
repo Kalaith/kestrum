@@ -1,34 +1,40 @@
 //! Title, pause, and deliberately on-demand secondary screens.
 
 use super::{components::*, Context, UiAction};
-use kestrum::{
-    navigation::{HEIGHT, WIDTH},
-    state::Overlay,
-};
+use kestrum::state::Overlay;
 use macroquad::prelude::*;
 mod help;
 pub use help::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
 
 pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
-    for column in 0..WIDTH as i32 {
-        let fraction = column as f32 / WIDTH;
+    let bounds = ctx.view.bounds();
+    let center = bounds.w * 0.25;
+    let shift_y = (bounds.h - 1080.0) * 0.5;
+    for column in 0..bounds.w.ceil() as i32 {
+        let fraction = column as f32 / bounds.w;
         let alpha = (0.96 - fraction * 0.85).clamp(0.20, 0.96);
         draw_rectangle(
             column as f32,
             0.0,
             1.0,
-            HEIGHT,
+            bounds.h,
             Color::new(0.035, 0.08, 0.08, alpha),
         );
     }
-    emblem(vec2(480.0, 258.0), 48.0);
-    centered(ctx, &ctx.game_text.title, vec2(480.0, 382.0), 88.0, CREAM);
-    horizontal_rule(vec2(480.0, 414.0), 236.0);
+    emblem(vec2(center, 258.0 + shift_y), 48.0);
+    centered(
+        ctx,
+        &ctx.game_text.title,
+        vec2(center, 382.0 + shift_y),
+        88.0,
+        CREAM,
+    );
+    horizontal_rule(vec2(center, 414.0 + shift_y), 236.0);
     let subtitle_width = measure_text(&ctx.game_text.subtitle, ctx.body_font(), 23, 1.0).width;
     body(
         ctx,
         &ctx.game_text.subtitle,
-        vec2(480.0 - subtitle_width * 0.5, 454.0),
+        vec2(center - subtitle_width * 0.5, 454.0 + shift_y),
         23.0,
         CREAM,
     );
@@ -43,7 +49,12 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
         ("credits", UiAction::Open(Overlay::Credits), true),
     ];
     for (index, (key, action, enabled)) in entries.into_iter().enumerate() {
-        let rect = Rect::new(318.0, 482.0 + index as f32 * 54.0, 324.0, 48.0);
+        let rect = Rect::new(
+            center - 162.0,
+            482.0 + shift_y + index as f32 * 54.0,
+            324.0,
+            48.0,
+        );
         let primary = if can_continue {
             key == "continue"
         } else {
@@ -56,7 +67,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
             body(
                 ctx,
                 &ctx.text("no_save"),
-                vec2(662.0, rect.y + 30.0),
+                vec2(rect.right() + 20.0, rect.y + 30.0),
                 16.0,
                 MUTED,
             );
@@ -65,7 +76,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
     #[cfg(not(target_arch = "wasm32"))]
     if button(
         ctx,
-        Rect::new(318.0, 820.0, 324.0, 52.0),
+        Rect::new(center - 162.0, 820.0 + shift_y, 324.0, 52.0),
         &ctx.text("quit"),
         active,
         false,
@@ -75,7 +86,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
     if ctx.legacy_save_exists
         && button(
             ctx,
-            Rect::new(1506.0, 944.0, 350.0, 52.0),
+            Rect::new(bounds.right() - 414.0, bounds.bottom() - 136.0, 350.0, 52.0),
             &ctx.text("load_legacy"),
             active,
             false,
@@ -85,7 +96,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
     }
     if button(
         ctx,
-        Rect::new(1506.0, 884.0, 350.0, 52.0),
+        Rect::new(bounds.right() - 414.0, bounds.bottom() - 196.0, 350.0, 52.0),
         &ctx.text("save_catalogue"),
         active,
         false,
@@ -95,7 +106,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
     if ctx.import_save_exists
         && button(
             ctx,
-            Rect::new(1506.0, 824.0, 350.0, 52.0),
+            Rect::new(bounds.right() - 414.0, bounds.bottom() - 256.0, 350.0, 52.0),
             &ctx.text("import_campaign"),
             active,
             false,
@@ -103,8 +114,20 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
     {
         return Some(UiAction::ImportCampaign);
     }
-    text(ctx, &ctx.game_text.edition, vec2(48.0, 1040.0), 17.0, BRASS);
-    body(ctx, "WebHatchery", vec2(1734.0, 1040.0), 18.0, CREAM);
+    text(
+        ctx,
+        &ctx.game_text.edition,
+        vec2(48.0, bounds.bottom() - 40.0),
+        17.0,
+        BRASS,
+    );
+    body(
+        ctx,
+        "WebHatchery",
+        vec2(bounds.right() - 186.0, bounds.bottom() - 40.0),
+        18.0,
+        CREAM,
+    );
     None
 }
 
@@ -354,20 +377,26 @@ pub(super) fn draw_display_preview(
     remaining: f32,
     preview_ready: bool,
 ) -> Option<UiAction> {
-    use kestrum::navigation::{HEIGHT, WIDTH};
-
-    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, Color::new(0.02, 0.04, 0.04, 0.86));
-    let rect = Rect::new(WIDTH * 0.5 - 360.0, HEIGHT * 0.5 - 144.0, 720.0, 288.0);
+    let bounds = ctx.view.bounds();
+    let center = bounds.center();
+    draw_rectangle(
+        0.0,
+        0.0,
+        bounds.w,
+        bounds.h,
+        Color::new(0.02, 0.04, 0.04, 0.86),
+    );
+    let rect = Rect::new(center.x - 360.0, center.y - 144.0, 720.0, 288.0);
     draw_rectangle(rect.x, rect.y, rect.w, rect.h, INK);
     draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, BRASS);
     centered(
         ctx,
         &ctx.text("display_confirm_title"),
-        vec2(WIDTH * 0.5, rect.y + 48.0),
+        vec2(center.x, rect.y + 48.0),
         28.0,
         CREAM,
     );
-    horizontal_rule(vec2(WIDTH * 0.5, rect.y + 64.0), 260.0);
+    horizontal_rule(vec2(center.x, rect.y + 64.0), 260.0);
     body(
         ctx,
         &ctx.text(if preview_ready {

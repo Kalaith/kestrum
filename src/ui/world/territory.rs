@@ -1,7 +1,6 @@
 //! Restrained political ink, clipped to atlas land and the known map footprint.
 
 use super::*;
-use kestrum::navigation::{HEIGHT, MAP_RECT, WIDTH};
 use macroquad_toolkit::colors::with_alpha;
 
 #[derive(Clone, Copy)]
@@ -34,9 +33,10 @@ pub(super) fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     }
     // The atlas has no administrative polygons. Its existing known locations
     // partition the painted land; cells are display ink, never movement tiles.
-    let step = BORDER_STEP;
-    let columns = (WIDTH / step) as usize;
-    let rows = (HEIGHT / step) as usize;
+    let bounds = ctx.view.bounds();
+    let step = BORDER_STEP.max(bounds.w.max(bounds.h) / 512.0);
+    let columns = (bounds.w / step).ceil() as usize;
+    let rows = (bounds.h / step).ceil() as usize;
     let mut cells = vec![None; columns * rows];
     let mut mesh = Mesh {
         vertices: Vec::new(),
@@ -51,7 +51,7 @@ pub(super) fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
             let point = ctx
                 .view
                 .camera
-                .screen_to_world(MAP_RECT, at + Vec2::splat(step * 0.5))
+                .screen_to_world(bounds, at + Vec2::splat(step * 0.5))
                 .unwrap_or(at);
             if !known_land(ctx, exploration, point, step / ctx.view.camera.zoom()) {
                 continue;

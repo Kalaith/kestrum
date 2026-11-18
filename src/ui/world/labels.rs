@@ -3,7 +3,7 @@
 use super::*;
 use kestrum::{
     data::{economy::Habitation, world::MarkerLocation},
-    navigation::{place_map_labels, MapLabelCandidate, HEIGHT, WIDTH},
+    navigation::{place_map_labels, MapLabelCandidate},
 };
 use std::collections::BTreeMap;
 
@@ -18,18 +18,21 @@ pub(super) fn draw(
         return;
     };
     let (candidates, names) = candidates(ctx, targets);
+    let bounds = ctx.view.bounds();
     let mut reserved: Vec<_> = panel.into_iter().collect();
     reserved.extend_from_slice(map_status_reserved);
     reserved.push(super::super::overview::attention_bounds(
+        bounds,
         ctx.overview_ui,
         panel.is_some(),
         overview.attention.len(),
     ));
-    if let Some(tutorial) = super::super::tutorial_bounds(ctx.state) {
+    if let Some(tutorial) = super::super::tutorial_bounds(ctx.state, bounds) {
         reserved.push(tutorial);
     }
     if !campaign.observer_mode && ctx.state.overlay == Overlay::None {
         reserved.extend(super::super::notification_reserved_rects(
+            bounds,
             ctx.notifications,
             ctx.notification_projection,
         ));
@@ -46,7 +49,13 @@ pub(super) fn draw(
             .into_iter()
             .map(|target| armies::display_bounds(ctx, &target)),
     );
-    let placed = place_map_labels(candidates, targets, &reserved, ctx.view.camera.zoom());
+    let placed = place_map_labels(
+        candidates,
+        targets,
+        &reserved,
+        ctx.view.camera.zoom(),
+        bounds,
+    );
     reserved.extend(placed.iter().map(|label| label.bounds));
     kingdoms(ctx, targets, &mut reserved, exploration);
     for label in placed {
@@ -253,10 +262,14 @@ fn kingdom_bounds(
     candidates: impl Iterator<Item = Vec2>,
     width: f32,
 ) -> Option<Rect> {
+    let bounds = ctx.view.bounds();
+    if width + 24.0 > bounds.w {
+        return None;
+    }
     candidates
         .map(|at| {
             Rect::new(
-                (at.x - width * 0.5).clamp(12.0, WIDTH - 12.0 - width),
+                (at.x - width * 0.5).clamp(12.0, bounds.w - 12.0 - width),
                 at.y,
                 width,
                 27.0,
@@ -264,7 +277,7 @@ fn kingdom_bounds(
         })
         .find(|rect| {
             rect.y >= 92.0
-                && rect.bottom() <= HEIGHT - 160.0
+                && rect.bottom() <= bounds.h - 160.0
                 && !reserved.iter().any(|reserved| reserved.overlaps(rect))
                 && !targets.iter().any(|target| target.bounds().overlaps(rect))
                 && targets
@@ -285,7 +298,7 @@ fn kingdom_bounds(
                         let atlas = ctx
                             .view
                             .camera
-                            .screen_to_world(kestrum::navigation::MAP_RECT, point)
+                            .screen_to_world(bounds, point)
                             .unwrap_or(point);
                         exploration.is_none_or(|area| area.opacity(atlas) < 0.04)
                             && ctx.data.map.is_atlas_land([

@@ -11,18 +11,6 @@ const MARKER: f32 = 48.0;
 const LABEL_WIDTH: f32 = 216.0;
 const LABEL_HEIGHT: f32 = 64.0;
 const VISUAL_WIDTH: f32 = MARKER + LABEL_WIDTH;
-const HUD: [Rect; 10] = [
-    Rect::new(24.0, 20.0, 194.0, 48.0),
-    Rect::new(1788.0, 24.0, 108.0, 48.0),
-    Rect::new(24.0, 1008.0, 48.0, 48.0),
-    Rect::new(80.0, 1008.0, 48.0, 48.0),
-    Rect::new(144.0, 1008.0, 148.0, 48.0),
-    Rect::new(304.0, 1008.0, 148.0, 48.0),
-    Rect::new(464.0, 1008.0, 132.0, 48.0),
-    Rect::new(1712.0, 1008.0, 184.0, 48.0),
-    Rect::new(1594.0, 1008.0, 108.0, 48.0),
-    Rect::new(24.0, 936.0, 1100.0, 60.0),
-];
 
 #[derive(Clone, Copy)]
 pub struct MapStatusInput<'a> {
@@ -121,7 +109,7 @@ impl MapStatusLayout {
             .collect();
         candidates.sort_by_key(StatusCandidate::priority);
         for candidate in candidates {
-            let Some((bounds, target)) = place(candidate.at, &reserved) else {
+            let Some((bounds, target)) = place(candidate.at, &reserved, input.view.bounds()) else {
                 continue;
             };
             reserved.push(bounds);
@@ -414,11 +402,12 @@ fn pause_key(reason: kestrum::state::construction::ConstructionPause) -> &'stati
 fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     let campaign = input.campaign;
     let world = &campaign.world;
+    let map_bounds = input.view.bounds();
     let panel = if input.state.overlay == kestrum::state::Overlay::None
         && input.notifications.is_open
         && !campaign.observer_mode
     {
-        super::super::notification_reserved_rects(input.notifications, input.projection)
+        super::super::notification_reserved_rects(map_bounds, input.notifications, input.projection)
             .last()
             .copied()
     } else if input.movement.stage == super::super::MoveStage::Map {
@@ -431,22 +420,28 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     } else {
         super::super::selection_bounds(input.navigation, world, input.view)
     };
-    let mut reserved = Vec::from(HUD);
+    let mut reserved = Vec::from(super::super::atlas::control_bounds(map_bounds));
+    if matches!(input.navigation.scope(), MapScope::Region(_)) {
+        reserved.push(WORLD_MAP);
+    }
+    reserved.push(super::super::overview::accounts_bounds(map_bounds));
     if let Some(panel) = panel {
         reserved.push(panel);
     }
     reserved.push(super::super::overview::attention_bounds(
+        map_bounds,
         input.overview_ui,
         panel.is_some(),
         input
             .overview
             .map_or(0, |overview| overview.attention.len()),
     ));
-    reserved.push(super::super::feedback_bounds(input.state));
-    if let Some(tutorial) = super::super::tutorial_bounds(input.state) {
+    reserved.push(super::super::feedback_bounds(input.state, map_bounds));
+    if let Some(tutorial) = super::super::tutorial_bounds(input.state, map_bounds) {
         reserved.push(tutorial);
     }
     reserved.extend(super::super::notification_reserved_rects(
+        map_bounds,
         input.notifications,
         input.projection,
     ));
@@ -474,8 +469,8 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     reserved
 }
 
-fn place(anchor: Vec2, reserved: &[Rect]) -> Option<(Rect, Rect)> {
-    if !kestrum::navigation::MAP_RECT.contains(anchor) {
+fn place(anchor: Vec2, reserved: &[Rect], map_bounds: Rect) -> Option<(Rect, Rect)> {
+    if !map_bounds.contains(anchor) {
         return None;
     }
     let candidates = [
@@ -498,9 +493,9 @@ fn place(anchor: Vec2, reserved: &[Rect]) -> Option<(Rect, Rect)> {
             Rect::new(bounds.x, bounds.y + 8.0, MARKER, MARKER)
         };
         (bounds.x >= 8.0
-            && bounds.right() <= kestrum::navigation::WIDTH - 8.0
+            && bounds.right() <= map_bounds.w - 8.0
             && bounds.y >= 82.0
-            && bounds.bottom() <= kestrum::navigation::HEIGHT - 114.0
+            && bounds.bottom() <= map_bounds.h - 114.0
             && !reserved.iter().any(|rect| rect.overlaps(&bounds)))
         .then_some((bounds, target))
     })

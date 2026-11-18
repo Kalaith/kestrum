@@ -11,13 +11,13 @@
     "width": 1920,
     "height": 1080
   },
-  "controls_hint": "Choose New Game to lead a kingdom, or Observer to watch an AI-only world with no fog. Observer offers Pause, Step and 1x/2x/4x speed. Play at a usable 1920 by 1080 canvas.",
+  "controls_hint": "Choose New Game to lead a kingdom, or Observer to watch an AI-only world with no fog. Enlarge the game area to see more of the map.",
   "about": [
     "A world waiting for its history. Kestrum is a generational strategy game about kingdoms, armies, and the places their stories leave behind.",
     "Observer is a separate mode for watching every AI kingdom on the fully revealed atlas. Choose the kingdom count and world seed, pause to inspect, or speed up automatic turns. Observer sessions leave your campaign saves untouched.",
     "Found a human kingdom on a 152-node country map with no regions unlocked. Invest in eligible settlements to create cities and open their surrounding countryside. Cities need at least one intervening node. Recruit six-slot armies, build settlements, clear local threats and decide war or peace; battles and sieges leave persistent casualties, wounds and dated reports.",
     "Service earns classes, formation specializations and recognition. Teach apprentices, form households, raise or adopt dependents and choose qualified successors as people age. Local training focus discounts courses by 25%. Biographies and place histories retain witnessed milestones; rival details come from actual encounters.",
-    "Each full round advances one season and creates a checkpoint. Save named copies, reload earlier moments and continue a campaign through its kingdom victory or defeat. The sole design and acceptance canvas is 1920 by 1080. Other host sizes scale or letterbox the same composition; use Full Screen to reach the intended play area."
+    "Each full round advances one season and creates a checkpoint. Save named copies, reload earlier moments and continue a campaign through its kingdom victory or defeat. Kestrum fits canvases of at least 1088 by 612. Up to 1920 by 1080, a larger game area reveals more of the map. Use Play full screen when the embedded game area is too small."
   ],
   "controls": [
     {

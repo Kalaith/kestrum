@@ -1,8 +1,9 @@
 //! One compact order card leaves the atlas available throughout a move.
 
 use super::*;
+use crate::ui::selection::{compact_map_panel, map_panel_bounds};
 use kestrum::{
-    navigation::{MapNavigation, MapScope, MapView, WIDTH},
+    navigation::{MapNavigation, MapScope, MapView},
     state::{military::ArmyId, world::CampaignWorld, Overlay},
 };
 
@@ -17,7 +18,9 @@ pub fn panel_bounds(
         MapScope::World => world.marker(site.marker).map(|marker| marker.position),
         MapScope::Region(region) => world.region_site_position(region, site.id),
     });
-    let left = position.is_none_or(|position| view.project_normalized(position).x >= WIDTH * 0.5);
+    let map = view.bounds();
+    let target_on_right =
+        position.is_none_or(|position| view.project_normalized(position).x >= map.w * 0.5);
     let choosing_region = matches!(navigation.selection(), Some(kestrum::navigation::MapSelection::Marker(id))
         if world.is_region_available(id));
     let region = order_region(movement, navigation, world);
@@ -30,10 +33,9 @@ pub fn panel_bounds(
         390.0
     };
     let has_recruit_action = movement.armies.len() == 1 && movement.remaining.len() <= 1;
-    Rect::new(
-        if left { 24.0 } else { WIDTH - 382.0 },
-        180.0,
-        358.0,
+    map_panel_bounds(
+        map,
+        target_on_right,
         height
             + if region.is_some() { 56.0 } else { 0.0 }
             + if has_recruit_action { 56.0 } else { 0.0 },
@@ -163,17 +165,25 @@ fn draw_route_preview(
     let x = rect.x + 16.0;
     let width = rect.w - 32.0;
     let active = ctx.state.overlay == Overlay::None;
+    let compact = compact_map_panel(ctx.view.bounds());
     let name = ctx
         .movement
         .destination
         .and_then(|id| campaign.world.site(id))
         .map(|site| site.name.as_str())
         .unwrap_or_default();
-    lines(ctx, name, vec2(x, rect.y + 160.0), width, 2, CREAM);
+    lines(
+        ctx,
+        name,
+        vec2(x, rect.y + if compact { 145.0 } else { 160.0 }),
+        width,
+        2,
+        CREAM,
+    );
     body(
         ctx,
         &format!("{}: {}", ctx.text("route_cost"), preview.total_cost),
-        vec2(x, rect.y + 216.0),
+        vec2(x, rect.y + if compact { 191.0 } else { 216.0 }),
         20.0,
         BRASS,
     );
@@ -191,7 +201,7 @@ fn draw_route_preview(
     };
     if button(
         ctx,
-        Rect::new(x, rect.y + 326.0, width, 48.0),
+        Rect::new(x, rect.y + if compact { 292.0 } else { 326.0 }, width, 48.0),
         &ctx.text(primary.map_or("confirm_move", |(key, _)| key)),
         active && campaign.player_turn && (preview.can_confirm() || primary.is_some()),
         true,
@@ -207,6 +217,7 @@ fn draw_route_consequence(ctx: &Context<'_>, rect: Rect, preview: &MovementPrevi
     };
     let x = rect.x + 16.0;
     let width = rect.w - 32.0;
+    let compact = compact_map_panel(ctx.view.bounds());
     let consequence = if ctx.movement.status.is_empty() {
         route_consequence(ctx, preview)
     } else {
@@ -236,7 +247,7 @@ fn draw_route_consequence(ctx: &Context<'_>, rect: Rect, preview: &MovementPrevi
             ctx,
             &ctx.text("map_region_exit_cost")
                 .replace("{cost}", &exit_cost.to_string()),
-            vec2(x, rect.y + 243.0),
+            vec2(x, rect.y + if compact { 218.0 } else { 243.0 }),
             16.0,
             MUTED,
         );
@@ -244,9 +255,12 @@ fn draw_route_consequence(ctx: &Context<'_>, rect: Rect, preview: &MovementPrevi
     lines(
         ctx,
         &consequence,
-        vec2(x, rect.y + if exit_cost > 0 { 273.0 } else { 245.0 }),
+        vec2(
+            x,
+            rect.y + if compact { 226.0 } else { 245.0 } + if exit_cost > 0 { 20.0 } else { 0.0 },
+        ),
         width,
-        3,
+        if compact && exit_cost > 0 { 2 } else { 3 },
         CREAM,
     );
 }
@@ -256,6 +270,7 @@ fn draw_pick_destination(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
     let x = rect.x + 16.0;
     let width = rect.w - 32.0;
     let active = ctx.state.overlay == Overlay::None;
+    let compact = compact_map_panel(ctx.view.bounds());
     let remaining = movement_remaining(ctx);
     let label = if let Some(destination) = ctx.movement.planned_destination {
         let name = campaign
@@ -311,7 +326,7 @@ fn draw_pick_destination(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
     if ctx.movement.planned_destination.is_some() {
         if button(
             ctx,
-            Rect::new(x, rect.y + 326.0, width, 48.0),
+            Rect::new(x, rect.y + if compact { 292.0 } else { 326.0 }, width, 48.0),
             &ctx.text("cancel_movement_plan"),
             active && campaign.player_turn,
             false,
@@ -346,9 +361,14 @@ fn draw_order_controls(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
         .campaign_view
         .and_then(|campaign| order_region(ctx.movement, ctx.navigation, &campaign.world));
     let has_recruit_action = ctx.movement.armies.len() == 1 && ctx.movement.remaining.len() <= 1;
+    let compact_region = region.is_some() && compact_map_panel(ctx.view.bounds());
     let secondary_y = rect.bottom()
-        - if region.is_some() { 146.0 } else { 90.0 }
-        - if has_recruit_action { 8.0 } else { 0.0 };
+        - if compact_region {
+            119.0
+        } else {
+            (if region.is_some() { 146.0 } else { 90.0 })
+                + if has_recruit_action { 8.0 } else { 0.0 }
+        };
     if button(
         ctx,
         Rect::new(x, secondary_y, 158.0, 48.0),
@@ -369,7 +389,8 @@ fn draw_order_controls(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
             return Some(UiAction::EditMoveGroup);
         }
     } else if let Some(army) = ctx.movement.armies.first().copied() {
-        if let Some(action) = recruit_into_selected_army(ctx, x, secondary_y, army) {
+        if let Some(action) = recruit_into_selected_army(ctx, x, secondary_y, army, !compact_region)
+        {
             return Some(action);
         }
     }
@@ -378,7 +399,14 @@ fn draw_order_controls(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
             ctx,
             Rect::new(
                 x,
-                rect.bottom() - if has_recruit_action { 48.0 } else { 90.0 },
+                rect.bottom()
+                    - if compact_region {
+                        61.0
+                    } else if has_recruit_action {
+                        48.0
+                    } else {
+                        90.0
+                    },
                 rect.w - 32.0,
                 48.0,
             ),
@@ -392,7 +420,13 @@ fn draw_order_controls(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
     None
 }
 
-fn recruit_into_selected_army(ctx: &Context<'_>, x: f32, y: f32, army: ArmyId) -> Option<UiAction> {
+fn recruit_into_selected_army(
+    ctx: &Context<'_>,
+    x: f32,
+    y: f32,
+    army: ArmyId,
+    show_detail: bool,
+) -> Option<UiAction> {
     let campaign = ctx.campaign_view?;
     let can_recruit = ctx.movement.site.is_some_and(|site| {
         campaign
@@ -408,6 +442,9 @@ fn recruit_into_selected_army(ctx: &Context<'_>, x: f32, y: f32, army: ArmyId) -
         false,
     ) {
         return Some(UiAction::ContextRecruitArmy(army));
+    }
+    if !show_detail {
+        return None;
     }
     let detail = if !can_recruit {
         Some(ctx.text("recruit_site_required"))

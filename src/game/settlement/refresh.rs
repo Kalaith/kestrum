@@ -216,7 +216,7 @@ impl Game {
                 self.settlement.mode,
                 SettlementMode::Build | SettlementMode::Roads | SettlementMode::Builders
             ) {
-            ui::MAP_CONTEXT_PAGE_SIZE
+            ui::map_context_page_size(self.view.bounds())
         } else {
             ui::SETTLEMENT_PAGE_SIZE
         };

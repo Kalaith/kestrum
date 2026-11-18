@@ -73,10 +73,13 @@ impl Game {
             core::arch::wasm32::memory_size(0) * 65_536
         );
         format!(
-            "{context} canvas={}x{} dpi={} portrait_cache={:?}",
+            "{context} canvas={}x{} dpi={} layout={}x{} ui_scale={:?} portrait_cache={:?}",
             screen_width(),
             screen_height(),
             screen_dpi_scale(),
+            self.view.bounds().w,
+            self.view.bounds().h,
+            self.viewport_scale,
             self.portraits.metrics()
         )
     }

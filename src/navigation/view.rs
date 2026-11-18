@@ -1,8 +1,8 @@
 //! Independent world extents, bounded cameras and stable information bands.
 
-use super::{MapScope, HEIGHT, MAP_RECT, WIDTH};
+use super::{MapScope, MAP_RECT};
 use crate::data::MapCameraSettings;
-use macroquad::prelude::{vec2, Vec2};
+use macroquad::prelude::{Rect, Vec2};
 use macroquad_toolkit::camera::{CameraBounds, CameraBoundsPolicy, CameraTransform};
 use macroquad_toolkit::input::gestures::TouchGestureFrame;
 
@@ -19,8 +19,9 @@ pub struct MapView {
     pub camera: CameraTransform,
     pub(crate) settings: MapCameraSettings,
     extent: Vec2,
+    bounds: Rect,
     band: MapScaleBand,
-    overview_return: Option<(CameraTransform, MapScaleBand)>,
+    overview_return: Option<(CameraTransform, MapScaleBand, Rect)>,
 }
 
 impl Default for MapView {
@@ -40,6 +41,7 @@ impl MapView {
                 .expect("validated map camera settings"),
             settings: *settings,
             extent,
+            bounds: MAP_RECT,
             band: MapScaleBand::Campaign,
             overview_return: None,
         }
@@ -47,6 +49,22 @@ impl MapView {
 
     pub fn extent(&self) -> Vec2 {
         self.extent
+    }
+
+    pub fn bounds(&self) -> Rect {
+        self.bounds
+    }
+
+    pub fn resize(&mut self, bounds: Rect) {
+        if self.bounds == bounds {
+            return;
+        }
+        self.bounds = bounds;
+        let zoom = self.camera.zoom().max(self.zoom_limits().0);
+        self.camera = CameraTransform::new(self.camera.target(), zoom)
+            .expect("valid camera after viewport resize");
+        self.constrain();
+        self.update_band();
     }
 
     pub fn normalized_world(&self, position: [f32; 2]) -> Vec2 {
@@ -63,7 +81,10 @@ impl MapView {
 
     pub fn zoom_limits(&self) -> (f32, f32) {
         (
-            (WIDTH / self.extent.x).max(HEIGHT / self.extent.y),
+            ((self.bounds.w - 192.0) / self.extent.x)
+                .min((self.bounds.h - 300.0) / self.extent.y)
+                .max(f32::EPSILON)
+                .min(self.settings.working_zoom),
             self.settings.maximum_zoom,
         )
     }
@@ -96,21 +117,21 @@ impl MapView {
 
     pub fn zoom(&mut self, anchor: Vec2, factor: f32) {
         self.camera
-            .zoom_at(MAP_RECT, anchor, factor, self.zoom_limits());
+            .zoom_at(self.bounds, anchor, factor, self.zoom_limits());
         self.constrain();
         self.update_band();
     }
 
     pub fn gesture(&mut self, frame: &TouchGestureFrame) {
         self.camera
-            .apply_gesture(MAP_RECT, frame, self.zoom_limits());
+            .apply_gesture(self.bounds, frame, self.zoom_limits());
         self.constrain();
         self.update_band();
     }
 
     pub fn project(&self, point: Vec2) -> Vec2 {
         self.camera
-            .world_to_screen(MAP_RECT, point)
+            .world_to_screen(self.bounds, point)
             .unwrap_or(point)
     }
 
@@ -119,12 +140,15 @@ impl MapView {
     }
 
     pub(crate) fn toggle_overview(&mut self, positions: &[[f32; 2]]) {
-        if let Some((camera, band)) = self.overview_return.take() {
+        if let Some((camera, band, previous_bounds)) = self.overview_return.take() {
             self.camera = camera;
             self.band = band;
+            let bounds = self.bounds;
+            self.bounds = previous_bounds;
+            self.resize(bounds);
             return;
         }
-        let previous = (self.camera, self.band);
+        let previous = (self.camera, self.band, self.bounds);
         self.frame_positions(positions);
         self.overview_return = Some(previous);
     }
@@ -141,9 +165,9 @@ impl MapView {
             maximum = maximum.max(point);
         }
         // Reserve the top toolbar and lower accounts before fitting known land.
-        let span = (maximum - minimum).max(vec2(1.0, 1.0));
-        let zoom = ((WIDTH - 192.0) / span.x)
-            .min((HEIGHT - 300.0) / span.y)
+        let span = (maximum - minimum).max(Vec2::ONE);
+        let zoom = ((self.bounds.w - 192.0) / span.x)
+            .min((self.bounds.h - 300.0) / span.y)
             .min(self.settings.overview_enter);
         let center = (minimum + maximum) * 0.5 / self.extent;
         self.set_focus(center.to_array(), zoom);
@@ -173,9 +197,9 @@ impl MapView {
     }
 
     fn constrain(&mut self) {
-        let half = (vec2(WIDTH, HEIGHT) / (2.0 * self.camera.zoom())).min(self.extent * 0.5);
+        let half = (self.bounds.size() / (2.0 * self.camera.zoom())).min(self.extent * 0.5);
         self.camera.constrain(
-            MAP_RECT,
+            self.bounds,
             CameraBounds::new(half, self.extent - half),
             CameraBoundsPolicy::TargetInside,
         );

@@ -1,7 +1,6 @@
 //! Soft atlas cover follows the boundary between known and unknown locations.
 
 use super::*;
-use kestrum::navigation::{MapExploration, HEIGHT, MAP_RECT, WIDTH};
 
 pub fn exploration(ctx: &Context<'_>) -> Option<MapExploration> {
     let campaign = ctx.state.campaign.as_ref()?.strategic()?;
@@ -21,18 +20,19 @@ pub fn draw(ctx: &Context<'_>, exploration: &MapExploration) {
         indices: Vec::new(),
         texture: None,
     };
-    let columns = 80_u16;
-    let rows = 45_u16;
+    let bounds = ctx.view.bounds();
+    let columns = (bounds.w / 24.0).ceil().clamp(1.0, 160.0) as u16;
+    let rows = (bounds.h / 24.0).ceil().clamp(1.0, 160.0) as u16;
     for row in 0..rows {
         mesh.vertices.clear();
         mesh.indices.clear();
         for vertex_row in [row, row + 1] {
             for column in 0..=columns {
                 let at = vec2(
-                    f32::from(column) * WIDTH / f32::from(columns),
-                    f32::from(vertex_row) * HEIGHT / f32::from(rows),
+                    f32::from(column) * bounds.w / f32::from(columns),
+                    f32::from(vertex_row) * bounds.h / f32::from(rows),
                 );
-                let point = ctx.view.camera.screen_to_world(MAP_RECT, at).unwrap_or(at);
+                let point = ctx.view.camera.screen_to_world(bounds, at).unwrap_or(at);
                 let opacity = exploration.opacity(point);
                 mesh.vertices.push(Vertex::new(
                     at.x,

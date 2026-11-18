@@ -39,15 +39,16 @@ impl Game {
     }
 
     pub(super) fn map_controls_block(&self, point: Vec2) -> bool {
-        if !kestrum::navigation::MAP_RECT.contains(point)
-            || ui::tutorial_bounds(&self.state).is_some_and(|rect| rect.contains(point))
+        if !self.view.bounds().contains(point)
+            || ui::tutorial_bounds(&self.state, self.view.bounds())
+                .is_some_and(|rect| rect.contains(point))
             || ((self.error.is_some() || self.notice.is_some())
                 && !matches!(self.state.overlay, Overlay::Saves | Overlay::SaveRecovery)
-                && ui::feedback_bounds(&self.state).contains(point))
+                && ui::feedback_bounds(&self.state, self.view.bounds()).contains(point))
         {
             return true;
         }
-        if self.is_observer() && ui::observer_controls_contain(point) {
+        if self.is_observer() && ui::observer_controls_contain(point, self.view.bounds()) {
             return true;
         }
         let notifications = self.notification_map_visible();
@@ -55,6 +56,7 @@ impl Game {
         if notifications
             && ui::notification_controls_contain(
                 point,
+                self.view.bounds(),
                 &self.notifications,
                 self.notification_projection.as_ref(),
             )
@@ -64,6 +66,7 @@ impl Game {
         if !self.is_observer()
             && ui::overview_controls_contain(
                 point,
+                self.view.bounds(),
                 &self.overview_ui,
                 card_open
                     || self.navigation.selection().is_some()
@@ -71,6 +74,7 @@ impl Game {
                 self.overview
                     .as_ref()
                     .map_or(0, |overview| overview.attention.len()),
+                card_open,
             )
         {
             return true;
@@ -152,6 +156,7 @@ impl Game {
         }
         let panel = if self.notification_map_visible() && self.notifications.is_open {
             ui::notification_reserved_rects(
+                self.view.bounds(),
                 &self.notifications,
                 self.notification_projection.as_ref(),
             )
@@ -175,6 +180,7 @@ impl Game {
                 Rect::default()
             } else {
                 ui::attention_bounds(
+                    self.view.bounds(),
                     &self.overview_ui,
                     panel.is_some(),
                     self.overview
@@ -192,6 +198,7 @@ impl Game {
                         && ui::banner_visible(target.bounds, panel, attention)
                         && (!self.notification_map_visible()
                             || !ui::notification_reserved_rects(
+                                self.view.bounds(),
                                 &self.notifications,
                                 self.notification_projection.as_ref(),
                             )

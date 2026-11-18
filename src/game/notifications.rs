@@ -57,10 +57,11 @@ impl Game {
         // The NPC step runs before input and may have changed this rail since
         // it was displayed, so press capture uses the exact visible snapshot.
         let displayed_projection = self.notification_projection.clone();
-        let displayed_rail =
-            ui::notification_reserved_rects(&self.notifications, displayed_projection.as_ref())
-                .first()
-                .copied();
+        let displayed_rail = ui::rail_bounds(
+            self.view.bounds(),
+            &self.notifications,
+            displayed_projection.as_ref(),
+        );
 
         if self.notification_map_visible() && self.notifications.return_context.is_some() {
             self.notifications.restore_return_context();

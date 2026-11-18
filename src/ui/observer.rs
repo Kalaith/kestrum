@@ -3,7 +3,7 @@
 use super::{components::*, selection, world, Context, UiAction};
 use kestrum::{
     data::world::FactionId,
-    navigation::{MapScope, HEIGHT, WIDTH},
+    navigation::MapScope,
     state::{FactionStatus, Overlay},
 };
 use macroquad::prelude::*;
@@ -39,56 +39,66 @@ impl ObserverEventLog {
     }
 }
 
-const MENU: Rect = Rect::new(WIDTH - 132.0, 24.0, 108.0, 48.0);
-const ZOOM_OUT: Rect = Rect::new(24.0, HEIGHT - 72.0, 48.0, 48.0);
-const ZOOM_IN: Rect = Rect::new(80.0, HEIGHT - 72.0, 48.0, 48.0);
-const OVERVIEW: Rect = Rect::new(144.0, HEIGHT - 72.0, 148.0, 48.0);
-const RECENTER: Rect = Rect::new(304.0, HEIGHT - 72.0, 148.0, 48.0);
-const MAP_KEY: Rect = Rect::new(464.0, HEIGHT - 72.0, 132.0, 48.0);
-const KINGDOMS: Rect = Rect::new(WIDTH - 712.0, HEIGHT - 72.0, 148.0, 48.0);
-const SPEED_ONE: Rect = Rect::new(WIDTH - 552.0, HEIGHT - 72.0, 56.0, 48.0);
-const SPEED_TWO: Rect = Rect::new(WIDTH - 488.0, HEIGHT - 72.0, 56.0, 48.0);
-const SPEED_FOUR: Rect = Rect::new(WIDTH - 424.0, HEIGHT - 72.0, 56.0, 48.0);
-const STEP: Rect = Rect::new(WIDTH - 352.0, HEIGHT - 72.0, 96.0, 48.0);
-const PLAY: Rect = Rect::new(WIDTH - 244.0, HEIGHT - 72.0, 220.0, 48.0);
 const ROSTER: Rect = Rect::new(80.0, 38.0, 1120.0, 650.0);
-const LOG: Rect = Rect::new(1384.0, 24.0, 176.0, 48.0);
 const LOG_PANEL: Rect = Rect::new(176.0, 20.0, 928.0, 680.0);
 const EVENT_ROWS: usize = 11;
 
+fn log_bounds(map: Rect) -> Rect {
+    let margin = if map.w >= 1640.0 { 536.0 } else { 320.0 };
+    Rect::new(map.w - margin, 24.0, 176.0, 48.0)
+}
+
+fn playback_bounds(map: Rect) -> [Rect; 6] {
+    let y = map.h - 72.0;
+    let compact = map.w < 1360.0;
+    let offsets = if compact {
+        [648.0, 496.0, 432.0, 368.0, 296.0, 188.0]
+    } else {
+        [712.0, 552.0, 488.0, 424.0, 352.0, 244.0]
+    };
+    let widths = [148.0, 56.0, 56.0, 56.0, 96.0, offsets[5] - 24.0];
+    std::array::from_fn(|index| Rect::new(map.w - offsets[index], y, widths[index], 48.0))
+}
+
 /// The observer toolbar is the only permanent control strip on the map.
-pub fn controls_contain(point: Vec2) -> bool {
-    [
-        MENU, LOG, ZOOM_OUT, ZOOM_IN, OVERVIEW, RECENTER, MAP_KEY, KINGDOMS, SPEED_ONE, SPEED_TWO,
-        SPEED_FOUR, STEP, PLAY,
-    ]
-    .iter()
-    .any(|rect| rect.contains(point))
+pub fn controls_contain(point: Vec2, map: Rect) -> bool {
+    [super::atlas::menu_bounds(map), log_bounds(map)]
+        .into_iter()
+        .chain(super::atlas::camera_controls(map))
+        .chain(playback_bounds(map))
+        .any(|rect| rect.contains(point))
 }
 
 pub fn draw_hud(ctx: &Context<'_>) -> Option<UiAction> {
+    let map = ctx.view.bounds();
+    let kingdoms = playback_bounds(map)[0];
     if let Some(action) = header(ctx) {
         return Some(action);
     }
     if ctx.navigation.scope() == MapScope::World {
         emblem(vec2(44.0, 43.0), 19.0);
         text(ctx, &ctx.text("world_map"), vec2(80.0, 40.0), 24.0, CREAM);
-        body(ctx, &ctx.game_text.title, vec2(81.0, 60.0), 16.0, BRASS);
+        let subtitle = if map.w >= 1640.0 {
+            ctx.game_text.title.clone()
+        } else {
+            ctx.text("observer_marker")
+        };
+        body(ctx, &subtitle, vec2(81.0, 60.0), 16.0, BRASS);
     }
-    if ctx.navigation.selection().is_none() {
+    if !selection::uses_compact_map_dock(map) && ctx.navigation.selection().is_none() {
         compass(ctx);
     }
     draw_rectangle(
         18.0,
-        HEIGHT - 78.0,
-        816.0,
+        map.h - 78.0,
+        590.0,
         60.0,
         Color::new(INK.r, INK.g, INK.b, 0.72),
     );
     draw_rectangle(
-        KINGDOMS.x - 12.0,
-        HEIGHT - 78.0,
-        WIDTH - KINGDOMS.x + 12.0,
+        kingdoms.x - 12.0,
+        map.h - 78.0,
+        map.w - kingdoms.x + 12.0,
         60.0,
         Color::new(INK.r, INK.g, INK.b, 0.88),
     );
@@ -102,33 +112,37 @@ pub fn draw_hud(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn header(ctx: &Context<'_>) -> Option<UiAction> {
+    let map = ctx.view.bounds();
+    let log = log_bounds(map);
     for row in 0..140 {
         let opacity = (1.0 - (row as f32 / 140.0).powi(2)) * 0.88;
         draw_rectangle(
             0.0,
             row as f32,
-            WIDTH,
+            map.w,
             1.0,
             Color::new(INK.r, INK.g, INK.b, opacity),
         );
     }
-    draw_rectangle(
-        1584.0,
-        18.0,
-        188.0,
-        56.0,
-        Color::new(INK.r, INK.g, INK.b, 0.84),
-    );
-    text(
-        ctx,
-        &ctx.text("observer_marker"),
-        vec2(1602.0, 42.0),
-        18.0,
-        BRASS,
-    );
+    if map.w >= 1640.0 {
+        draw_rectangle(
+            map.w - 336.0,
+            18.0,
+            188.0,
+            56.0,
+            Color::new(INK.r, INK.g, INK.b, 0.84),
+        );
+        text(
+            ctx,
+            &ctx.text("observer_marker"),
+            vec2(map.w - 318.0, 42.0),
+            18.0,
+            BRASS,
+        );
+    }
     if button(
         ctx,
-        MENU,
+        super::atlas::menu_bounds(map),
         &ctx.text("menu"),
         ctx.state.overlay == Overlay::None,
         false,
@@ -137,7 +151,7 @@ fn header(ctx: &Context<'_>) -> Option<UiAction> {
     }
     if button(
         ctx,
-        LOG,
+        log,
         &format!(
             "{} · {}",
             ctx.text("observer_log_button"),
@@ -157,17 +171,22 @@ fn header(ctx: &Context<'_>) -> Option<UiAction> {
                 ctx.text("year"),
                 campaign.year(ctx.data.start_year)
             ),
-            vec2(WIDTH * 0.5, 35.0),
+            vec2(map.w * 0.5, 35.0),
             22.0,
             CREAM,
         );
         let status = observer_status(ctx);
-        let status = truncate_text_to_width_ex(&status, 640.0, ctx.body_font(), 18.0);
+        let status = truncate_text_to_width_ex(
+            &status,
+            ((log.x - map.w * 0.5 - 16.0) * 2.0).min(640.0),
+            ctx.body_font(),
+            18.0,
+        );
         let width = measure_text(&status, ctx.body_font(), 18, 1.0).width;
         body(
             ctx,
             &status,
-            vec2(WIDTH * 0.5 - width * 0.5, 62.0),
+            vec2(map.w * 0.5 - width * 0.5, 62.0),
             18.0,
             CREAM,
         );
@@ -176,12 +195,15 @@ fn header(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn map_buttons(ctx: &Context<'_>) -> Option<UiAction> {
+    let map = ctx.view.bounds();
+    let [zoom_out, zoom_in, overview, recenter, map_key] = super::atlas::camera_controls(map);
+    let kingdoms = playback_bounds(map)[0];
     let active = ctx.state.overlay == Overlay::None;
     for (rect, key, action, primary) in [
-        (ZOOM_OUT, "zoom_out", UiAction::Zoom(1.0 / 1.25), false),
-        (ZOOM_IN, "zoom_in", UiAction::Zoom(1.25), false),
+        (zoom_out, "zoom_out", UiAction::Zoom(1.0 / 1.25), false),
+        (zoom_in, "zoom_in", UiAction::Zoom(1.25), false),
         (
-            OVERVIEW,
+            overview,
             if ctx.view.overview_active() {
                 "map_return_view"
             } else {
@@ -190,24 +212,25 @@ fn map_buttons(ctx: &Context<'_>) -> Option<UiAction> {
             UiAction::Overview,
             false,
         ),
-        (RECENTER, "reset_view", UiAction::Recenter, false),
-        (MAP_KEY, "map_key", UiAction::MapKey, false),
+        (recenter, "reset_view", UiAction::Recenter, false),
+        (map_key, "map_key", UiAction::MapKey, false),
     ] {
         if button(ctx, rect, &ctx.text(key), active, primary) {
             return Some(action);
         }
     }
-    if button(ctx, KINGDOMS, &ctx.text("observer_kingdoms"), active, false) {
+    if button(ctx, kingdoms, &ctx.text("observer_kingdoms"), active, false) {
         return Some(UiAction::OpenObserverKingdoms);
     }
     None
 }
 
 fn playback_buttons(ctx: &Context<'_>) -> Option<UiAction> {
+    let [_, speed_one, speed_two, speed_four, step, play] = playback_bounds(ctx.view.bounds());
     let finished = observer_finished(ctx);
     if finished {
-        button(ctx, PLAY, &ctx.text("observer_stopped"), false, false);
-        for (rect, speed) in [(SPEED_ONE, 1), (SPEED_TWO, 2), (SPEED_FOUR, 4)] {
+        button(ctx, play, &ctx.text("observer_stopped"), false, false);
+        for (rect, speed) in [(speed_one, 1), (speed_two, 2), (speed_four, 4)] {
             button(
                 ctx,
                 rect,
@@ -216,11 +239,11 @@ fn playback_buttons(ctx: &Context<'_>) -> Option<UiAction> {
                 ctx.observer.speed == speed,
             );
         }
-        button(ctx, STEP, &ctx.text("observer_step"), false, false);
+        button(ctx, step, &ctx.text("observer_step"), false, false);
         return None;
     }
     let active = ctx.state.overlay == Overlay::None;
-    for (rect, speed) in [(SPEED_ONE, 1), (SPEED_TWO, 2), (SPEED_FOUR, 4)] {
+    for (rect, speed) in [(speed_one, 1), (speed_two, 2), (speed_four, 4)] {
         if button(
             ctx,
             rect,
@@ -233,7 +256,7 @@ fn playback_buttons(ctx: &Context<'_>) -> Option<UiAction> {
     }
     if button(
         ctx,
-        STEP,
+        step,
         &ctx.text("observer_step"),
         active && ctx.observer.paused,
         false,
@@ -245,7 +268,7 @@ fn playback_buttons(ctx: &Context<'_>) -> Option<UiAction> {
     } else {
         ("observer_pause", UiAction::ToggleObserverPaused)
     };
-    button(ctx, PLAY, &ctx.text(key), active, true).then_some(action)
+    button(ctx, play, &ctx.text(key), active, true).then_some(action)
 }
 
 fn observer_finished(ctx: &Context<'_>) -> bool {
@@ -727,7 +750,8 @@ pub fn observer_pause_menu(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn compass(ctx: &Context<'_>) {
-    let center = vec2(WIDTH - 68.0, HEIGHT - 216.0);
+    let map = ctx.view.bounds();
+    let center = vec2(map.w - 68.0, map.h - 216.0);
     draw_circle_lines(center.x, center.y, 22.0, 1.0, CREAM);
     draw_triangle(
         center + vec2(0.0, -31.0),

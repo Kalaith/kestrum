@@ -54,9 +54,13 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     let targets = ctx.navigation.targets(world, ctx.view);
     let groups = ctx.navigation.place_groups(world, ctx.view);
     let panel = if super::is_open_for_map(ctx) {
-        super::notification_reserved_rects(ctx.notifications, ctx.notification_projection)
-            .last()
-            .copied()
+        super::notification_reserved_rects(
+            ctx.view.bounds(),
+            ctx.notifications,
+            ctx.notification_projection,
+        )
+        .last()
+        .copied()
     } else if ctx.movement.stage == super::MoveStage::Map {
         Some(super::movement_panel_bounds(
             ctx.movement,
@@ -219,7 +223,7 @@ pub fn navigation(ctx: &Context<'_>) -> Option<UiAction> {
             .campaign_view?
             .world
             .marker(id)
-            .filter(|_| super::tutorial_bounds(ctx.state).is_none())
+            .filter(|_| super::tutorial_bounds(ctx.state, ctx.view.bounds()).is_none())
         {
             let label = truncate_text_to_width_ex(
                 &format!("/ {}", marker.name),

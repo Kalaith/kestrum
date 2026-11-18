@@ -141,7 +141,7 @@ impl MapNavigation {
                 let focus = (grouping == ArmyGrouping::Nearby).then(|| {
                     (view
                         .camera
-                        .screen_to_world(MAP_RECT, center)
+                        .screen_to_world(view.bounds(), center)
                         .unwrap_or(center)
                         / view.extent())
                     .to_array()

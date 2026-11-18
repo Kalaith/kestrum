@@ -291,7 +291,7 @@ impl Game {
             .unwrap()
             .tutorial
             .is_complete());
-        assert!(ui::tutorial_bounds(&self.state).is_none());
+        assert!(ui::tutorial_bounds(&self.state, self.view.bounds()).is_none());
         self.apply(UiAction::Open(Overlay::Help));
         assert_eq!(scene, "tutorial_complete");
         true

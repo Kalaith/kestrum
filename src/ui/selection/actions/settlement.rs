@@ -3,6 +3,7 @@
 use super::*;
 use crate::ui::{
     components::{body, button},
+    selection::{compact_map_panel, map_context_page_size},
     settlement::{focus_key, kind_name, BuildChoice, BuilderChoice},
 };
 use kestrum::{
@@ -13,7 +14,6 @@ use macroquad_toolkit::ui::{prepare_font_text, truncate_text_to_width_ex};
 
 const X: f32 = 16.0;
 const W: f32 = 326.0;
-const PAGE_SIZE: usize = crate::ui::MAP_CONTEXT_PAGE_SIZE;
 
 pub(super) fn prepare_text(ctx: &Context<'_>) {
     let mut strings = Vec::new();
@@ -114,6 +114,7 @@ fn tabs(ctx: &Context<'_>, rect: Rect, site: SiteId, mode: SettlementMode) -> Op
 }
 
 fn draw_construction(ctx: &Context<'_>, rect: Rect, mode: SettlementMode) -> Option<UiAction> {
+    let page_size = map_context_page_size(ctx.view.bounds());
     let routes = mode == SettlementMode::Roads;
     let choices: Vec<_> = ctx
         .settlement
@@ -121,10 +122,10 @@ fn draw_construction(ctx: &Context<'_>, rect: Rect, mode: SettlementMode) -> Opt
         .iter()
         .filter(|choice| matches!(choice.target, ConstructionTarget::Route(_)) == routes)
         .collect();
-    let pages = choices.len().div_ceil(PAGE_SIZE).max(1);
+    let pages = choices.len().div_ceil(page_size).max(1);
     let page = ctx.settlement.page.min(pages - 1);
-    let start = page * PAGE_SIZE;
-    for (index, choice) in choices.iter().skip(start).take(PAGE_SIZE).enumerate() {
+    let start = page * page_size;
+    for (index, choice) in choices.iter().skip(start).take(page_size).enumerate() {
         let card = Rect::new(rect.x + X, rect.y + 138.0 + index as f32 * 120.0, W, 116.0);
         draw_build_choice(ctx, card, choice);
         if tapped(ctx, card) {
@@ -249,17 +250,25 @@ fn draw_review_summary(
     reason: &str,
     blocked: bool,
 ) {
+    let compact = compact_map_panel(ctx.view.bounds());
+    let offsets = if compact {
+        [144.0, 166.0, 202.0, 224.0, 246.0, 270.0, 296.0]
+    } else {
+        [150.0, 181.0, 225.0, 248.0, 276.0, 308.0, 340.0]
+    };
+    let [title_y, target_y, prepaid_y, cost_y, steps_y, builder_y, detail_y] =
+        offsets.map(|offset| rect.y + offset);
     body(
         ctx,
         &kind_name(ctx, kind),
-        vec2(rect.x + X, rect.y + 150.0),
+        vec2(rect.x + X, title_y),
         20.0,
         CREAM,
     );
     compact_lines(
         ctx,
         &target_name(ctx, target),
-        vec2(rect.x + X, rect.y + 181.0),
+        vec2(rect.x + X, target_y),
         CompactStyle {
             width: W,
             max_lines: 2,
@@ -270,21 +279,21 @@ fn draw_review_summary(
     body(
         ctx,
         &ctx.text("construction_prepaid"),
-        vec2(rect.x + X, rect.y + 225.0),
+        vec2(rect.x + X, prepaid_y),
         18.0,
         BRASS,
     );
     body(
         ctx,
         &resources(ctx, choice.option.cost),
-        vec2(rect.x + X, rect.y + 248.0),
+        vec2(rect.x + X, cost_y),
         18.0,
         BRASS,
     );
     body(
         ctx,
         &format!("{} {}", choice.option.steps, ctx.text("construction_steps")),
-        vec2(rect.x + X, rect.y + 276.0),
+        vec2(rect.x + X, steps_y),
         18.0,
         MUTED,
     );
@@ -302,17 +311,17 @@ fn draw_review_summary(
             ctx.body_font(),
             18.0,
         ),
-        vec2(rect.x + X, rect.y + 308.0),
+        vec2(rect.x + X, builder_y),
         18.0,
         CREAM,
     );
     compact_lines(
         ctx,
         reason,
-        vec2(rect.x + X, rect.y + 340.0),
+        vec2(rect.x + X, detail_y),
         CompactStyle {
             width: W,
-            max_lines: 6,
+            max_lines: if compact { 3 } else { 6 },
             color: if blocked { BRASS } else { MUTED },
             size: 18.0,
         },
@@ -320,7 +329,12 @@ fn draw_review_summary(
 }
 
 fn draw_review_controls(ctx: &Context<'_>, rect: Rect, can_confirm: bool) -> Option<UiAction> {
-    let action_y = rect.y + 476.0;
+    let action_y = rect.bottom()
+        - if compact_map_panel(ctx.view.bounds()) {
+            124.0
+        } else {
+            144.0
+        };
     if button(
         ctx,
         Rect::new(rect.x + X, action_y, 100.0, 48.0),
@@ -341,7 +355,7 @@ fn draw_review_controls(ctx: &Context<'_>, rect: Rect, can_confirm: bool) -> Opt
     }
     if button(
         ctx,
-        Rect::new(rect.x + X, rect.y + 552.0, W, 48.0),
+        Rect::new(rect.x + X, rect.bottom() - 68.0, W, 48.0),
         &ctx.text("construction_confirm"),
         can_confirm,
         true,
@@ -352,14 +366,15 @@ fn draw_review_controls(ctx: &Context<'_>, rect: Rect, can_confirm: bool) -> Opt
 }
 
 fn draw_builders(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
-    let pages = ctx.settlement.builders.len().div_ceil(PAGE_SIZE).max(1);
+    let page_size = map_context_page_size(ctx.view.bounds());
+    let pages = ctx.settlement.builders.len().div_ceil(page_size).max(1);
     let page = ctx.settlement.page.min(pages - 1);
     for (index, choice) in ctx
         .settlement
         .builders
         .iter()
-        .skip(page * PAGE_SIZE)
-        .take(PAGE_SIZE)
+        .skip(page * page_size)
+        .take(page_size)
         .enumerate()
     {
         let card = Rect::new(rect.x + X, rect.y + 138.0 + index as f32 * 120.0, W, 116.0);
@@ -411,14 +426,16 @@ fn draw_builder(ctx: &Context<'_>, rect: Rect, choice: &BuilderChoice) {
 }
 
 fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
+    let compact = compact_map_panel(ctx.view.bounds());
+    let (stride, height) = if compact { (56.0, 52.0) } else { (68.0, 60.0) };
     for (index, choice) in ctx.settlement.focuses.iter().enumerate() {
         let column = index % 2;
         let row = index / 2;
         let card = Rect::new(
             rect.x + X + column as f32 * 166.0,
-            rect.y + 138.0 + row as f32 * 68.0,
+            rect.y + 138.0 + row as f32 * stride,
             160.0,
-            60.0,
+            height,
         );
         card_frame(card, Some(choice.focus) == ctx.settlement.focus);
         body(
@@ -429,7 +446,7 @@ fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
                 ctx.body_font(),
                 18.0,
             ),
-            vec2(card.x + 7.0, card.y + 36.0),
+            vec2(card.x + 7.0, card.y + height * 0.5 + 6.0),
             18.0,
             CREAM,
         );
@@ -438,17 +455,18 @@ fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
         }
     }
     let cost = ctx.economy.orders[&OrderKind::ChangeFocus].cost;
+    let prepaid_y = rect.y + if compact { 324.0 } else { 348.0 };
     body(
         ctx,
         &ctx.text("construction_prepaid"),
-        vec2(rect.x + X, rect.y + 348.0),
+        vec2(rect.x + X, prepaid_y),
         18.0,
         BRASS,
     );
     body(
         ctx,
         &resources(ctx, cost),
-        vec2(rect.x + X, rect.y + 372.0),
+        vec2(rect.x + X, prepaid_y + 24.0),
         18.0,
         BRASS,
     );
@@ -465,10 +483,10 @@ fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
         compact_lines(
             ctx,
             &detail,
-            vec2(rect.x + X, rect.y + 402.0),
+            vec2(rect.x + X, prepaid_y + if compact { 46.0 } else { 54.0 }),
             CompactStyle {
                 width: W,
-                max_lines: 6,
+                max_lines: if compact { 2 } else { 6 },
                 color: if choice.blocked.is_some() {
                     BRASS
                 } else {
@@ -483,7 +501,7 @@ fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
         .is_some_and(|campaign| campaign.player_turn);
     if button(
         ctx,
-        Rect::new(rect.x + X, rect.y + 552.0, 146.0, 48.0),
+        Rect::new(rect.x + X, rect.bottom() - 68.0, 146.0, 48.0),
         &ctx.text("back"),
         true,
         false,
@@ -492,7 +510,7 @@ fn draw_focus(ctx: &Context<'_>, rect: Rect) -> Option<UiAction> {
     }
     if button(
         ctx,
-        Rect::new(rect.x + X + 160.0, rect.y + 552.0, 166.0, 48.0),
+        Rect::new(rect.x + X + 160.0, rect.bottom() - 68.0, 166.0, 48.0),
         &ctx.text("focus_confirm"),
         can_act && selected.is_some_and(|choice| choice.blocked.is_none()),
         true,
@@ -506,7 +524,7 @@ fn page_footer(ctx: &Context<'_>, rect: Rect, page: usize, pages: usize) -> Opti
     let can_act = ctx
         .campaign_view
         .is_some_and(|campaign| campaign.player_turn);
-    let y = rect.y + 552.0;
+    let y = rect.bottom() - 68.0;
     if button(
         ctx,
         Rect::new(rect.x + X, y, 100.0, 48.0),

@@ -112,6 +112,7 @@ pub(super) fn draw_saved_routes(ctx: &Context<'_>) {
     let Some(campaign) = ctx.campaign_view else {
         return;
     };
+    let bounds = ctx.view.bounds();
     let selected = |plan: &kestrum::state::movement::MovementPlan| {
         plan.armies
             .iter()
@@ -140,8 +141,8 @@ pub(super) fn draw_saved_routes(ctx: &Context<'_>) {
             } else {
                 Color::new(CREAM.r, CREAM.g, CREAM.b, 0.85)
             };
-            routes::stroke(&points, if emphasized { 6.0 } else { 4.5 }, INK);
-            routes::stroke(&points, if emphasized { 3.0 } else { 2.0 }, color);
+            routes::stroke(bounds, &points, if emphasized { 6.0 } else { 4.5 }, INK);
+            routes::stroke(bounds, &points, if emphasized { 3.0 } else { 2.0 }, color);
             direction_arrow(points.windows(2).next_back(), color);
         }
     }

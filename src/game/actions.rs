@@ -225,7 +225,7 @@ impl Game {
                     .army
                     .options
                     .len()
-                    .div_ceil(ui::MAP_CONTEXT_PAGE_SIZE)
+                    .div_ceil(ui::map_context_page_size(self.view.bounds()))
                     .max(1);
                 self.army.recruit_page = self
                     .army
@@ -510,7 +510,7 @@ impl Game {
 
     fn apply_view_action(&mut self, action: UiAction) {
         match action {
-            UiAction::Zoom(factor) => self.view.zoom(vec2(WIDTH / 2.0, HEIGHT / 2.0), factor),
+            UiAction::Zoom(factor) => self.view.zoom(self.view.bounds().center(), factor),
             UiAction::Recenter => self.focus_home(),
             UiAction::Overview => {
                 if let Some(projection) = &self.projection {

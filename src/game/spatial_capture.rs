@@ -1,7 +1,10 @@
 //! Spatial review scenes exercise the same application actions used in play.
 
 use super::*;
-use kestrum::navigation::{MapScope, MapSelection};
+use kestrum::{
+    navigation::{MapScope, MapSelection, HEIGHT, WIDTH},
+    state::tutorial::TutorialStep,
+};
 
 impl Game {
     pub(super) fn capture_spatial(&mut self, scene: &str) -> bool {
@@ -61,14 +64,12 @@ impl Game {
             "regions retain their independent camera"
         );
         self.apply(UiAction::WorldMap);
-        // These existing teaching receipts may be earned while exploring.
+        // The fixture already has a city. Navigation observes its development
+        // and records the region visit and return without changing the realm.
         if let Some(Campaign::Strategic(campaign)) = &mut original {
-            campaign
-                .tutorial
-                .record(kestrum::state::tutorial::TutorialStep::Region);
-            campaign
-                .tutorial
-                .record(kestrum::state::tutorial::TutorialStep::WorldMap);
+            campaign.tutorial.record(TutorialStep::CityDevelopment);
+            campaign.tutorial.record(TutorialStep::Region);
+            campaign.tutorial.record(TutorialStep::WorldMap);
         }
         assert_eq!(
             self.state.campaign, original,
@@ -169,62 +170,18 @@ impl Game {
         released: bool,
     ) -> Option<UiAction> {
         assert_eq!(vec2(screen_width(), screen_height()), vec2(WIDTH, HEIGHT));
-        let viewport = begin_virtual_ui_frame(WIDTH, HEIGHT);
-        let ctx = ui::Context {
-            portraits: &self.portraits,
-            notifications: &self.notifications,
-            notification_projection: self.notification_projection.as_ref(),
-            notification_rules: &self.data.notifications,
-            observer: &self.observer,
-            observer_log: &self.observer_log.view,
-            overview: self.overview.as_ref(),
-            overview_ui: &self.overview_ui,
-            kingdom: &self.kingdom,
-            settlement: &self.settlement,
-            siege: &self.siege,
-            threat: &self.threat,
-            data: &self.data.presentation,
-            game_text: &self.data.game_text,
-            battle_tactics: &self.data.battle_tactics,
-            economy: &self.data.economy,
-            rules: &self.data.rules,
-            lifecycle: &self.data.lifecycle,
-            household_rules: &self.data.households,
-            progression: &self.data.progression,
-            history: &self.history,
-            army: &self.army,
-            movement: &self.movement,
-            battle: &self.battle,
-            battlefield: &self.battlefield_view,
-            pending_battle: self
-                .state
-                .campaign
-                .as_ref()
-                .and_then(Campaign::strategic)
-                .is_some_and(|campaign| campaign.pending_battle.is_some()),
-            battle_resolution: self.battlefield.as_ref(),
-            help_page: self.help_page,
-            state: &self.state,
-            preferences: &self.preferences,
-            fullscreen: self.display_settings.fullscreen(),
-            view: &self.view,
-            navigation: &self.navigation,
-            assets: &self.assets,
-            pointer: Pointer {
+        let viewport = ScreenFit::FULL_HD.viewport();
+        viewport.begin();
+        let ctx = self.ui_context(
+            &viewport,
+            Pointer {
                 position: viewport.screen_to_ui(screen_position),
                 released,
                 down: !released,
                 hovering: false,
             },
-            origin: screen_origin.map(|position| viewport.screen_to_ui(position)),
-            save_exists: self.save_exists,
-            legacy_save_exists: self.legacy_save_exists,
-            import_save_exists: self.import_save_exists,
-            saves: &self.saves,
-            save_error: &self.save_error,
-            setup: &self.setup,
-            campaign_view: self.projection.as_ref(),
-        };
+            screen_origin.map(|position| viewport.screen_to_ui(position)),
+        );
         ui::prepare_dynamic_text(&ctx, None);
         let action = ui::draw(&ctx);
         end_virtual_ui_frame();

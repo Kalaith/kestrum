@@ -25,7 +25,7 @@ pub(super) fn draw_card(
     ctx: &Context<'_>,
     projection: &NotificationProjection,
 ) -> Option<NotificationAction> {
-    draw_surface();
+    draw_surface(card_bounds(ctx.view.bounds()));
     if let Some(action) = draw_header(ctx) {
         return Some(action);
     }
@@ -35,27 +35,34 @@ pub(super) fn draw_card(
     }
 }
 
-pub(super) fn draw_surface() {
+pub(super) fn draw_surface(card: Rect) {
     draw_rectangle(
-        CARD.x,
-        CARD.y,
-        CARD.w,
-        CARD.h,
+        card.x,
+        card.y,
+        card.w,
+        card.h,
         Color::new(0.035, 0.075, 0.075, 0.97),
     );
-    draw_rectangle_lines(CARD.x, CARD.y, CARD.w, CARD.h, 1.0, BRASS);
-    draw_rectangle(CARD.x, CARD.y, CARD.w, 3.0, BRASS);
+    draw_rectangle_lines(card.x, card.y, card.w, card.h, 1.0, BRASS);
+    draw_rectangle(card.x, card.y, card.w, 3.0, BRASS);
 }
 
 pub(super) fn draw_header(ctx: &Context<'_>) -> Option<NotificationAction> {
+    let bounds = ctx.view.bounds();
+    let card = card_bounds(bounds);
+    let baseline = if compact_notification_card(bounds) {
+        38.0
+    } else {
+        29.0
+    };
     text(
         ctx,
         rules_term(ctx, "ui_notifications", "Notifications"),
-        vec2(CARD.x + 16.0, CARD.y + 29.0),
+        vec2(card.x + 16.0, card.y + baseline),
         22.0,
         CREAM,
     );
-    let close = Rect::new(CARD.right() - 94.0, CARD.y + 6.0, 82.0, 50.0);
+    let close = Rect::new(card.right() - 94.0, card.y + 6.0, 82.0, 50.0);
     if button(
         ctx,
         close,
@@ -70,18 +77,18 @@ pub(super) fn draw_header(ctx: &Context<'_>) -> Option<NotificationAction> {
             NotificationTab::Recent,
             "ui_recent",
             "Recent",
-            CARD.x + 14.0,
+            card.x + 14.0,
         ),
         (
             NotificationTab::Settings,
             "ui_settings",
             "Settings",
-            CARD.x + 132.0,
+            card.x + 132.0,
         ),
     ] {
         if button(
             ctx,
-            Rect::new(x, CARD.y + 48.0, 108.0, 50.0),
+            Rect::new(x, card.y + 48.0, 108.0, 50.0),
             rules_term(ctx, key, label),
             true,
             ctx.notifications.tab == tab,
@@ -96,6 +103,7 @@ fn draw_recent(
     ctx: &Context<'_>,
     projection: &NotificationProjection,
 ) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     let pages = projection.recent.len().div_ceil(RECENT_PAGE_SIZE).max(1);
     let page = ctx.notifications.recent_page.min(pages - 1);
     let items = projection
@@ -105,9 +113,9 @@ fn draw_recent(
         .take(RECENT_PAGE_SIZE);
     for (row, item) in items.enumerate() {
         let rect = Rect::new(
-            CARD.x + 12.0,
-            CARD.y + 108.0 + row as f32 * RECENT_ROW_HEIGHT,
-            CARD.w - 24.0,
+            card.x + 12.0,
+            card.y + 108.0 + row as f32 * RECENT_ROW_HEIGHT,
+            card.w - 24.0,
             RECENT_ROW_HEIGHT - 4.0,
         );
         if button(ctx, rect, "", true, false) {
@@ -145,7 +153,7 @@ fn draw_recent(
         text(
             ctx,
             rules_term(ctx, "ui_no_recent_events", "No recent events"),
-            vec2(CARD.x + 20.0, CARD.y + 148.0),
+            vec2(card.x + 20.0, card.y + 148.0),
             20.0,
             CREAM,
         );
@@ -163,6 +171,7 @@ fn draw_omitted(
     ctx: &Context<'_>,
     projection: &NotificationProjection,
 ) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     if projection.omitted_count == 0 {
         return None;
     }
@@ -177,11 +186,11 @@ fn draw_omitted(
     body(
         ctx,
         &label,
-        vec2(CARD.x + 16.0, CARD.y + 430.0),
+        vec2(card.x + 16.0, card.y + 430.0),
         14.0,
         MUTED,
     );
-    let records = Rect::new(CARD.right() - 142.0, CARD.y + 406.0, 126.0, 46.0);
+    let records = Rect::new(card.right() - 142.0, card.y + 406.0, 126.0, 46.0);
     button(
         ctx,
         records,
@@ -193,13 +202,14 @@ fn draw_omitted(
 }
 
 fn draw_recent_pager(ctx: &Context<'_>, page: usize, pages: usize) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     if pages <= 1 {
         return None;
     }
-    let y = CARD.y + 454.0;
+    let y = card.y + 454.0;
     if button(
         ctx,
-        Rect::new(CARD.x + 14.0, y, 116.0, 48.0),
+        Rect::new(card.x + 14.0, y, 116.0, 48.0),
         rules_term(ctx, "ui_previous", "Previous"),
         page > 0,
         false,
@@ -209,13 +219,13 @@ fn draw_recent_pager(ctx: &Context<'_>, page: usize, pages: usize) -> Option<Not
     centered(
         ctx,
         &format!("{}/{}", page + 1, pages),
-        vec2(CARD.x + CARD.w * 0.5, y + 30.0),
+        vec2(card.x + card.w * 0.5, y + 30.0),
         16.0,
         MUTED,
     );
     button(
         ctx,
-        Rect::new(CARD.right() - 130.0, y, 116.0, 48.0),
+        Rect::new(card.right() - 130.0, y, 116.0, 48.0),
         rules_term(ctx, "ui_next", "Next"),
         page + 1 < pages,
         false,
@@ -227,10 +237,11 @@ fn draw_recent_footer(
     ctx: &Context<'_>,
     projection: &NotificationProjection,
 ) -> Option<NotificationAction> {
-    let y = CARD.bottom() - 58.0;
+    let card = card_bounds(ctx.view.bounds());
+    let y = card.bottom() - 58.0;
     if button(
         ctx,
-        Rect::new(CARD.x + 14.0, y, 204.0, 48.0),
+        Rect::new(card.x + 14.0, y, 204.0, 48.0),
         rules_term(ctx, "ui_mark_all_read", "Mark all read"),
         projection.unread_count > 0,
         false,
@@ -239,7 +250,7 @@ fn draw_recent_footer(
     }
     button(
         ctx,
-        Rect::new(CARD.x + 228.0, y, 238.0, 48.0),
+        Rect::new(card.x + 228.0, y, 238.0, 48.0),
         rules_term(ctx, "ui_dismiss_read", "Dismiss read"),
         true,
         false,
@@ -265,7 +276,8 @@ fn draw_selected(ctx: &Context<'_>, item: &RenderedNotification) -> Option<Notif
 }
 
 fn draw_person_portrait(ctx: &Context<'_>, person: &PersonNotificationSnapshot) {
-    let rect = Rect::new(CARD.x + 18.0, CARD.y + 111.0, 84.0, 84.0);
+    let card = card_bounds(ctx.view.bounds());
+    let rect = Rect::new(card.x + 18.0, card.y + 111.0, 84.0, 84.0);
     crate::ui::portraits::draw(
         ctx.portraits,
         person.appearance.as_ref(),
@@ -276,6 +288,7 @@ fn draw_person_portrait(ctx: &Context<'_>, person: &PersonNotificationSnapshot) 
 }
 
 fn draw_person_identity(ctx: &Context<'_>, person: &PersonNotificationSnapshot) {
+    let card = card_bounds(ctx.view.bounds());
     let class_key = format!("class_{:?}", person.class).to_ascii_lowercase();
     let class = ctx
         .notification_rules
@@ -292,7 +305,7 @@ fn draw_person_identity(ctx: &Context<'_>, person: &PersonNotificationSnapshot) 
     body(
         ctx,
         &identity,
-        vec2(CARD.x + 116.0, CARD.y + 176.0),
+        vec2(card.x + 116.0, card.y + 176.0),
         18.0,
         BRASS,
     );
@@ -301,7 +314,7 @@ fn draw_person_identity(ctx: &Context<'_>, person: &PersonNotificationSnapshot) 
             ctx,
             &rules_term(ctx, "ui_age_at_event", "Age at event: {count}")
                 .replace("{count}", &age.to_string()),
-            vec2(CARD.x + 116.0, CARD.y + 200.0),
+            vec2(card.x + 116.0, card.y + 200.0),
             15.0,
             MUTED,
         );
@@ -309,7 +322,8 @@ fn draw_person_identity(ctx: &Context<'_>, person: &PersonNotificationSnapshot) 
 }
 
 fn draw_kind_marker(ctx: &Context<'_>, item: &RenderedNotification) {
-    let center = vec2(CARD.x + 54.0, CARD.y + 158.0);
+    let card = card_bounds(ctx.view.bounds());
+    let center = vec2(card.x + 54.0, card.y + 158.0);
     let color = priority_color(item.priority);
     draw_circle(center.x, center.y, 25.0, color);
     centered(
@@ -322,23 +336,25 @@ fn draw_kind_marker(ctx: &Context<'_>, item: &RenderedNotification) {
 }
 
 fn draw_receipt_heading(ctx: &Context<'_>, item: &RenderedNotification) {
-    let x = CARD.x + 116.0;
-    let title = truncate_text_to_width_ex(&item.title, CARD.w - 132.0, ctx.body_font(), 19.0);
-    body(ctx, &title, vec2(x, CARD.y + 121.0), 19.0, CREAM);
+    let card = card_bounds(ctx.view.bounds());
+    let x = card.x + 116.0;
+    let title = truncate_text_to_width_ex(&item.title, card.w - 132.0, ctx.body_font(), 19.0);
+    body(ctx, &title, vec2(x, card.y + 121.0), 19.0, CREAM);
     let season = rules_term(ctx, "ui_season", "Season {count}")
         .replace("{count}", &item.completed_rounds.to_string());
     let subtitle = format!("{season} - {}", priority_name(ctx, item.priority));
     body(
         ctx,
         &subtitle,
-        vec2(x, CARD.y + 150.0),
+        vec2(x, card.y + 150.0),
         14.0,
         priority_color(item.priority),
     );
 }
 
 fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<NotificationAction> {
-    let mut lines = wrap_text(ctx, &item.body, CARD.w - 40.0, 17.0);
+    let card = card_bounds(ctx.view.bounds());
+    let mut lines = wrap_text(ctx, &item.body, card.w - 40.0, 17.0);
     if item.kind.is_forecast() {
         if let Some(current) = ctx
             .notification_projection
@@ -355,7 +371,7 @@ fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<No
                     "{}: {state}",
                     rules_term(ctx, "ui_current_condition", "Current condition")
                 ),
-                CARD.w - 40.0,
+                card.w - 40.0,
                 17.0,
             ));
         }
@@ -367,14 +383,14 @@ fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<No
             "ui_unknown_subject",
             "This event's subject is no longer available",
         );
-        lines.extend(wrap_text(ctx, unavailable, CARD.w - 40.0, 17.0));
+        lines.extend(wrap_text(ctx, unavailable, card.w - 40.0, 17.0));
     }
     let pages = lines.len().div_ceil(DETAIL_PAGE_LINES).max(1);
     let page = ctx.notifications.detail_page.min(pages - 1);
     let top = if person_snapshot(item).is_some() {
-        CARD.y + 224.0
+        card.y + 224.0
     } else {
-        CARD.y + 202.0
+        card.y + 202.0
     };
     for (index, line) in lines
         .iter()
@@ -385,16 +401,21 @@ fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<No
         body(
             ctx,
             line,
-            vec2(CARD.x + 18.0, top + index as f32 * 22.0),
+            vec2(card.x + 18.0, top + index as f32 * 22.0),
             16.0,
             CREAM,
         );
     }
     if pages > 1 {
-        let y = CARD.y + 385.0;
+        let y = card.y
+            + if compact_notification_card(ctx.view.bounds()) {
+                374.0
+            } else {
+                385.0
+            };
         if button(
             ctx,
-            Rect::new(CARD.x + 14.0, y, 116.0, 46.0),
+            Rect::new(card.x + 14.0, y, 116.0, 46.0),
             rules_term(ctx, "ui_previous", "Previous"),
             page > 0,
             false,
@@ -404,13 +425,13 @@ fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<No
         centered(
             ctx,
             &format!("{}/{}", page + 1, pages),
-            vec2(CARD.x + CARD.w * 0.5, y + 29.0),
+            vec2(card.x + card.w * 0.5, y + 29.0),
             15.0,
             MUTED,
         );
         if button(
             ctx,
-            Rect::new(CARD.right() - 130.0, y, 116.0, 46.0),
+            Rect::new(card.right() - 130.0, y, 116.0, 46.0),
             rules_term(ctx, "ui_next", "Next"),
             page + 1 < pages,
             false,
@@ -422,15 +443,21 @@ fn draw_detail_page(ctx: &Context<'_>, item: &RenderedNotification) -> Option<No
 }
 
 fn draw_group_navigation(ctx: &Context<'_>) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     let ids = &ctx.notifications.group_ids;
     if ids.len() < 2 {
         return None;
     }
     let page = ctx.notifications.group_page.min(ids.len() - 1);
-    let y = CARD.y + 434.0;
+    let y = card.y
+        + if compact_notification_card(ctx.view.bounds()) {
+            420.0
+        } else {
+            434.0
+        };
     if button(
         ctx,
-        Rect::new(CARD.x + 14.0, y, 116.0, 46.0),
+        Rect::new(card.x + 14.0, y, 116.0, 46.0),
         rules_term(ctx, "ui_previous", "Previous"),
         page > 0,
         false,
@@ -445,13 +472,13 @@ fn draw_group_navigation(ctx: &Context<'_>) -> Option<NotificationAction> {
             page + 1,
             ids.len()
         ),
-        vec2(CARD.x + CARD.w * 0.5, y + 28.0),
+        vec2(card.x + card.w * 0.5, y + 28.0),
         15.0,
         MUTED,
     );
     button(
         ctx,
-        Rect::new(CARD.right() - 130.0, y, 116.0, 46.0),
+        Rect::new(card.right() - 130.0, y, 116.0, 46.0),
         rules_term(ctx, "ui_next", "Next"),
         page + 1 < ids.len(),
         false,
@@ -463,9 +490,12 @@ fn draw_subject_actions(
     ctx: &Context<'_>,
     item: &RenderedNotification,
 ) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     let (map_available, route_available, route_action) = subject_actions(ctx, item);
-    let map_rect = Rect::new(CARD.x + 14.0, CARD.y + 490.0, 218.0, 48.0);
-    let link_rect = Rect::new(CARD.x + 246.0, CARD.y + 490.0, 220.0, 48.0);
+    let compact = compact_notification_card(ctx.view.bounds());
+    let subject_y = card.y + if compact { 468.0 } else { 490.0 };
+    let map_rect = Rect::new(card.x + 14.0, subject_y, 218.0, 48.0);
+    let link_rect = Rect::new(card.x + 246.0, subject_y, 220.0, 48.0);
     if button(
         ctx,
         map_rect,
@@ -483,10 +513,10 @@ fn draw_subject_actions(
     if button(ctx, link_rect, link_label, route_available, false) {
         return route_action;
     }
-    let y = CARD.y + 548.0;
+    let y = card.y + if compact { 518.0 } else { 548.0 };
     if button(
         ctx,
-        Rect::new(CARD.x + 14.0, y, 218.0, 48.0),
+        Rect::new(card.x + 14.0, y, 218.0, 48.0),
         rules_term(ctx, "ui_dismiss", "Dismiss"),
         true,
         false,
@@ -495,7 +525,7 @@ fn draw_subject_actions(
     }
     button(
         ctx,
-        Rect::new(CARD.x + 246.0, y, 220.0, 48.0),
+        Rect::new(card.x + 246.0, y, 220.0, 48.0),
         rules_term(ctx, "ui_settings", "Settings"),
         true,
         false,

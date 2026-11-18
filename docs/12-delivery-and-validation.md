@@ -66,10 +66,10 @@ changes use document checks without gameplay builds.
 
 ## Visual and interaction review
 
-Read `UI_STYLE.md`. The user's 2026-10-01 correction sets 1920×1080 as the sole
-design and acceptance spec. Review that actual usable canvas in native and
-published browser gameplay; measure client/canvas dimensions separately from
-window or page dimensions. Historical 720p checks do not create another target.
+Read `UI_STYLE.md` and the [viewport specification](10-interface-and-accessibility.md#viewport-specification).
+For changes to fitting, layout or input, check the affected scenes at 1920×1080,
+1280×720 and the supported minimum of 1088×612. Check 4K when changing scaling.
+Measure client and canvas dimensions separately from window or page dimensions.
 Include relevant early, selected,
 dense, long-name, multi-army, urgent, blocked and post-season states. Check that
 the current decision, action, cost and consequence are understandable.
@@ -95,7 +95,7 @@ scratch captures, backup directories or alternate capture pipelines.
 
 Physical-touch testing was waived on 2026-09-28; further platform, performance
 and balance work was deferred under that scope. Preserve that authorization.
-Visible touch-capable controls and the sole 1920×1080 canvas remain requirements.
+Keep required actions available through visible touch controls.
 Record click equivalents, actual hardware touch and untested interactions
 separately. Do not claim a deferred test passed.
 
@@ -110,8 +110,8 @@ a later failure.
 Rerun relevant checks after changes and report actual results. Do not weaken an
 assertion or suppress a failure to close a milestone. An unrelated inherited
 failure can be reported while independently useful map work proceeds; final
-acceptance must state its practical limits. Keep old 720p results as historical
-evidence; evaluate host scaling issues against the current 1920×1080 canvas.
+acceptance must state its practical limits. Keep older results as historical
+evidence and evaluate host scaling against the current viewport specification.
 
 ## Save and world validation
 

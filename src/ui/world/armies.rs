@@ -29,6 +29,7 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
         Rect::new(0.0, 0.0, 0.0, 0.0)
     } else {
         super::super::overview::attention_bounds(
+            ctx.view.bounds(),
             ctx.overview_ui,
             panel.is_some(),
             overview.attention.len(),
@@ -42,6 +43,7 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
             || (!campaign.observer_mode
                 && ctx.state.overlay == Overlay::None
                 && super::super::notification_reserved_rects(
+                    ctx.view.bounds(),
                     ctx.notifications,
                     ctx.notification_projection,
                 )

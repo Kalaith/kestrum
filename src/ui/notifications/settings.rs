@@ -10,7 +10,8 @@ const CARD_KINDS_PER_PAGE: usize = 3;
 const GLOBAL_KINDS_PER_PAGE: usize = 2;
 
 pub(super) fn draw_card(ctx: &Context<'_>) -> Option<NotificationAction> {
-    super::detail::draw_surface();
+    let card = card_bounds(ctx.view.bounds());
+    super::detail::draw_surface(card_bounds(ctx.view.bounds()));
     if let Some(action) = super::detail::draw_header(ctx) {
         return Some(action);
     }
@@ -29,8 +30,8 @@ pub(super) fn draw_card(ctx: &Context<'_>) -> Option<NotificationAction> {
         .take(CARD_KINDS_PER_PAGE)
         .enumerate()
     {
-        let row_y = CARD.y + 260.0 + offset as f32 * 74.0;
-        if let Some(action) = draw_kind_row(ctx, *kind, row_y, CARD.x + 14.0, CARD.w - 28.0) {
+        let row_y = card.y + 260.0 + offset as f32 * 74.0;
+        if let Some(action) = draw_kind_row(ctx, *kind, row_y, card.x + 14.0, card.w - 28.0) {
             return Some(action);
         }
     }
@@ -38,7 +39,7 @@ pub(super) fn draw_card(ctx: &Context<'_>) -> Option<NotificationAction> {
         ctx,
         page,
         pages,
-        Rect::new(CARD.x + 14.0, CARD.y + 492.0, CARD.w - 28.0, 48.0),
+        Rect::new(card.x + 14.0, card.y + 492.0, card.w - 28.0, 48.0),
     )
 }
 
@@ -93,13 +94,14 @@ pub(super) fn draw_global(ctx: &Context<'_>) -> Option<NotificationAction> {
 }
 
 fn draw_categories(ctx: &Context<'_>) -> Option<NotificationAction> {
-    let width = (CARD.w - 34.0) / 4.0;
+    let card = card_bounds(ctx.view.bounds());
+    let width = (card.w - 34.0) / 4.0;
     for (index, category) in categories().into_iter().enumerate() {
         let row = index / 4;
         let col = index % 4;
         let rect = Rect::new(
-            CARD.x + 12.0 + col as f32 * (width + 2.0),
-            CARD.y + 108.0 + row as f32 * 46.0,
+            card.x + 12.0 + col as f32 * (width + 2.0),
+            card.y + 108.0 + row as f32 * 46.0,
             width,
             44.0,
         );
@@ -126,9 +128,10 @@ fn draw_categories(ctx: &Context<'_>) -> Option<NotificationAction> {
 }
 
 fn draw_card_bulk_actions(ctx: &Context<'_>) -> Option<NotificationAction> {
+    let card = card_bounds(ctx.view.bounds());
     draw_bulk_actions(
         ctx,
-        Rect::new(CARD.x + 14.0, CARD.y + 205.0, CARD.w - 28.0, 46.0),
+        Rect::new(card.x + 14.0, card.y + 205.0, card.w - 28.0, 46.0),
     )
 }
 

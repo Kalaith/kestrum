@@ -34,6 +34,7 @@ mod observer_capture;
 mod observer_log;
 mod overview_capture;
 mod portrait_capture;
+mod presentation;
 pub use kestrum::portrait_rendering as portraits;
 mod profiling;
 mod projection;
@@ -53,7 +54,7 @@ mod world;
 use kestrum::{
     data::GameData,
     engine::{self, Command},
-    navigation::{MapNavigation, MapView, HEIGHT, WIDTH},
+    navigation::{MapNavigation, MapView},
     state::{Campaign, GameState, Overlay, Preferences, Screen, SAVE_SLOT},
 };
 use macroquad::prelude::*;
@@ -61,7 +62,7 @@ use macroquad_toolkit::{
     assets::AssetManager,
     input::gestures::{GestureTouch, TouchGesture},
     persistence::{json_key_exists, load_json_key, save_json_key, slot_exists},
-    ui::{begin_virtual_ui_frame, end_virtual_ui_frame, Pointer, VirtualUi},
+    ui::{end_virtual_ui_frame, Pointer, ScreenFit, VirtualUi},
 };
 
 pub struct Game {
@@ -78,6 +79,7 @@ pub struct Game {
     origin: Option<Vec2>,
     was_down: bool,
     map_gesture: bool,
+    viewport_scale: Option<f32>,
     save_exists: bool,
     legacy_save_exists: bool,
     import_save_exists: bool,
@@ -195,6 +197,7 @@ impl Game {
             origin: None,
             was_down: false,
             map_gesture: false,
+            viewport_scale: None,
             capture,
             notice: None,
             error: None,
@@ -456,6 +459,20 @@ impl Game {
             }
             None => {}
         }
+        let viewport = ScreenFit::FULL_HD.viewport();
+        let bounds = Rect::new(0.0, 0.0, viewport.logical_width, viewport.logical_height);
+        clear_background(Color::new(0.06, 0.10, 0.10, 1.0));
+        viewport.begin();
+        if !ui::viewport_is_usable(bounds) {
+            self.viewport_scale = None;
+            self.origin = None;
+            self.map_gesture = false;
+            ui::draw_resize_prompt(bounds.size());
+            end_virtual_ui_frame();
+            return;
+        }
+        let pointer = Pointer::read(|position| viewport.screen_to_ui(position));
+        self.update_viewport(bounds, viewport.scale, pointer.down);
         if !self.display_settings.is_previewing() {
             self.progress_observer(dt);
             self.sync_pending_battle();
@@ -473,9 +490,7 @@ impl Game {
                 self.notice = None;
             }
         }
-        clear_background(Color::new(0.06, 0.10, 0.10, 1.0));
-        let viewport = begin_virtual_ui_frame(WIDTH, HEIGHT);
-        let pointer = self.input(&viewport, dt);
+        let pointer = self.input(&viewport, pointer, dt);
         self.refresh_notifications(pointer);
         let changed = self.refresh_projection();
         if changed {
@@ -491,105 +506,33 @@ impl Game {
         }
         self.clamp_pages();
         self.kingdom_events();
-        let ctx = ui::Context {
-            portraits: &self.portraits,
-            notifications: &self.notifications,
-            notification_projection: self.notification_projection.as_ref(),
-            notification_rules: &self.data.notifications,
-            observer: &self.observer,
-            observer_log: &self.observer_log.view,
-            overview: self.overview.as_ref(),
-            overview_ui: &self.overview_ui,
-            kingdom: &self.kingdom,
-            settlement: &self.settlement,
-            siege: &self.siege,
-            threat: &self.threat,
-            data: &self.data.presentation,
-            game_text: &self.data.game_text,
-            battle_tactics: &self.data.battle_tactics,
-            economy: &self.data.economy,
-            rules: &self.data.rules,
-            lifecycle: &self.data.lifecycle,
-            household_rules: &self.data.households,
-            progression: &self.data.progression,
-            history: &self.history,
-            army: &self.army,
-            movement: &self.movement,
-            battle: &self.battle,
-            battlefield: &self.battlefield_view,
-            pending_battle: self
-                .state
-                .campaign
-                .as_ref()
-                .and_then(Campaign::strategic)
-                .is_some_and(|campaign| campaign.pending_battle.is_some()),
-            battle_resolution: self.battlefield.as_ref(),
-            help_page: self.help_page,
-            state: &self.state,
-            preferences: &self.preferences,
-            fullscreen: self.display_settings.fullscreen(),
-            view: &self.view,
-            navigation: &self.navigation,
-            assets: &self.assets,
-            pointer: if ui::tutorial_bounds(&self.state).is_some_and(|rect| {
-                rect.contains(pointer.position)
-                    || self.origin.is_some_and(|origin| rect.contains(origin))
-            }) {
-                pointer.suppressed()
-            } else {
-                pointer
-            },
-            origin: self.origin,
-            save_exists: self.save_exists,
-            legacy_save_exists: self.legacy_save_exists,
-            import_save_exists: self.import_save_exists,
-            saves: &self.saves,
-            save_error: &self.save_error,
-            setup: &self.setup,
-            campaign_view: self.projection.as_ref(),
-        };
-        let message = self
-            .error
-            .as_ref()
-            .or(self.notice.as_ref().map(|(message, _)| message))
-            .filter(|_| !matches!(self.state.overlay, Overlay::Saves | Overlay::SaveRecovery));
-        ui::prepare_dynamic_text(&ctx, message.map(String::as_str));
-        let (tutorial_action, feedback_action, action, map_action) =
-            if let Some(remaining) = self.display_settings.preview_remaining() {
-                let background = ui::Context {
-                    pointer: pointer.suppressed(),
-                    ..ctx
-                };
-                let _ = ui::draw(&background);
-                (
-                    None,
-                    None,
-                    ui::draw_display_preview(
-                        &ui::Context { pointer, ..ctx },
-                        remaining,
-                        self.display_settings.preview_ready(),
-                    ),
-                    None,
-                )
-            } else {
-                let action = ui::draw(&ctx);
-                let tutorial_action = ui::draw_tutorial(&ui::Context { pointer, ..ctx });
-                let map_action = self.map_selection_action(pointer);
-                let feedback_action = message.and_then(|message| ui::feedback(&ctx, message));
-                (tutorial_action, feedback_action, action, map_action)
-            };
+        let action = self.draw_frame(&viewport, pointer);
         end_virtual_ui_frame();
-        if let Some(intent) = tutorial_action
-            .or(feedback_action)
-            .or(action)
-            .or(map_action)
-        {
-            self.apply(intent);
+        if let Some(action) = action {
+            self.apply(action);
         }
         if !pointer.down {
             self.origin = None;
         }
         self.was_down = pointer.down;
+    }
+
+    fn update_viewport(&mut self, bounds: Rect, scale: f32, pointer_down: bool) {
+        if self.view.bounds() == bounds && self.viewport_scale == Some(scale) {
+            return;
+        }
+        self.navigation.resize(
+            &mut self.view,
+            bounds,
+            self.projection.as_ref().map(|campaign| &campaign.world),
+        );
+        self.viewport_scale = Some(scale);
+        // A contact that began under the old layout must finish before it can
+        // pick or move anything in the new one.
+        self.origin = None;
+        self.map_gesture = false;
+        self.gesture = TouchGesture::new();
+        self.was_down = pointer_down;
     }
 
     fn clamp_pages(&mut self) {
@@ -653,8 +596,7 @@ impl Game {
         }
     }
 
-    fn input(&mut self, viewport: &VirtualUi, dt: f32) -> Pointer {
-        let mut pointer = Pointer::read(|position| viewport.screen_to_ui(position));
+    fn input(&mut self, viewport: &VirtualUi, mut pointer: Pointer, dt: f32) -> Pointer {
         if self.capture {
             return pointer.suppressed();
         }
@@ -722,13 +664,17 @@ impl Game {
     fn gesture_touches(&self, viewport: &VirtualUi, pointer: Pointer) -> Vec<GestureTouch> {
         let contacts = touches();
         if !contacts.is_empty() {
-            let dpi = screen_dpi_scale().max(1.0);
+            let dpi = screen_dpi_scale();
             return contacts
                 .into_iter()
                 .map(|touch| {
                     GestureTouch::new(
                         touch.id,
-                        viewport.screen_to_ui(touch.position / dpi),
+                        viewport.screen_to_ui(if dpi > 0.0 {
+                            touch.position / dpi
+                        } else {
+                            touch.position
+                        }),
                         touch.phase,
                     )
                 })

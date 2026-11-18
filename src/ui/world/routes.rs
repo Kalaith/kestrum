@@ -1,16 +1,13 @@
 //! The normal road, selected route and bridge marks share authored atlas geometry.
 use super::*;
-use kestrum::{
-    data::world::Route,
-    navigation::{MapView, MAP_RECT},
-    state::world::CampaignWorld,
-};
+use kestrum::{data::world::Route, navigation::MapView, state::world::CampaignWorld};
 
 pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     let Some(campaign) = ctx.campaign_view else {
         return;
     };
     let world = &campaign.world;
+    let bounds = ctx.view.bounds();
     let overview = ctx.navigation.scope() == MapScope::World;
     if let Some(area) = exploration {
         for points in &area.connection_hints {
@@ -22,10 +19,10 @@ pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>
             continue;
         };
         let detail = ctx.view.band() == MapScaleBand::Detail;
-        stroke(&points, if detail { 4.0 } else { 3.0 }, INK);
-        stroke(&points, if detail { 1.5 } else { 1.0 }, BRASS);
+        stroke(bounds, &points, if detail { 4.0 } else { 3.0 }, INK);
+        stroke(bounds, &points, if detail { 1.5 } else { 1.0 }, BRASS);
         for position in projected_bridges(ctx, world, route, overview) {
-            bridge(position, &points);
+            bridge(bounds, position, &points);
         }
     }
 }
@@ -143,6 +140,7 @@ fn projected_bridges(
 fn frontier(ctx: &Context<'_>, exploration: &MapExploration, points: &[Vec2]) {
     // Sample authored bends in atlas space and fade the road into the same cover
     // as the terrain. Unknown endpoints and entirely hidden roads stay concealed.
+    let bounds = ctx.view.bounds();
     for segment in points.windows(2) {
         let steps = (segment[0].distance(segment[1]) / 6.0).ceil().max(1.0) as u32;
         for step in 0..steps {
@@ -153,8 +151,14 @@ fn frontier(ctx: &Context<'_>, exploration: &MapExploration, points: &[Vec2]) {
                 continue;
             }
             let projected = [ctx.view.project(start), ctx.view.project(end)];
-            stroke(&projected, 3.0, Color::new(INK.r, INK.g, INK.b, alpha));
             stroke(
+                bounds,
+                &projected,
+                3.0,
+                Color::new(INK.r, INK.g, INK.b, alpha),
+            );
+            stroke(
+                bounds,
                 &projected,
                 1.0,
                 Color::new(BRASS.r, BRASS.g, BRASS.b, alpha),
@@ -184,13 +188,13 @@ pub(super) fn endpoints(
     }
 }
 
-pub(super) fn stroke(points: &[Vec2], width: f32, color: Color) {
+pub(super) fn stroke(bounds: Rect, points: &[Vec2], width: f32, color: Color) {
     for segment in points.windows(2) {
         // Cull the segment's extent, never its endpoints: long roads can cross
         // the viewport while both places are outside it. The renderer clips.
         let min = segment[0].min(segment[1]) - Vec2::splat(width);
         let max = segment[0].max(segment[1]) + Vec2::splat(width);
-        if !Rect::new(min.x, min.y, max.x - min.x, max.y - min.y).overlaps(&MAP_RECT) {
+        if !Rect::new(min.x, min.y, max.x - min.x, max.y - min.y).overlaps(&bounds) {
             continue;
         }
         draw_line(
@@ -226,9 +230,10 @@ fn selected_route(ctx: &Context<'_>, route: &Route, points: &[Vec2]) {
     } else {
         Color::new(0.86, 0.51, 0.39, 1.0)
     };
-    stroke(points, 5.0, color);
+    let bounds = ctx.view.bounds();
+    stroke(bounds, points, 5.0, color);
     let center = midpoint(points);
-    if !MAP_RECT.contains(center) {
+    if !bounds.contains(center) {
         return;
     }
     draw_circle(center.x, center.y, 14.0, INK);
@@ -253,8 +258,8 @@ pub(super) fn midpoint(points: &[Vec2]) -> Vec2 {
     points[0]
 }
 
-fn bridge(position: Vec2, points: &[Vec2]) {
-    if !MAP_RECT.contains(position) {
+fn bridge(bounds: Rect, position: Vec2, points: &[Vec2]) {
+    if !bounds.contains(position) {
         return;
     }
     let Some((center, direction, _)) = points

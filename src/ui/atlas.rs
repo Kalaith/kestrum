@@ -2,20 +2,50 @@
 
 use super::{components::*, selection, world, Context, UiAction};
 use kestrum::{
-    navigation::{MapNavigation, MapScaleBand, MapScope, MapView, HEIGHT, WIDTH},
+    navigation::{MapNavigation, MapScaleBand, MapScope, MapView},
     state::{world::CampaignWorld, Overlay, Screen},
 };
 use macroquad::prelude::*;
 
-const MENU: Rect = Rect::new(WIDTH - 132.0, 24.0, 108.0, 48.0);
-const ZOOM_OUT: Rect = Rect::new(24.0, HEIGHT - 72.0, 48.0, 48.0);
-const ZOOM_IN: Rect = Rect::new(80.0, HEIGHT - 72.0, 48.0, 48.0);
-const OVERVIEW: Rect = Rect::new(144.0, HEIGHT - 72.0, 148.0, 48.0);
-const RECENTER: Rect = Rect::new(304.0, HEIGHT - 72.0, 148.0, 48.0);
-const MAP_KEY: Rect = Rect::new(464.0, HEIGHT - 72.0, 132.0, 48.0);
-const END_TURN: Rect = Rect::new(WIDTH - 208.0, HEIGHT - 72.0, 184.0, 48.0);
-const STEP_NPC: Rect = Rect::new(WIDTH - 326.0, HEIGHT - 72.0, 108.0, 48.0);
-const KINGDOM_DECISION: Rect = Rect::new(WIDTH - 352.0, HEIGHT - 72.0, 328.0, 48.0);
+pub(super) fn menu_bounds(map: Rect) -> Rect {
+    Rect::new(map.w - 132.0, 24.0, 108.0, 48.0)
+}
+
+pub(super) fn camera_controls(map: Rect) -> [Rect; 5] {
+    let y = map.h - 72.0;
+    [
+        Rect::new(24.0, y, 48.0, 48.0),
+        Rect::new(80.0, y, 48.0, 48.0),
+        Rect::new(144.0, y, 148.0, 48.0),
+        Rect::new(304.0, y, 148.0, 48.0),
+        Rect::new(464.0, y, 132.0, 48.0),
+    ]
+}
+
+fn phase_bounds(map: Rect) -> [Rect; 3] {
+    let y = map.h - 72.0;
+    [
+        Rect::new(map.w - 208.0, y, 184.0, 48.0),
+        Rect::new(map.w - 326.0, y, 108.0, 48.0),
+        Rect::new(map.w - 352.0, y, 328.0, 48.0),
+    ]
+}
+
+pub(super) fn control_bounds(map: Rect) -> [Rect; 9] {
+    let [zoom_out, zoom_in, overview, recenter, map_key] = camera_controls(map);
+    let [end_turn, step_npc, kingdom_decision] = phase_bounds(map);
+    [
+        menu_bounds(map),
+        zoom_out,
+        zoom_in,
+        overview,
+        recenter,
+        map_key,
+        end_turn,
+        step_npc,
+        kingdom_decision,
+    ]
+}
 
 pub fn map_controls_contain(
     point: Vec2,
@@ -25,19 +55,9 @@ pub fn map_controls_contain(
     movement: &super::MoveView,
     hide_inspector: bool,
 ) -> bool {
-    [
-        MENU,
-        ZOOM_OUT,
-        ZOOM_IN,
-        OVERVIEW,
-        RECENTER,
-        MAP_KEY,
-        END_TURN,
-        STEP_NPC,
-        KINGDOM_DECISION,
-    ]
-    .iter()
-    .any(|rect| rect.contains(point))
+    control_bounds(view.bounds())
+        .iter()
+        .any(|rect| rect.contains(point))
         || (matches!(navigation.scope(), MapScope::Region(_)) && world::WORLD_MAP.contains(point))
         || (!hide_inspector
             && campaign_world
@@ -54,19 +74,21 @@ pub fn map_controls_contain(
 }
 
 pub fn draw_landscape(ctx: &Context<'_>) {
+    let map = ctx.view.bounds();
     let campaign = ctx.state.screen == Screen::Campaign;
     let local_city = campaign && world::draw_local_terrain_background(ctx);
     if !local_city {
         if let Some(texture) = ctx.assets.get_texture("atlas") {
-            let corner = if campaign {
-                ctx.view.project(Vec2::ZERO)
+            let (corner, size) = if campaign {
+                (
+                    ctx.view.project(Vec2::ZERO),
+                    ctx.view.extent() * ctx.view.camera.zoom(),
+                )
             } else {
-                Vec2::ZERO
-            };
-            let size = if campaign {
-                ctx.view.extent() * ctx.view.camera.zoom()
-            } else {
-                vec2(WIDTH, HEIGHT)
+                let window = vec2(map.w, map.h);
+                let image = texture.size();
+                let size = image * (window / image).max_element();
+                ((window - size) * 0.5, size)
             };
             draw_texture_ex(
                 texture,
@@ -85,8 +107,8 @@ pub fn draw_landscape(ctx: &Context<'_>) {
             draw_rectangle(
                 0.0,
                 0.0,
-                WIDTH,
-                HEIGHT,
+                map.w,
+                map.h,
                 Color::new(INK.r, INK.g, INK.b, 0.62),
             );
         }
@@ -116,23 +138,24 @@ pub fn draw_landscape(ctx: &Context<'_>) {
         for row in 0..100 {
             let opacity = (1.0 - row as f32 / 100.0).powi(2) * 0.82;
             let shade = Color::new(INK.r, INK.g, INK.b, opacity);
-            draw_rectangle(0.0, HEIGHT - row as f32 - 1.0, WIDTH, 1.0, shade);
+            draw_rectangle(0.0, map.h - row as f32 - 1.0, map.w, 1.0, shade);
         }
         world::draw(ctx, exploration.as_ref());
     }
 }
 
 fn geography(ctx: &Context<'_>) {
+    let map = ctx.view.bounds();
     for label in &ctx.data.geography {
         let Some(name) = ctx.game_text.geography.get(&label.id) else {
             continue;
         };
         let at = ctx.view.project_normalized(label.position);
-        if !(100.0..HEIGHT - 160.0).contains(&at.y) {
+        if !(100.0..map.h - 160.0).contains(&at.y) {
             continue;
         }
         let width = measure_text(name, ctx.font(), label.size as u16, 1.0).width;
-        if at.x - width * 0.5 < 18.0 || at.x + width * 0.5 > WIDTH - 18.0 {
+        if at.x - width * 0.5 < 18.0 || at.x + width * 0.5 > map.w - 18.0 {
             continue;
         }
         if ctx.preferences.high_contrast {
@@ -157,6 +180,9 @@ fn geography(ctx: &Context<'_>) {
 }
 
 pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
+    let map = ctx.view.bounds();
+    let [zoom_out, zoom_in, overview, recenter, map_key] = camera_controls(map);
+    let wide_footer = map.w >= 1580.0;
     let active = ctx.state.overlay == Overlay::None;
     // Paint after the map layers so bright peaks and political ink cannot
     // wash out the header. The fade keeps the landscape continuous below it.
@@ -165,7 +191,7 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
         draw_rectangle(
             0.0,
             row as f32,
-            WIDTH,
+            map.w,
             1.0,
             Color::new(INK.r, INK.g, INK.b, opacity),
         );
@@ -180,7 +206,7 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
         .state
         .campaign
         .as_ref()
-        .filter(|_| super::tutorial_bounds(ctx.state).is_none())
+        .filter(|_| super::tutorial_bounds(ctx.state, map).is_none())
     {
         let season = &ctx.game_text.seasons[campaign.season_index()];
         centered(
@@ -190,7 +216,7 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
                 ctx.text("year"),
                 campaign.year(ctx.data.start_year)
             ),
-            vec2(WIDTH * 0.5, 36.0),
+            vec2(map.w * 0.5, 36.0),
             21.0,
             CREAM,
         );
@@ -212,34 +238,45 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
         } else {
             ctx.text("legacy_phase")
         };
-        let fitted =
-            macroquad_toolkit::ui::truncate_text_to_width_ex(&status, 740.0, ctx.body_font(), 18.0);
+        let fitted = macroquad_toolkit::ui::truncate_text_to_width_ex(
+            &status,
+            (map.w - 480.0).min(740.0),
+            ctx.body_font(),
+            18.0,
+        );
         let width = measure_text(&fitted, ctx.body_font(), 18, 1.0).width;
         body(
             ctx,
             &fitted,
-            vec2(WIDTH * 0.5 - width * 0.5, 59.0),
+            vec2(map.w * 0.5 - width * 0.5, 59.0),
             18.0,
             CREAM,
         );
     }
-    if ctx.navigation.selection().is_none() && !ctx.overview_ui.expanded {
+    if !selection::uses_compact_map_dock(map)
+        && ctx.navigation.selection().is_none()
+        && !ctx.overview_ui.expanded
+    {
         compass(ctx);
     }
     // A narrow dark wash preserves contrast without reserving a panel for the map.
     draw_rectangle(
         18.0,
-        HEIGHT - 78.0,
-        816.0,
+        map.h - 78.0,
+        if wide_footer {
+            816.0
+        } else {
+            map_key.right() - 12.0
+        },
         60.0,
         Color::new(INK.r, INK.g, INK.b, 0.72),
     );
     for (rect, key, intent) in [
-        (MENU, "menu", UiAction::Open(Overlay::Menu)),
-        (ZOOM_OUT, "zoom_out", UiAction::Zoom(1.0 / 1.25)),
-        (ZOOM_IN, "zoom_in", UiAction::Zoom(1.25)),
+        (menu_bounds(map), "menu", UiAction::Open(Overlay::Menu)),
+        (zoom_out, "zoom_out", UiAction::Zoom(1.0 / 1.25)),
+        (zoom_in, "zoom_in", UiAction::Zoom(1.25)),
         (
-            OVERVIEW,
+            overview,
             if ctx.view.overview_active() {
                 "map_return_view"
             } else {
@@ -247,25 +284,21 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
             },
             UiAction::Overview,
         ),
-        (RECENTER, "reset_view", UiAction::Recenter),
-        (MAP_KEY, "map_key", UiAction::MapKey),
+        (recenter, "reset_view", UiAction::Recenter),
+        (map_key, "map_key", UiAction::MapKey),
     ] {
-        if button(ctx, rect, &ctx.text(key), active, key == "end_turn") {
+        if button(ctx, rect, &ctx.text(key), active, false) {
             return Some(intent);
         }
     }
-    let band = match ctx.view.band() {
-        MapScaleBand::Overview => "map_band_overview",
-        MapScaleBand::Campaign => "map_band_campaign",
-        MapScaleBand::Detail => "map_band_detail",
-    };
-    body(
-        ctx,
-        &ctx.text(band),
-        vec2(616.0, HEIGHT - 40.0),
-        18.0,
-        CREAM,
-    );
+    if wide_footer {
+        let band = match ctx.view.band() {
+            MapScaleBand::Overview => "map_band_overview",
+            MapScaleBand::Campaign => "map_band_campaign",
+            MapScaleBand::Detail => "map_band_detail",
+        };
+        body(ctx, &ctx.text(band), vec2(616.0, map.h - 40.0), 18.0, CREAM);
+    }
     let moving = ctx.movement.stage == super::MoveStage::Map;
     let phase_action = phase_controls(ctx, active);
     let navigation_action = world::navigation(ctx);
@@ -283,6 +316,8 @@ pub fn hud(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn phase_controls(ctx: &Context<'_>, active: bool) -> Option<UiAction> {
+    let map = ctx.view.bounds();
+    let [end_turn, step_npc, kingdom_decision] = phase_bounds(map);
     let view = ctx.campaign_view?;
     if ctx
         .kingdom
@@ -300,7 +335,7 @@ fn phase_controls(ctx: &Context<'_>, active: bool) -> Option<UiAction> {
     {
         return button(
             ctx,
-            KINGDOM_DECISION,
+            kingdom_decision,
             &ctx.text("kingdom_decision"),
             active,
             true,
@@ -315,10 +350,12 @@ fn phase_controls(ctx: &Context<'_>, active: bool) -> Option<UiAction> {
         ("pause_npcs", UiAction::PauseNpcs(true))
     };
     if !view.player_turn {
+        let x = if map.w >= 1580.0 { 860.0 } else { 616.0 };
+        let width = (step_npc.x - x - 12.0).min(680.0);
         draw_rectangle(
-            860.0,
-            HEIGHT - 78.0,
-            680.0,
+            x,
+            map.h - 78.0,
+            width,
             60.0,
             macroquad_toolkit::colors::with_alpha(INK, 0.88),
         );
@@ -330,20 +367,22 @@ fn phase_controls(ctx: &Context<'_>, active: bool) -> Option<UiAction> {
         body(
             ctx,
             &ctx.text(phase),
-            vec2(878.0, HEIGHT - 55.0),
+            vec2(x + 18.0, map.h - 55.0),
             18.0,
             CREAM,
         );
-        body(
-            ctx,
-            &ctx.text("npc_prototype"),
-            vec2(878.0, HEIGHT - 32.0),
-            16.0,
-            CREAM,
-        );
+        if width >= 430.0 {
+            body(
+                ctx,
+                &ctx.text("npc_prototype"),
+                vec2(x + 18.0, map.h - 32.0),
+                16.0,
+                CREAM,
+            );
+        }
         if button(
             ctx,
-            STEP_NPC,
+            step_npc,
             &ctx.text("step_npc"),
             active && view.npc_paused,
             false,
@@ -351,14 +390,15 @@ fn phase_controls(ctx: &Context<'_>, active: bool) -> Option<UiAction> {
             return Some(UiAction::StepNpc);
         }
     }
-    if button(ctx, END_TURN, &ctx.text(key), active, true) {
+    if button(ctx, end_turn, &ctx.text(key), active, true) {
         return Some(action);
     }
     None
 }
 
 fn compass(ctx: &Context<'_>) {
-    let center = vec2(WIDTH - 68.0, HEIGHT - 216.0);
+    let map = ctx.view.bounds();
+    let center = vec2(map.w - 68.0, map.h - 216.0);
     draw_circle_lines(center.x, center.y, 22.0, 1.0, CREAM);
     draw_triangle(
         center + vec2(0.0, -31.0),

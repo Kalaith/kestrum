@@ -66,7 +66,7 @@ impl MapNavigation {
                     center,
                     focus: (view
                         .camera
-                        .screen_to_world(MAP_RECT, center)
+                        .screen_to_world(view.bounds(), center)
                         .unwrap_or(vec2(WIDTH * 0.5, HEIGHT * 0.5))
                         / view.extent())
                     .to_array(),

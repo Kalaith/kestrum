@@ -2,12 +2,12 @@
 
 use super::*;
 use crate::ui::components::{body, button};
+use crate::ui::selection::map_context_page_size;
 use kestrum::{data::economy::TroopKind, engine::RecruitOption};
 use macroquad_toolkit::ui::{prepare_font_text, truncate_text_to_width_ex};
 
 const X: f32 = 16.0;
 const W: f32 = 326.0;
-const PAGE_SIZE: usize = crate::ui::MAP_CONTEXT_PAGE_SIZE;
 
 pub(super) fn prepare_text(ctx: &Context<'_>) {
     let mut strings = vec![ctx.army.status.clone()];
@@ -48,6 +48,7 @@ pub(super) fn draw(
         .map(|location| location.name.as_str())
         .unwrap_or(fallback_name);
     shell(ctx, rect, name, "recruit");
+    let page_size = map_context_page_size(ctx.view.bounds());
     let can_act = campaign.player_turn && !campaign.observer_mode;
     if let Some(action) = target_control(ctx, rect, site, army, can_act) {
         return Some(action);
@@ -59,17 +60,17 @@ pub(super) fn draw(
             vec2(rect.x + X, rect.y + 140.0),
             CompactStyle {
                 width: W,
-                max_lines: 2,
+                max_lines: if page_size == 2 { 1 } else { 2 },
                 color: CREAM,
                 size: 16.0,
             },
         );
     }
 
-    if let Some(action) = draw_options(ctx, rect, kind) {
+    if let Some(action) = draw_options(ctx, rect, kind, page_size) {
         return Some(action);
     }
-    let pages = ctx.army.options.len().div_ceil(PAGE_SIZE).max(1);
+    let pages = ctx.army.options.len().div_ceil(page_size).max(1);
     if let Some(action) = recruit_paging(ctx, rect, pages, can_act) {
         return Some(action);
     }
@@ -117,18 +118,28 @@ fn target_control(
     .then_some(UiAction::BeginRecruit(next_target))
 }
 
-fn draw_options(ctx: &Context<'_>, rect: Rect, kind: Option<TroopKind>) -> Option<UiAction> {
-    let pages = ctx.army.options.len().div_ceil(PAGE_SIZE).max(1);
+fn draw_options(
+    ctx: &Context<'_>,
+    rect: Rect,
+    kind: Option<TroopKind>,
+    page_size: usize,
+) -> Option<UiAction> {
+    let pages = ctx.army.options.len().div_ceil(page_size).max(1);
     let page = ctx.army.recruit_page.min(pages - 1);
+    let (top, stride, height) = if page_size == 2 {
+        (148.0, 104.0, 100.0)
+    } else {
+        (164.0, 112.0, 108.0)
+    };
     for (index, option) in ctx
         .army
         .options
         .iter()
-        .skip(page * PAGE_SIZE)
-        .take(PAGE_SIZE)
+        .skip(page * page_size)
+        .take(page_size)
         .enumerate()
     {
-        let card = Rect::new(rect.x + X, rect.y + 164.0 + index as f32 * 112.0, W, 108.0);
+        let card = Rect::new(rect.x + X, rect.y + top + index as f32 * stride, W, height);
         draw_option(ctx, card, option, kind == Some(option.kind));
         if tapped(ctx, card) {
             return Some(UiAction::SelectRecruit(option.kind));
@@ -142,7 +153,7 @@ fn recruit_paging(ctx: &Context<'_>, rect: Rect, pages: usize, can_act: bool) ->
     if pages <= 1 {
         return None;
     }
-    let y = rect.y + 504.0;
+    let y = rect.bottom() - 116.0;
     if button(
         ctx,
         Rect::new(rect.x + X, y, 100.0, 42.0),
@@ -177,7 +188,7 @@ fn recruit_footer(
 ) -> Option<UiAction> {
     if button(
         ctx,
-        Rect::new(rect.x + X, rect.y + 552.0, 146.0, 48.0),
+        Rect::new(rect.x + X, rect.bottom() - 68.0, 146.0, 48.0),
         &ctx.text("back"),
         true,
         false,
@@ -187,7 +198,7 @@ fn recruit_footer(
     let selected = kind.and_then(|kind| ctx.army.options.iter().find(|option| option.kind == kind));
     if button(
         ctx,
-        Rect::new(rect.x + X + 160.0, rect.y + 552.0, 166.0, 48.0),
+        Rect::new(rect.x + X + 160.0, rect.bottom() - 68.0, 166.0, 48.0),
         &ctx.text("recruit"),
         can_act && selected.is_some_and(|option| option.blocked.is_none()),
         true,
@@ -238,7 +249,10 @@ fn draw_option(ctx: &Context<'_>, rect: Rect, option: &RecruitOption, selected: 
     compact_lines(
         ctx,
         &reason,
-        vec2(rect.x + 8.0, rect.y + 84.0),
+        vec2(
+            rect.x + 8.0,
+            rect.y + if rect.h < 108.0 { 78.0 } else { 84.0 },
+        ),
         CompactStyle {
             width: rect.w - 16.0,
             max_lines: 2,

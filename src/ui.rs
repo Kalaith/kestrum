@@ -57,7 +57,7 @@ pub use movement::{
 pub use movement::{MoveStage, MoveView, MOVE_GROUP_PAGE_SIZE, ROUTE_PAGE_SIZE};
 pub use notifications::{
     draw_notification_overlay, is_open_for_map, notification_controls_contain,
-    notification_reserved_rects, NotificationAction, NotificationSession,
+    notification_reserved_rects, rail_bounds, NotificationAction, NotificationSession,
     NotificationSettingsCategory, NotificationTab,
 };
 pub use observer::controls_contain as observer_controls_contain;
@@ -66,6 +66,7 @@ pub use overview::attention_bounds;
 pub use overview::{controls_contain as overview_controls_contain, OverviewView};
 pub use saves::{SaveMode, SaveRow, SaveView};
 pub use selection::bounds as selection_bounds;
+pub(crate) use selection::map_context_page_size;
 pub use settlement::{
     BuildChoice, BuilderChoice, FocusChoice, LocalAction, LocalDestination, SettlementMode,
     SettlementView, SETTLEMENT_PAGE_SIZE,
@@ -80,8 +81,6 @@ pub use world::{
     map_control_contains as map_status_control_contains, map_receipt_group, map_status_layout,
     MapStatusInput,
 };
-
-pub(crate) const MAP_CONTEXT_PAGE_SIZE: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub enum UiAction {
@@ -365,6 +364,7 @@ impl UiAction {
 
 #[derive(Clone, Copy)]
 pub struct Context<'a> {
+    pub viewport: &'a macroquad_toolkit::ui::VirtualUi,
     pub portraits: &'a crate::game::portraits::PortraitCache,
     pub notifications: &'a NotificationSession,
     pub notification_projection: Option<&'a kestrum::state::notifications::NotificationProjection>,
@@ -452,17 +452,43 @@ pub fn draw_display_preview(
     menus::draw_display_preview(ctx, remaining, preview_ready)
 }
 
-/// Management content has a fixed pixel size within the larger map canvas.
-/// Translate both the toolkit camera and pointer; never enlarge sheet controls.
+const SHEET_SIZE: Vec2 = vec2(1280.0, 720.0);
+
+pub fn viewport_is_usable(bounds: Rect) -> bool {
+    // The scale-floor boundary may round a few ULPs below the sheet size.
+    bounds.w >= SHEET_SIZE.x - 0.01 && bounds.h >= SHEET_SIZE.y - 0.01
+}
+
+pub fn draw_resize_prompt(size: Vec2) {
+    let font_size = (size.x / 30.0).clamp(12.0, 24.0);
+    for (row, label) in [
+        "Make more room for Kestrum",
+        "Enlarge the window or use landscape.",
+        "Minimum game area: 1088 × 612",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let width = measure_text(label, None, font_size as u16, 1.0).width;
+        draw_text(
+            label,
+            (size.x - width) * 0.5,
+            size.y * 0.5 + (row as f32 - 1.0) * (font_size + 8.0),
+            font_size,
+            components::CREAM,
+        );
+    }
+}
+
+/// Center management content at its designed size in the fitted viewport.
 fn centered_sheet(
     ctx: &Context<'_>,
     draw: impl FnOnce(&Context<'_>) -> Option<UiAction>,
 ) -> Option<UiAction> {
-    use kestrum::navigation::{HEIGHT, WIDTH};
-    use macroquad_toolkit::ui::VirtualUi;
-    draw_rectangle(0.0, 0.0, WIDTH, HEIGHT, Color::new(0.02, 0.05, 0.05, 0.78));
-    let offset = vec2((WIDTH - 1280.0) * 0.5, (HEIGHT - 720.0) * 0.5);
-    let mut camera = VirtualUi::new(WIDTH, HEIGHT).camera();
+    let size = vec2(ctx.viewport.logical_width, ctx.viewport.logical_height);
+    draw_rectangle(0.0, 0.0, size.x, size.y, Color::new(0.02, 0.05, 0.05, 0.78));
+    let offset = (size - SHEET_SIZE) * 0.5;
+    let mut camera = ctx.viewport.camera();
     camera.target -= offset;
     push_camera_state();
     set_camera(&camera);
@@ -500,18 +526,23 @@ fn draw_sheet(ctx: &Context<'_>) -> Option<UiAction> {
     }
 }
 
-pub fn feedback_bounds(state: &GameState) -> Rect {
-    let y = if state.screen == Screen::Campaign && state.overlay == Overlay::None {
-        830.0
+pub fn feedback_bounds(state: &GameState, bounds: Rect) -> Rect {
+    let bottom_margin = if state.screen == Screen::Campaign && state.overlay == Overlay::None {
+        168.0
     } else {
-        900.0
+        98.0
     };
-    Rect::new(560.0, y, 800.0, 82.0)
+    Rect::new(
+        bounds.center().x - 400.0,
+        bounds.h - bottom_margin - 82.0,
+        800.0,
+        82.0,
+    )
 }
 
 pub fn feedback(ctx: &Context<'_>, message: &str) -> Option<UiAction> {
     use components::*;
-    let bounds = feedback_bounds(ctx.state);
+    let bounds = feedback_bounds(ctx.state, ctx.view.bounds());
     draw_rectangle(
         bounds.x,
         bounds.y,

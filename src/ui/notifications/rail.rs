@@ -14,15 +14,15 @@ pub(super) fn draw(
     let (groups, overflow) = groups_for_rail(ctx.notifications, projection);
     let has_more = overflow > 0;
     let width = rail_width(groups.len(), has_more);
+    let mut x = rail_x(ctx.view.bounds());
     draw_rectangle(
-        RAIL_X - 8.0,
+        x - 8.0,
         RAIL_Y,
         width + 16.0,
         RAIL_HEIGHT,
         with_alpha(INK, 0.72),
     );
 
-    let mut x = RAIL_X;
     for group in groups.iter().take(RAIL_MAX_GROUPS) {
         let rect = Rect::new(x, RAIL_Y + 4.0, RAIL_BUTTON, RAIL_BUTTON);
         if button(ctx, rect, "", true, false) {

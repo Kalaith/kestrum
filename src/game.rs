@@ -439,6 +439,48 @@ impl Game {
         self.save_error.clear();
     }
 
+    pub fn is_analytics_playing(&self) -> bool {
+        self.state.screen == Screen::Campaign
+            && self.viewport_scale.is_some()
+            && !self.display_settings.is_previewing()
+            && !self.kingdom_ended()
+            && self
+                .state
+                .campaign
+                .as_ref()
+                .and_then(Campaign::strategic)
+                .is_some_and(|campaign| {
+                    !campaign.is_observer()
+                        && !matches!(
+                            campaign.phase,
+                            kestrum::state::CampaignPhase::NpcTurn { paused: true, .. }
+                        )
+                })
+            && !matches!(
+                self.state.overlay,
+                Overlay::Menu
+                    | Overlay::Settings
+                    | Overlay::Help
+                    | Overlay::Credits
+                    | Overlay::ConfirmNew
+                    | Overlay::Setup
+                    | Overlay::Saves
+                    | Overlay::SaveRecovery
+                    | Overlay::CampaignEnd
+                    | Overlay::ObserverSetup
+            )
+    }
+
+    pub fn analytics_season(&self) -> Option<(kestrum::state::CampaignId, u32)> {
+        if self.state.screen != Screen::Campaign
+            || matches!(self.state.overlay, Overlay::Saves | Overlay::SaveRecovery)
+        {
+            return None;
+        }
+        let campaign = self.state.campaign.as_ref()?.strategic()?;
+        (!campaign.is_observer()).then_some((campaign.campaign_id, campaign.completed_rounds))
+    }
+
     pub fn frame(&mut self, dt: f32) {
         self.portraits.begin_frame();
         for error in self.portraits.take_runtime_errors() {

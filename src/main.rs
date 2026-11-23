@@ -1,7 +1,7 @@
 //! Kestrum's native and WebGL entry point.
 
 use macroquad::prelude::*;
-use macroquad_toolkit::capture;
+use macroquad_toolkit::{analytics::GameAnalytics, capture};
 
 mod game;
 mod profiling;
@@ -77,6 +77,13 @@ async fn main() {
             return;
         }
     }
+    let mut analytics = GameAnalytics::start(
+        include_str!("../analytics.json"),
+        env!("CARGO_PKG_VERSION"),
+        !benchmark && !capture::headless::headless_requested("KESTRUM"),
+        option_env!("WEBHATCHERY_ANALYTICS_SOURCE"),
+    )
+    .await;
     let mut frame = 0_u64;
     while game.running {
         if is_key_pressed(KeyCode::F3) {
@@ -91,8 +98,17 @@ async fn main() {
                 .iter()
                 .any(|touch| touch.phase == TouchPhase::Ended);
         let dt = get_frame_time().min(0.1);
+        let season_before = (!profile.enabled())
+            .then(|| game.analytics_season())
+            .flatten();
         game.frame(dt);
         let cpu = get_time() - started;
+        analytics.update(!profile.enabled() && game.is_analytics_playing());
+        if season_before.is_some_and(|(campaign, seasons)| {
+            seasons == 0 && game.analytics_season() == Some((campaign, 1))
+        }) {
+            analytics.milestone_once("first_season_completed");
+        }
         next_frame().await;
         if profile.enabled()
             && profile.record(cpu, get_time() - started, input, &game.profile_context())

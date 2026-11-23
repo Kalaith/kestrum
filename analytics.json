@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "kestrum",
+  "write_key": "hs-42ba2008ed2dd740a5e366f63f7756e417e0a540361fda87"
+}

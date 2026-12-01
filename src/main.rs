@@ -13,8 +13,8 @@ fn window_conf() -> Conf {
     capture::capture_window_conf(
         "KESTRUM",
         "Kestrum",
-        kestrum::navigation::WIDTH as i32,
-        kestrum::navigation::HEIGHT as i32,
+        1920,
+        1080,
     )
 }
 

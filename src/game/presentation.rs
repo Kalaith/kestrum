@@ -46,7 +46,6 @@ impl Game {
             help_page: self.help_page,
             state: &self.state,
             preferences: &self.preferences,
-            fullscreen: self.display_settings.fullscreen(),
             view: &self.view,
             navigation: &self.navigation,
             assets: &self.assets,
@@ -79,17 +78,6 @@ impl Game {
             .or(self.notice.as_ref().map(|(message, _)| message))
             .filter(|_| !matches!(self.state.overlay, Overlay::Saves | Overlay::SaveRecovery));
         ui::prepare_dynamic_text(&ctx, message.map(String::as_str));
-        if let Some(remaining) = self.display_settings.preview_remaining() {
-            let _ = ui::draw(&ui::Context {
-                pointer: pointer.suppressed(),
-                ..ctx
-            });
-            return ui::draw_display_preview(
-                &ui::Context { pointer, ..ctx },
-                remaining,
-                self.display_settings.preview_ready(),
-            );
-        }
         let action = ui::draw(&ctx);
         let tutorial_action = ui::draw_tutorial(&ui::Context { pointer, ..ctx });
         let feedback_action = message.and_then(|message| ui::feedback(&ctx, message));

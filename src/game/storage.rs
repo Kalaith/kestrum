@@ -168,6 +168,26 @@ impl Game {
         self.save_error.clear();
     }
 
+    /// True when Escape has something of the game's own to close.
+    pub(super) fn escape_has_target(&self) -> bool {
+        self.state.overlay != Overlay::None
+            || self.notifications.is_open
+            || self.movement.stage != ui::MoveStage::Inactive
+    }
+
+    /// React to the shared Escape menu.
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => self.apply(UiAction::MainMenu),
+            MenuEvent::Action("options") => self.apply(UiAction::Open(Overlay::Settings)),
+            MenuEvent::Action("campaign_menu") => self.state.overlay = Overlay::Menu,
+            MenuEvent::Action("save") => self.apply(UiAction::Save),
+            MenuEvent::Action("load") => self.apply(UiAction::Load),
+            MenuEvent::SettingsApplied(_) | MenuEvent::Action(_) => {}
+        }
+    }
+
     pub(super) fn go_back(&mut self) {
         if self.state.overlay == Overlay::Settings && self.notifications.global_settings_open {
             self.apply_notification_action(ui::NotificationAction::CloseGlobalSettings);

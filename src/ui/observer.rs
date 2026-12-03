@@ -729,7 +729,7 @@ pub fn observer_pause_menu(ctx: &Context<'_>) -> Option<UiAction> {
         return Some(UiAction::OpenObserverKingdoms);
     }
     for (index, (key, action)) in [
-        ("settings", UiAction::Open(Overlay::Settings)),
+        ("options", UiAction::Open(Overlay::Settings)),
         ("help", UiAction::Open(Overlay::Help)),
         ("main_menu", UiAction::MainMenu),
     ]

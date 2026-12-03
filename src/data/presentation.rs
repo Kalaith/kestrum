@@ -3,7 +3,6 @@
 use serde::Deserialize;
 use std::collections::BTreeSet;
 mod campaign_text;
-mod display_text;
 mod game_text;
 mod life_text;
 mod map_presentation;

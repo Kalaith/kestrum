@@ -10,12 +10,7 @@ mod ui;
 use game::Game;
 
 fn window_conf() -> Conf {
-    capture::capture_window_conf(
-        "KESTRUM",
-        "Kestrum",
-        1920,
-        1080,
-    )
+    capture::capture_window_conf("KESTRUM", "Kestrum", 1920, 1080)
 }
 
 #[macroquad::main(window_conf)]
@@ -54,7 +49,10 @@ async fn main() {
             game.begin_capture_scene(&config.scene);
             let mut rendered = 0;
             capture::run_capture_once(&config, |dt| {
-                game.frame(dt);
+                if macroquad_toolkit::menu::begin_frame() {
+                    game.frame(dt);
+                    macroquad_toolkit::menu::end_frame();
+                }
                 rendered += 1;
                 if rendered == config.frames {
                     println!(
@@ -101,9 +99,19 @@ async fn main() {
         let season_before = (!profile.enabled())
             .then(|| game.analytics_season())
             .flatten();
-        game.frame(dt);
+        if macroquad_toolkit::menu::begin_frame() {
+            game.frame(dt);
+            macroquad_toolkit::menu::end_frame();
+        }
+        while let Some(event) = macroquad_toolkit::menu::take_event() {
+            game.handle_menu(event);
+        }
         let cpu = get_time() - started;
-        analytics.update(!profile.enabled() && game.is_analytics_playing());
+        analytics.update(
+            !profile.enabled()
+                && game.is_analytics_playing()
+                && !macroquad_toolkit::menu::is_open(),
+        );
         if season_before.is_some_and(|(campaign, seasons)| {
             seasons == 0 && game.analytics_season() == Some((campaign, 1))
         }) {

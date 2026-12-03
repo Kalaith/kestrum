@@ -268,10 +268,7 @@ pub enum UiAction {
     ToggleLabels,
     ToggleContrast,
     DismissFeedback,
-    Fullscreen,
-    KeepDisplay,
-    RevertDisplay,
-    #[cfg(not(target_arch = "wasm32"))]
+    OpenSettings,
     Quit,
 }
 
@@ -393,7 +390,6 @@ pub struct Context<'a> {
     pub help_page: usize,
     pub state: &'a GameState,
     pub preferences: &'a Preferences,
-    pub fullscreen: bool,
     pub view: &'a MapView,
     pub navigation: &'a MapNavigation,
     pub assets: &'a AssetManager,
@@ -442,14 +438,6 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
         return draw_notification_overlay(ctx).or(status_action).or(action);
     }
     centered_sheet(ctx, draw_sheet)
-}
-
-pub fn draw_display_preview(
-    ctx: &Context<'_>,
-    remaining: f32,
-    preview_ready: bool,
-) -> Option<UiAction> {
-    menus::draw_display_preview(ctx, remaining, preview_ready)
 }
 
 const SHEET_SIZE: Vec2 = vec2(1280.0, 720.0);

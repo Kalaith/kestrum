@@ -1,10 +1,8 @@
 //! Application coordination, toolkit persistence, and routed atlas gestures.
 
 mod actions;
-mod display;
 
 use crate::ui::{self, UiAction};
-use display::{DisplaySettings, DisplayUpdate};
 mod battle;
 mod battle_capture;
 mod battlefield;
@@ -120,7 +118,6 @@ pub struct Game {
     capture: bool,
     notice: Option<(String, f32)>,
     error: Option<String>,
-    display_settings: DisplaySettings,
     pub running: bool,
 }
 
@@ -129,7 +126,34 @@ impl Game {
         let data = GameData::load()?;
         let capture = macroquad_toolkit::capture::CaptureConfig::all_from_env("KESTRUM").is_some()
             || crate::profiling::benchmark_frames() > 0;
-        let display_settings = DisplaySettings::load(&data.presentation.game_id, capture);
+        macroquad_toolkit::menu::install(
+            &data.presentation.game_id,
+            macroquad_toolkit::settings::SettingsFeatures {
+                fullscreen: true,
+                ..Default::default()
+            },
+        );
+        if capture {
+            set_fullscreen(false);
+        }
+        macroquad_toolkit::menu::set_menu_actions(&[macroquad_toolkit::menu::PauseAction {
+            id: "options",
+            label: "Game Options",
+        }]);
+        macroquad_toolkit::menu::set_pause_actions(&[
+            macroquad_toolkit::menu::PauseAction {
+                id: "campaign_menu",
+                label: "Campaign Menu",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "save",
+                label: "Save Game",
+            },
+            macroquad_toolkit::menu::PauseAction {
+                id: "load",
+                label: "Load Game",
+            },
+        ]);
         let assets = resources::load(&data).await?;
         let portraits = portraits::PortraitCache::load(&data.portraits, &assets).await?;
         for error in portraits.asset_errors() {
@@ -201,7 +225,6 @@ impl Game {
             capture,
             notice: None,
             error: None,
-            display_settings,
             running: true,
         };
         if !capture && json_key_exists("kestrum", "preferences") {
@@ -442,7 +465,6 @@ impl Game {
     pub fn is_analytics_playing(&self) -> bool {
         self.state.screen == Screen::Campaign
             && self.viewport_scale.is_some()
-            && !self.display_settings.is_previewing()
             && !self.kingdom_ended()
             && self
                 .state
@@ -487,20 +509,7 @@ impl Game {
             warn!("Portrait composition unavailable: {error}");
         }
         self.poll_storage();
-        match self.display_settings.update(dt) {
-            Some(DisplayUpdate::TimedOut) => {
-                self.notice = Some((self.data.game_text.text("display_reverted").to_owned(), 3.5));
-            }
-            #[cfg(target_arch = "wasm32")]
-            Some(DisplayUpdate::RequestRejected) => {
-                self.error = Some(format!(
-                    "{}: {}",
-                    self.data.game_text.text("settings_failed"),
-                    self.data.game_text.text("display_rejected")
-                ));
-            }
-            None => {}
-        }
+        macroquad_toolkit::menu::set_in_game(self.state.screen == Screen::Campaign);
         let viewport = ScreenFit::FULL_HD.viewport();
         let bounds = Rect::new(0.0, 0.0, viewport.logical_width, viewport.logical_height);
         clear_background(Color::new(0.06, 0.10, 0.10, 1.0));
@@ -515,12 +524,10 @@ impl Game {
         }
         let pointer = Pointer::read(|position| viewport.screen_to_ui(position));
         self.update_viewport(bounds, viewport.scale, pointer.down);
-        if !self.display_settings.is_previewing() {
-            self.progress_observer(dt);
-            self.sync_pending_battle();
-            self.progress_npcs(dt);
-            self.advance_battlefield(dt);
-        }
+        self.progress_observer(dt);
+        self.sync_pending_battle();
+        self.progress_npcs(dt);
+        self.advance_battlefield(dt);
         if self.state.overlay == Overlay::Saves {
             if let Some(error) = self.error.take() {
                 self.saves.status = error;
@@ -642,22 +649,9 @@ impl Game {
         if self.capture {
             return pointer.suppressed();
         }
-        if self.display_settings.is_previewing() {
-            if self.display_settings.preview_ready() && is_key_pressed(KeyCode::Escape) {
-                self.display_settings.revert_preview();
-                self.notice = Some((self.data.game_text.text("display_reverted").to_owned(), 3.5));
-                return pointer.suppressed();
-            }
-            let started = is_mouse_button_pressed(MouseButton::Left)
-                || touches()
-                    .iter()
-                    .any(|touch| touch.phase == TouchPhase::Started);
-            if !self.was_down && (pointer.down || started) {
-                self.origin = Some(pointer.position);
-            }
-            return pointer;
-        }
-        if is_key_pressed(KeyCode::Escape) {
+        // Escape backs out of whatever is open; with nothing left to close
+        // it reaches the shared menu.
+        if self.escape_has_target() && macroquad_toolkit::menu::take_escape() {
             self.go_back();
         }
         self.read_text_entry();

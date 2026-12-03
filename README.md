@@ -344,12 +344,9 @@ camera positions are transient and do not change the saved campaign schema.
 
 ## Gameplay analytics
 
-You can choose to share anonymous gameplay statistics with Hatchery Signals.
-Kestrum reports active playtime, entering a campaign, and completing the first
+Kestrum shares anonymous gameplay statistics with Hatchery Signals by default,
+without a prompt. It reports active playtime, entering a campaign, and completing the first
 season. Reports omit kingdom names, world seeds, and save contents.
-
-Change your choice through **Gameplay privacy** on the browser game page, or
-launch the Windows executable with `--analytics-settings`.
 
 ## Development
 

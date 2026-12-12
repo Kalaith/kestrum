@@ -24,7 +24,8 @@ impl Game {
         let result = if let Some(store) = &mut self.storage {
             store.retry_writer().map(|_| ())
         } else {
-            IndexedKeyStore::new("kestrum", SAVE_NAMESPACE).map(|store| self.storage = Some(store))
+            IndexedKeyStore::new(SAVE_FOLDER, SAVE_NAMESPACE)
+                .map(|store| self.storage = Some(store))
         };
         if let Err(error) = result {
             self.storage_checked = true;

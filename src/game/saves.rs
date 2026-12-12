@@ -293,7 +293,7 @@ impl Game {
 
     fn read_old_slot(&self, slot: &str) -> Result<String, String> {
         SlotSaveStore {
-            game_name: "kestrum",
+            game_name: SAVE_FOLDER,
         }
         .read(slot)?
         .ok_or_else(|| "The earlier campaign could not be found".into())

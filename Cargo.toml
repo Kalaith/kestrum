@@ -8,3 +8,7 @@ macroquad = "=0.4.16"
 macroquad-toolkit = { path = "../macroquad-toolkit", features = ["analytics"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+
+[features]
+# Lets an outside program step, film and play the game; never in published builds.
+playback = []

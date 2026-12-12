@@ -32,6 +32,8 @@ mod observer;
 mod observer_capture;
 mod observer_log;
 mod overview_capture;
+#[cfg(feature = "playback")]
+mod playback;
 mod pointing;
 mod portrait_capture;
 mod presentation;
@@ -64,6 +66,13 @@ use macroquad_toolkit::{
     input::gestures::{GestureTouch, TouchGesture},
     persistence::{json_key_exists, load_json_key, save_json_key, slot_exists},
     ui::{end_virtual_ui_frame, Pointer, ScreenFit, VirtualUi},
+};
+
+/// Scripted play keeps its own saves and settings, away from the player's.
+pub(crate) const SAVE_FOLDER: &str = if cfg!(feature = "playback") {
+    "kestrum_playback"
+} else {
+    "kestrum"
 };
 
 pub struct Game {
@@ -140,7 +149,7 @@ impl Game {
         let capture = macroquad_toolkit::capture::CaptureConfig::all_from_env("KESTRUM").is_some()
             || crate::profiling::benchmark_frames() > 0;
         macroquad_toolkit::menu::install(
-            &data.presentation.game_id,
+            SAVE_FOLDER,
             macroquad_toolkit::settings::SettingsFeatures {
                 fullscreen: true,
                 ..Default::default()
@@ -185,9 +194,8 @@ impl Game {
         let navigation = MapNavigation::configured(&data.presentation.map.camera);
         let mut game = Self {
             save_exists: false,
-            legacy_save_exists: !capture && slot_exists(&data.presentation.game_id, SAVE_SLOT),
-            import_save_exists: !capture
-                && slot_exists(&data.presentation.game_id, campaign::STRATEGIC_SLOT),
+            legacy_save_exists: !capture && slot_exists(SAVE_FOLDER, SAVE_SLOT),
+            import_save_exists: !capture && slot_exists(SAVE_FOLDER, campaign::STRATEGIC_SLOT),
             storage: None,
             library: None,
             storage_checked: false,
@@ -249,8 +257,8 @@ impl Game {
             error: None,
             running: true,
         };
-        if !capture && json_key_exists("kestrum", "preferences") {
-            match load_json_key("kestrum", "preferences") {
+        if !capture && json_key_exists(SAVE_FOLDER, "preferences") {
+            match load_json_key(SAVE_FOLDER, "preferences") {
                 Ok(preferences) => game.preferences = preferences,
                 Err(error) => game.error = Some(error),
             }
@@ -765,7 +773,7 @@ impl Game {
         if self.capture {
             return;
         }
-        if let Err(error) = save_json_key("kestrum", "preferences", &self.preferences) {
+        if let Err(error) = save_json_key(SAVE_FOLDER, "preferences", &self.preferences) {
             self.error = Some(format!(
                 "{}: {error}",
                 self.data.game_text.text("settings_failed")

@@ -132,7 +132,8 @@ impl ObserverLog {
     fn open_native(&mut self, seed: u64) {
         let stamp = unix_millis();
         let filename = format!("observer_logs/observer-{seed}-{stamp}.jsonl");
-        let Some(path) = macroquad_toolkit::persistence::get_app_data_path("kestrum", &filename)
+        let Some(path) =
+            macroquad_toolkit::persistence::get_app_data_path(super::SAVE_FOLDER, &filename)
         else {
             self.view.status = Some("Could not find the Kestrum app-data directory.".into());
             return;

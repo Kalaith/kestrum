@@ -66,3 +66,10 @@ shows the current game. To add a screen, add its scene to the list in the script
   campaign first. The `midgame_*` scenes take about two minutes each. Run them by name.
 
 `landscape_review` has its own captures and prints an audit of roads and places in water.
+
+## Scripted play
+
+`--features playback` builds a game that another program can step, film and play through
+`KESTRUM_PLAYBACK=host:port`. The commands are listed in `src/playback.rs`. That build keeps
+its saves in `%LOCALAPPDATA%\kestrum_playback` and sends no analytics while it is driven.
+Kiyru's let's plays (`D:\Kiyru\letsplay`) use it. Never publish with this feature.

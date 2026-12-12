@@ -4,6 +4,8 @@ use macroquad::prelude::*;
 use macroquad_toolkit::{analytics::GameAnalytics, capture};
 
 mod game;
+#[cfg(feature = "playback")]
+mod playback;
 mod profiling;
 mod ui;
 
@@ -63,6 +65,17 @@ async fn main() {
                 }
             })
             .await;
+        }
+        return;
+    }
+
+    #[cfg(feature = "playback")]
+    if let Some(address) = playback::address() {
+        capture::prepare_capture_surface("KESTRUM")
+            .await
+            .expect("hidden playback framebuffer must match its requested dimensions");
+        if let Err(error) = playback::run(&mut game, &address).await {
+            eprintln!("Playback stopped: {error}");
         }
         return;
     }

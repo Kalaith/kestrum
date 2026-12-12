@@ -85,7 +85,12 @@ impl Game {
         }
 
         self.apply(UiAction::TutorialHeadquarters);
-        self.apply(UiAction::OpenSettlement(capital));
+        // The guide accepts either panel action.
+        self.apply(if scene == "tutorial_city_review" {
+            UiAction::ReviewCityDevelopment(capital)
+        } else {
+            UiAction::OpenSettlement(capital)
+        });
         self.assert_tutorial(TutorialStep::CityDevelopment);
         if scene == "tutorial_city_overview" {
             return true;

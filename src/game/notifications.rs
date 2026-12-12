@@ -252,6 +252,7 @@ impl Game {
                 overview: self.overview.as_ref(),
                 overview_ui: &self.overview_ui,
                 state: &self.state,
+                is_choosing: self.is_choosing(),
             },
             id,
         );

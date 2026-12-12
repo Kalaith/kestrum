@@ -1,4 +1,4 @@
-//! Map-context action captures exercise visible inspector and compact-panel input.
+//! Map-context action captures exercise visible bottom-panel and side-card input.
 
 use super::*;
 use kestrum::{
@@ -21,6 +21,7 @@ impl Game {
             "context_place" => {
                 self.select_home_marker();
             }
+            "context_foreign" | "context_threat" => self.capture_context_other_place(scene),
             "context_army_recruit" => self.capture_context_army_recruit(),
             "context_recruit" => self.capture_context_recruit(false),
             "context_recruit_blocked" => self.capture_context_recruit(true),
@@ -34,6 +35,37 @@ impl Game {
         }
         self.notice = None;
         true
+    }
+
+    /// A place beside home that is held by a neighbour, or by bandits or wildlife.
+    fn capture_context_other_place(&mut self, scene: &str) {
+        self.start_game();
+        let campaign = campaign(&self.state);
+        let home = campaign.factions[&campaign.player].capital;
+        let site = campaign
+            .world
+            .adjacent_sites(home)
+            .into_iter()
+            .find(|site| campaign.active_threat(*site).is_some() == (scene == "context_threat"))
+            .expect("a suitable place beside home");
+        let marker = campaign.world.site(site).unwrap().marker;
+        let neighbor = *campaign
+            .factions
+            .keys()
+            .find(|id| **id != campaign.player)
+            .unwrap();
+        if scene == "context_foreign" {
+            if let Some(Campaign::Strategic(campaign)) = &mut self.state.campaign {
+                campaign
+                    .set_site_control(&self.data, site, Some(neighbor), false)
+                    .expect("capture owns a peaceful foreign border");
+            }
+        }
+        self.invalidate_projection();
+        self.refresh_projection();
+        self.refresh_kingdom();
+        self.apply(UiAction::DismissTutorial);
+        self.apply(UiAction::SelectMap(MapSelection::Marker(marker)));
     }
 
     fn select_home_marker(&mut self) -> SiteId {
@@ -77,7 +109,7 @@ impl Game {
         self.refresh_projection();
         self.refresh_army();
 
-        let entry = self.inspector_action_center(0);
+        let entry = self.recruit_control();
         self.assert_rejected_pointer_origins(entry);
         let action = self.pointer_tap(entry);
         assert!(matches!(action, UiAction::ContextRecruit(id) if id == site));
@@ -235,7 +267,7 @@ impl Game {
         self.refresh_settlement();
         assert!(matches!(self.navigation.scope(), MapScope::Region(_)));
 
-        let entry = self.inspector_action_center(1);
+        let entry = self.settlement_control(ui::SettlementMode::Build);
         let action = self.pointer_tap(entry);
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Build) if id == site)
@@ -377,7 +409,7 @@ impl Game {
         self.refresh_projection();
         self.refresh_settlement();
 
-        let action = self.pointer_tap(self.inspector_action_center(1));
+        let action = self.pointer_tap(self.settlement_control(ui::SettlementMode::Build));
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Build) if id == site)
         );
@@ -437,7 +469,7 @@ impl Game {
         self.prepare_selected_site(site);
         let previous = campaign(&self.state).world.focus.get(&site).copied();
 
-        let focus_entry = self.inspector_action_center(2);
+        let focus_entry = self.settlement_control(ui::SettlementMode::Focus);
         let action = self.pointer_tap(focus_entry);
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Focus) if id == site)
@@ -477,8 +509,8 @@ impl Game {
         );
         self.assert_region_place_context(site);
 
-        // Reopen Focus through its inspector button, then exercise its visible Back.
-        let action = self.pointer_tap(self.inspector_action_center(2));
+        // Reopen Focus through its panel button, then exercise its visible Back.
+        let action = self.pointer_tap(self.settlement_control(ui::SettlementMode::Focus));
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Focus) if id == site)
         );
@@ -498,7 +530,7 @@ impl Game {
         self.refresh_projection();
         self.refresh_settlement();
 
-        let close = self.inspector_close_center();
+        let close = self.find_control(|action| matches!(action, UiAction::CloseSelection));
         let action = self.pointer_tap(close);
         assert!(matches!(action, UiAction::CloseSelection));
         self.apply(action);
@@ -521,7 +553,7 @@ impl Game {
         });
         self.prepare_selected_site(site);
         let previous = campaign(&self.state).world.focus.get(&site).copied();
-        let action = self.pointer_tap(self.inspector_action_center(2));
+        let action = self.pointer_tap(self.settlement_control(ui::SettlementMode::Focus));
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Focus) if id == site)
         );
@@ -593,29 +625,46 @@ impl Game {
             .is_some());
     }
 
-    fn inspector_action_center(&self, index: usize) -> Vec2 {
-        assert!(index < 3);
-        let rect = self.inspector_bounds();
-        vec2(
-            rect.x + 16.0 + index as f32 * 111.0 + 52.0,
-            rect.bottom() - 174.0 + 24.0,
+    /// Find a bottom panel control by what tapping it does.
+    fn find_control(&self, wanted: impl Fn(&UiAction) -> bool) -> Vec2 {
+        let rect = self.panel_rect();
+        let step = 40.0;
+        for row in 0..(rect.h / step) as usize {
+            for column in 0..(rect.w / step) as usize {
+                let at = rect.point() + (vec2(column as f32, row as f32) + 0.5) * step;
+                let action = self.capture_sheet_pointer(at, Some(at), true);
+                if action.is_some_and(|action| wanted(&action)) {
+                    return at;
+                }
+            }
+        }
+        panic!("the bottom panel offers the expected control")
+    }
+
+    fn recruit_control(&self) -> Vec2 {
+        self.find_control(|action| matches!(action, UiAction::ContextRecruit(_)))
+    }
+
+    fn settlement_control(&self, mode: ui::SettlementMode) -> Vec2 {
+        self.find_control(
+            |action| matches!(action, UiAction::ContextSettlement(_, found) if *found == mode),
         )
     }
 
-    fn inspector_close_center(&self) -> Vec2 {
-        let rect = self.inspector_bounds();
-        vec2(rect.x + 16.0 + 163.0, rect.bottom() - 62.0 + 24.0)
-    }
-
     fn panel_point(&self, x: f32, y: f32) -> Vec2 {
-        let rect = self.inspector_bounds();
+        let rect = self.panel_rect();
         vec2(rect.x + x, rect.y + y)
     }
 
-    fn inspector_bounds(&self) -> Rect {
+    fn panel_rect(&self) -> Rect {
         let campaign = self.projection.as_ref().expect("map projection");
-        ui::selection_bounds(&self.navigation, &campaign.world, &self.view)
-            .expect("selected place has an inspector bound")
+        ui::selection_bounds(
+            &self.navigation,
+            &campaign.world,
+            &self.view,
+            self.is_side_card(),
+        )
+        .expect("selected place has a panel")
     }
 
     fn pointer_tap(&self, position: Vec2) -> UiAction {

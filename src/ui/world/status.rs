@@ -23,6 +23,7 @@ pub struct MapStatusInput<'a> {
     pub overview: Option<&'a kestrum::engine::MapOverview>,
     pub overview_ui: &'a super::super::OverviewView,
     pub state: &'a GameState,
+    pub is_choosing: bool,
 }
 
 impl<'a> MapStatusInput<'a> {
@@ -37,6 +38,7 @@ impl<'a> MapStatusInput<'a> {
             overview: ctx.overview,
             overview_ui: ctx.overview_ui,
             state: ctx.state,
+            is_choosing: super::super::selection::is_open(ctx),
         })
     }
 }
@@ -413,7 +415,12 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     } else if input.movement.stage == super::super::MoveStage::Map {
         Some(super::super::movement_panel_bounds(input.view))
     } else {
-        super::super::selection_bounds(input.navigation, world, input.view)
+        super::super::selection_bounds(
+            input.navigation,
+            world,
+            input.view,
+            campaign.observer_mode || input.is_choosing,
+        )
     };
     let mut reserved = Vec::from(super::super::hud::reserved(map_bounds));
     if let Some(panel) = panel {
@@ -422,7 +429,6 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     reserved.push(super::super::overview::attention_bounds(
         map_bounds,
         input.overview_ui,
-        panel.is_some(),
         input
             .overview
             .map_or(0, |overview| overview.attention.len()),

@@ -71,7 +71,8 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     } else if ctx.movement.stage == super::MoveStage::Map {
         Some(super::movement_panel_bounds(ctx.view))
     } else {
-        selection::bounds(ctx.navigation, world, ctx.view)
+        let is_side_card = campaign.observer_mode || selection::is_open(ctx);
+        selection::bounds(ctx.navigation, world, ctx.view, is_side_card)
     };
     let status = status::layout_for_context(ctx);
     orders::draw_saved_routes(ctx);

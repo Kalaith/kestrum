@@ -1,18 +1,23 @@
-//! Dismissible information about a selected public place.
+//! The selected public place: the bottom panel, or a side card while choosing or observing.
 
 mod actions;
+mod panel;
+
+pub(super) fn is_open(ctx: &Context<'_>) -> bool {
+    actions::active(ctx)
+}
 
 pub(super) fn prepare_text(ctx: &Context<'_>) {
     actions::prepare_text(ctx);
 }
 
-use super::{components::*, world::is_anchor, Context, UiAction};
+use super::{components::*, world::is_anchor, ArmyView, Context, SettlementView, UiAction};
 use kestrum::{
     data::world::{
         AnchorExpression, DiplomaticState, FactionId, MarkerId, MarkerLocation, Site, SiteId,
     },
     navigation::{MapNavigation, MapScope, MapSelection, MapView},
-    state::{world::CampaignWorld, FactionStatus, Overlay},
+    state::{world::CampaignWorld, FactionStatus, GameState, Overlay},
 };
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::{truncate_text_to_width_ex, wrap_text_ex};
@@ -40,19 +45,45 @@ pub(crate) fn map_context_page_size(map: Rect) -> usize {
     }
 }
 
-/// Drawing and input use the same card.
-pub fn bounds(navigation: &MapNavigation, world: &CampaignWorld, view: &MapView) -> Option<Rect> {
+/// Whether a recruit, build or focus choice is open on the map for the selected place.
+pub fn is_choosing(
+    state: &GameState,
+    navigation: &MapNavigation,
+    world: &CampaignWorld,
+    army: &ArmyView,
+    settlement: &SettlementView,
+) -> bool {
+    actions::is_open(state, navigation, world, army, settlement)
+}
+
+/// Drawing and input use the same area. Choices and observers use the side card.
+pub fn bounds(
+    navigation: &MapNavigation,
+    world: &CampaignWorld,
+    view: &MapView,
+    is_side_card: bool,
+) -> Option<Rect> {
     match navigation.selection()? {
         MapSelection::Marker(id) => world.marker(id).map(|_| ())?,
         MapSelection::Site(id) => world.site(id).map(|_| ())?,
     }
-    Some(map_panel_bounds(view.bounds(), 620.0))
+    Some(if is_side_card {
+        map_panel_bounds(view.bounds(), 620.0)
+    } else {
+        super::dock::panel_bounds(view)
+    })
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     let campaign = ctx.campaign_view?;
     let world = &campaign.world;
-    let rect = bounds(ctx.navigation, world, ctx.view)?;
+    let choosing = actions::active(ctx);
+    let rect = bounds(
+        ctx.navigation,
+        world,
+        ctx.view,
+        choosing || campaign.observer_mode,
+    )?;
     let selected = ctx.navigation.selection()?;
     let (name, marker, site) = match selected {
         MapSelection::Marker(id) => {
@@ -68,130 +99,23 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
             (site.name.as_str(), world.marker(site.marker)?, Some(site))
         }
     };
-    if actions::active(ctx) {
+    if choosing {
         return actions::draw(ctx, rect, name);
     }
+    if !campaign.observer_mode {
+        return panel::draw(ctx, campaign, name, marker.id, site);
+    }
     let mut sections = Vec::new();
-    if site.is_some_and(|site| ctx.settlement.site == Some(site.id))
-        && !ctx.settlement.status.is_empty()
-    {
-        sections.push(ctx.settlement.status.clone());
-    }
-    if campaign.observer_mode {
-        observer_army_details(ctx, marker.id, site.map(|site| site.id), &mut sections);
-    }
+    observer_army_details(ctx, marker.id, site.map(|site| site.id), &mut sections);
     if let Some(site) = site {
         site_details(ctx, site, &mut sections);
     } else {
         region_details(ctx, marker.id, &mut sections);
     }
-    if campaign.observer_mode {
-        observer_panel(ctx, rect, name, &sections);
-    } else {
-        panel(ctx, rect, name, sections);
-    }
-    controls(ctx, rect, marker.id, site)
-}
-
-fn controls(
-    ctx: &Context<'_>,
-    rect: Rect,
-    marker: MarkerId,
-    site: Option<&Site>,
-) -> Option<UiAction> {
-    let active = ctx.state.overlay == Overlay::None;
-    let can_enter_region = ctx.navigation.scope() == MapScope::World
-        && ctx
-            .campaign_view
-            .is_some_and(|campaign| campaign.world.is_region_available(marker));
-    if ctx
-        .campaign_view
-        .is_some_and(|campaign| campaign.observer_mode)
-    {
-        return observer_controls(ctx, rect, marker, site, can_enter_region);
-    }
-    if let Some(threat) = site.and_then(|site| {
-        ctx.campaign_view?
-            .threats
-            .iter()
-            .find(|threat| threat.site == site.id)
-    }) {
-        return threat_controls(ctx, rect, threat.id, marker, can_enter_region);
-    }
-    let siege = site.is_some_and(|site| {
-        ctx.campaign_view
-            .is_some_and(|view| view.sieges.iter().any(|siege| siege.site == site.id))
-    });
-    if let Some(site) = site.filter(|site| {
-        siege || Some(site.controller) == ctx.campaign_view.map(|view| Some(view.observer))
-    }) {
-        return owned_controls(ctx, rect, site.id, siege, can_enter_region);
-    }
-    let owner = site.and_then(|site| site.controller).or_else(|| {
-        ctx.campaign_view?
-            .world
-            .region_control(marker)?
-            .political_owner
-    });
-    if let Some(owner) = owner.filter(|owner| {
-        ctx.campaign_view
-            .is_some_and(|campaign| *owner != campaign.observer)
-    }) {
-        if button(
-            ctx,
-            Rect::new(
-                rect.x + 16.0,
-                rect.y + rect.h - if can_enter_region { 174.0 } else { 118.0 },
-                326.0,
-                48.0,
-            ),
-            &ctx.text("kingdom"),
-            active,
-            true,
-        ) {
-            return Some(UiAction::OpenKingdom(Some(owner)));
-        }
-    }
-    if can_enter_region
-        && site.is_some()
-        && button(
-            ctx,
-            Rect::new(rect.x + 16.0, rect.bottom() - 118.0, rect.w - 32.0, 48.0),
-            &ctx.text("enter_region"),
-            active,
-            true,
-        )
-    {
-        return Some(UiAction::EnterRegion(marker));
-    }
-    let (key, action, primary) = if let Some(site) = site {
-        (
-            "history",
-            UiAction::OpenHistory(kestrum::state::history::HistorySubject::Site(site.id)),
-            false,
-        )
-    } else {
-        ("enter_region", UiAction::EnterRegion(marker), true)
-    };
-    if button(
-        ctx,
-        Rect::new(rect.x + 16.0, rect.y + rect.h - 62.0, 192.0, 48.0),
-        &ctx.text(key),
-        active,
-        primary,
-    ) {
-        return Some(action);
-    }
-    if button(
-        ctx,
-        Rect::new(rect.x + 220.0, rect.y + rect.h - 62.0, 122.0, 48.0),
-        &ctx.text("close"),
-        active,
-        false,
-    ) {
-        return Some(UiAction::CloseSelection);
-    }
-    None
+    observer_panel(ctx, rect, name, &sections);
+    let can_enter_region =
+        ctx.navigation.scope() == MapScope::World && world.is_region_available(marker.id);
+    observer_controls(ctx, rect, marker.id, site, can_enter_region)
 }
 
 fn observer_controls(
@@ -312,183 +236,6 @@ fn observer_army_details(
     }
 }
 
-fn threat_controls(
-    ctx: &Context<'_>,
-    rect: Rect,
-    threat: kestrum::state::threat::ThreatId,
-    marker: MarkerId,
-    can_enter_region: bool,
-) -> Option<UiAction> {
-    if can_enter_region
-        && button(
-            ctx,
-            Rect::new(rect.x + 16.0, rect.bottom() - 118.0, rect.w - 32.0, 48.0),
-            &ctx.text("enter_region"),
-            ctx.state.overlay == Overlay::None,
-            true,
-        )
-    {
-        return Some(UiAction::EnterRegion(marker));
-    }
-    for (x, key, action) in [
-        (16.0, "clear_threat", UiAction::OpenThreat(threat)),
-        (220.0, "close", UiAction::CloseSelection),
-    ] {
-        if button(
-            ctx,
-            Rect::new(
-                rect.x + x,
-                rect.y + rect.h - 62.0,
-                if x < 100.0 { 192.0 } else { 122.0 },
-                48.0,
-            ),
-            &ctx.text(key),
-            ctx.state.overlay == Overlay::None,
-            x < 100.0,
-        ) {
-            return Some(action);
-        }
-    }
-    None
-}
-
-fn owned_controls(
-    ctx: &Context<'_>,
-    rect: Rect,
-    site: SiteId,
-    siege: bool,
-    can_enter_region: bool,
-) -> Option<UiAction> {
-    let primary = if siege {
-        ("siege", UiAction::OpenSiege(site))
-    } else {
-        ("settlement_manage", UiAction::OpenSettlement(site))
-    };
-    let enabled = ctx.state.overlay == Overlay::None;
-    let player_turn = ctx
-        .campaign_view
-        .is_some_and(|campaign| campaign.player_turn && !campaign.observer_mode);
-    for (index, (key, action)) in [
-        ("recruit", UiAction::ContextRecruit(site)),
-        (
-            "settlement_build",
-            UiAction::ContextSettlement(site, super::SettlementMode::Build),
-        ),
-        (
-            "settlement_focus",
-            UiAction::ContextSettlement(site, super::SettlementMode::Focus),
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        if button(
-            ctx,
-            Rect::new(
-                rect.x + 16.0 + index as f32 * 111.0,
-                rect.bottom() - 174.0,
-                104.0,
-                48.0,
-            ),
-            &ctx.text(key),
-            enabled && player_turn,
-            true,
-        ) {
-            return Some(action);
-        }
-    }
-    let actions = vec![
-        primary,
-        ("armies", UiAction::OpenArmies(site)),
-        (
-            "history",
-            UiAction::OpenHistory(kestrum::state::history::HistorySubject::Site(site)),
-        ),
-    ];
-    for (index, (key, action)) in actions.into_iter().enumerate() {
-        if button(
-            ctx,
-            Rect::new(
-                rect.x + 16.0 + index as f32 * 111.0,
-                rect.bottom() - 118.0,
-                104.0,
-                48.0,
-            ),
-            &ctx.text(key),
-            enabled,
-            index == 0,
-        ) {
-            return Some(action);
-        }
-    }
-    if can_enter_region {
-        let marker = ctx.campaign_view?.world.site(site)?.marker;
-        if button(
-            ctx,
-            Rect::new(rect.x + 16.0, rect.bottom() - 62.0, 154.0, 48.0),
-            &ctx.text("enter_region"),
-            enabled,
-            false,
-        ) {
-            return Some(UiAction::EnterRegion(marker));
-        }
-        if button(
-            ctx,
-            Rect::new(rect.x + 188.0, rect.bottom() - 62.0, 154.0, 48.0),
-            &ctx.text("close"),
-            enabled,
-            false,
-        ) {
-            return Some(UiAction::CloseSelection);
-        }
-    } else if button(
-        ctx,
-        Rect::new(rect.x + 16.0, rect.bottom() - 62.0, rect.w - 32.0, 48.0),
-        &ctx.text("close"),
-        enabled,
-        false,
-    ) {
-        return Some(UiAction::CloseSelection);
-    }
-    None
-}
-
-fn panel(ctx: &Context<'_>, rect: Rect, name: &str, sections: Vec<String>) {
-    draw_rectangle(
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
-        Color::new(INK.r, INK.g, INK.b, 0.98),
-    );
-    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, BRASS);
-    let mut y = rect.y + 33.0;
-    for line in wrap_text_ex(name, rect.w - 32.0, ctx.font(), 24.0) {
-        text(ctx, &line, vec2(rect.x + 16.0, y), 24.0, CREAM);
-        y += 29.0;
-    }
-    draw_line(
-        rect.x + 16.0,
-        y - 10.0,
-        rect.x + rect.w - 16.0,
-        y - 10.0,
-        1.0,
-        BRASS,
-    );
-    y += 14.0;
-    let bottom = rect.bottom() - 190.0;
-    for section in sections {
-        for line in wrap_text_ex(&section, rect.w - 32.0, ctx.body_font(), 18.0) {
-            if y + 23.0 > bottom {
-                return;
-            }
-            body(ctx, &line, vec2(rect.x + 16.0, y), 18.0, CREAM);
-            y += 23.0;
-        }
-        y += 10.0;
-    }
-}
-
 fn observer_panel(ctx: &Context<'_>, rect: Rect, name: &str, sections: &[String]) {
     draw_rectangle(
         rect.x,
@@ -538,13 +285,13 @@ fn region_details(ctx: &Context<'_>, id: MarkerId, sections: &mut Vec<String>) {
     else {
         return;
     };
-    if let Some(control) = world.region_control(id) {
+    // The player's panel states the claim in its heading.
+    if let Some(control) = world.region_control(id).filter(|_| campaign.observer_mode) {
         sections.push(format!(
             "{}: {}",
             ctx.text("political_claim"),
             owner_relation(ctx, control.political_owner, "unclaimed")
         ));
-        border_help(ctx, control.political_owner, sections);
         sections.push(ctx.text(if control.contested {
             "contested"
         } else {
@@ -604,7 +351,6 @@ fn site_details(ctx: &Context<'_>, site: &Site, sections: &mut Vec<String>) {
         ctx.text("local_control"),
         owner_relation(ctx, site.controller, "uncontrolled")
     ));
-    border_help(ctx, site.controller, sections);
     if campaign.sieges.iter().any(|siege| siege.site == site.id) {
         sections.push(ctx.text("siege_underway"));
     } else if world.contested_sites.contains(&site.id) {
@@ -621,16 +367,6 @@ fn site_details(ctx: &Context<'_>, site: &Site, sections: &mut Vec<String>) {
                 String::new()
             }
         ));
-    }
-    if !campaign.observer_mode && site.controller == Some(campaign.observer) {
-        sections.push(ctx.text(if campaign.supplied_sites.contains(&site.id) {
-            "site_supplied"
-        } else {
-            "site_unsupplied"
-        }));
-    }
-    if !campaign.observer_mode {
-        site_connections(ctx, site, world, sections);
     }
 }
 

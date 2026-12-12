@@ -33,6 +33,10 @@
       "desc": "Select an army or place. With an army selected, tap a destination to march there; with a mouse, right-click it, or choose March and click. Hovering shows the route. Unfinished routes continue after End Turn"
     },
     {
+      "key": "Place panel",
+      "desc": "Size, owner, supply and condition. Your places show works and buildings; the empty card builds. Develop, Recruit and Manage act here"
+    },
+    {
       "key": "Army panel",
       "desc": "Six unit cards with headcounts and wounds, movement left and supply. Empty cards recruit; Details opens the full roster"
     },
@@ -41,8 +45,8 @@
       "desc": "Select a functioning city and Enter Region to inspect its connected countryside; Country Map restores the previous country camera"
     },
     {
-      "key": "Close",
-      "desc": "Dismiss the selected place's inspector"
+      "key": "× (close)",
+      "desc": "Dismiss the selected army or place"
     },
     {
       "key": "Armies",

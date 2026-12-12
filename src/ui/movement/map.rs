@@ -1,10 +1,10 @@
 //! The selected army: one bottom panel, with its current order on the line above.
 
 use super::*;
-use crate::ui::{army, hud, portraits};
+use crate::ui::{army, dock, portraits};
 use kestrum::{
     engine::VisibleCampaign,
-    navigation::{MapNavigation, MapScope, MapSelection, MapView},
+    navigation::{MapNavigation, MapScope, MapSelection},
     state::{
         military::{Army, Formation},
         people::PersonStatus,
@@ -12,18 +12,6 @@ use kestrum::{
         Overlay,
     },
 };
-use macroquad_toolkit::colors::with_alpha;
-
-const ORDER_LINE: f32 = 52.0;
-const ORDER_BUTTON: f32 = 130.0;
-const ACTIONS: f32 = 152.0;
-const WARNING: Color = Color::new(0.96, 0.58, 0.43, 1.0);
-
-/// Everything the army panel covers, for drawing and for hit-testing.
-pub fn panel_bounds(view: &MapView) -> Rect {
-    let dock = hud::dock_bounds(view.bounds());
-    Rect::new(dock.x, dock.y - ORDER_LINE, dock.w, dock.h + ORDER_LINE)
-}
 
 /// The City region this order could open: a tapped one, else the army's own.
 fn order_region(
@@ -50,41 +38,20 @@ pub fn draw_map_overlay(ctx: &Context<'_>) -> Option<UiAction> {
         .armies
         .iter()
         .find(|army| ctx.movement.armies.first() == Some(&army.id))?;
-    let dock = hud::dock_bounds(ctx.view.bounds());
-    draw_rectangle(dock.x, dock.y, dock.w, dock.h, with_alpha(INK, 0.97));
-    draw_rectangle_lines(dock.x, dock.y, dock.w, dock.h, 1.0, BRASS);
-    let heading = Rect::new(
-        dock.x,
-        dock.y,
-        if hud::is_compact(ctx.view.bounds()) {
-            226.0
-        } else {
-            272.0
-        },
-        dock.h,
-    );
-    let actions = Rect::new(dock.right() - ACTIONS - 8.0, dock.y, ACTIONS, dock.h);
-    let cards = Rect::new(
-        heading.right(),
-        dock.y + 12.0,
-        actions.x - heading.right() - 12.0,
-        dock.h - 24.0,
-    );
-    order_line(ctx, campaign, dock)
-        .or_else(|| draw_heading(ctx, campaign, army, heading))
-        .or_else(|| draw_cards(ctx, campaign, army, cards))
-        .or_else(|| draw_actions(ctx, campaign, army, actions))
+    let dock = dock::frame(ctx);
+    let (label, color) = order_text(ctx, campaign);
+    dock::line(ctx, &dock, &label, color, order_buttons(ctx, campaign))
+        .or_else(|| draw_heading(ctx, campaign, army, &dock))
+        .or_else(|| draw_cards(ctx, campaign, army, &dock))
+        .or_else(|| draw_actions(ctx, campaign, army, &dock))
 }
 
 fn draw_heading(
     ctx: &Context<'_>,
     campaign: &VisibleCampaign,
     army: &Army,
-    rect: Rect,
+    dock: &dock::Dock,
 ) -> Option<UiAction> {
-    let active = ctx.state.overlay == Overlay::None;
-    let x = rect.x + 16.0;
-    let width = rect.w - 28.0;
     let title = if ctx.movement.armies.len() == 1 {
         army.name.clone()
     } else {
@@ -94,17 +61,6 @@ fn draw_heading(
             ctx.movement.armies.len()
         )
     };
-    let title = truncate_text_to_width_ex(&title, width - 48.0, ctx.font(), 22.0);
-    text(ctx, &title, vec2(x, rect.y + 32.0), 22.0, CREAM);
-    if button(
-        ctx,
-        Rect::new(rect.right() - 56.0, rect.y + 2.0, 48.0, 48.0),
-        "×",
-        active,
-        false,
-    ) {
-        return Some(UiAction::CancelMove);
-    }
     let commander = army
         .commander
         .and_then(|id| campaign.people.iter().find(|person| person.id == id))
@@ -122,8 +78,7 @@ fn draw_heading(
         .armies
         .iter()
         .all(|id| campaign.supplied_armies.contains(id));
-    let step = (rect.h - 62.0) / 4.0;
-    for (row, (label, color)) in [
+    let rows = [
         (commander, CREAM),
         (place, MUTED),
         (
@@ -136,17 +91,10 @@ fn draw_heading(
             } else {
                 "army_cut_off"
             }),
-            if is_supplied { MUTED } else { WARNING },
+            if is_supplied { MUTED } else { dock::WARNING },
         ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let label = truncate_text_to_width_ex(&label, width, ctx.body_font(), 17.0);
-        let y = rect.y + 68.0 + row as f32 * step;
-        body(ctx, &label, vec2(x, y), 17.0, color);
-    }
-    None
+    ];
+    dock::heading(ctx, dock, &title, rows, UiAction::CancelMove)
 }
 
 fn remaining(ctx: &Context<'_>) -> u32 {
@@ -172,42 +120,24 @@ fn draw_cards(
     ctx: &Context<'_>,
     campaign: &VisibleCampaign,
     army: &Army,
-    rect: Rect,
+    dock: &dock::Dock,
 ) -> Option<UiAction> {
     let active = ctx.state.overlay == Overlay::None;
-    let gap = 6.0;
-    let width = (rect.w - gap * (army.slots.len() - 1) as f32) / army.slots.len() as f32;
     for (index, slot) in army.slots.iter().enumerate() {
-        let card = Rect::new(rect.x + index as f32 * (width + gap), rect.y, width, rect.h);
-        draw_rectangle(
-            card.x,
-            card.y,
-            card.w,
-            card.h,
-            Color::new(0.10, 0.17, 0.16, 1.0),
-        );
-        draw_rectangle_lines(card.x, card.y, card.w, card.h, 1.0, with_alpha(MUTED, 0.5));
+        let card = dock.card(index);
+        dock::card_frame(card);
         if let Some(member) = slot.and_then(|id| army::formation(campaign, id)) {
             draw_member(ctx, campaign, member, card);
             if active && tapped(ctx, card) {
                 return Some(UiAction::OpenArmies(army.site));
             }
         } else if can_recruit(campaign, army) {
-            if button(ctx, card, "", active, false) {
+            if dock::add_card(ctx, card, "recruit", true) {
                 return Some(UiAction::ContextRecruitArmy(army.id));
             }
-            let at = card.center();
-            centered(ctx, "+", at + vec2(0.0, 2.0), 32.0, BRASS);
-            fitted(
-                ctx,
-                &ctx.text("recruit"),
-                at + vec2(0.0, 26.0),
-                card.w,
-                MUTED,
-            );
         } else {
             let label = ctx.text("card_empty");
-            fitted(ctx, &label, card.center() + vec2(0.0, 5.0), card.w, MUTED);
+            dock::fitted(ctx, &label, card.center() + vec2(0.0, 5.0), card.w, MUTED);
         }
     }
     None
@@ -245,49 +175,26 @@ fn draw_member(ctx: &Context<'_>, campaign: &VisibleCampaign, member: &Formation
     }
     let middle = card.center().x;
     let name = person.map_or_else(|| ctx.text("card_troops"), |person| person.name.clone());
-    fitted(
+    dock::fitted(
         ctx,
         &name,
         vec2(middle, card.bottom() - 46.0),
         card.w,
         CREAM,
     );
-    fitted(
+    dock::fitted(
         ctx,
         &troop,
         vec2(middle, card.bottom() - 27.0),
         card.w,
         MUTED,
     );
-    let bar = Rect::new(card.x + 6.0, card.bottom() - 19.0, card.w - 12.0, 14.0);
-    let share = member.headcount as f32 / member.capacity.max(1) as f32;
-    draw_rectangle(
-        bar.x,
-        bar.y,
-        bar.w,
-        bar.h,
-        Color::new(0.04, 0.07, 0.07, 1.0),
-    );
-    draw_rectangle(
-        bar.x,
-        bar.y,
-        bar.w * share.clamp(0.0, 1.0),
-        bar.h,
-        if share < 0.5 {
-            Color::new(0.58, 0.27, 0.20, 1.0)
-        } else {
-            Color::new(0.28, 0.42, 0.30, 1.0)
-        },
-    );
-    let count = format!("{}/{}", member.headcount, member.capacity);
-    let width = measure_text(&count, ctx.body_font(), 13, 1.0).width;
-    body(
-        ctx,
-        &count,
-        vec2(middle - width * 0.5, bar.y + 12.0),
-        13.0,
-        CREAM,
-    );
+    let fill = if member.headcount * 2 < member.capacity {
+        Color::new(0.58, 0.27, 0.20, 1.0)
+    } else {
+        Color::new(0.28, 0.42, 0.30, 1.0)
+    };
+    dock::meter(ctx, card, member.headcount, member.capacity, fill);
 }
 
 fn wound_mark(at: Vec2) {
@@ -296,98 +203,36 @@ fn wound_mark(at: Vec2) {
     draw_rectangle(at.x - 1.5, at.y - 6.0, 3.0, 12.0, CREAM);
 }
 
-fn fitted(ctx: &Context<'_>, label: &str, at: Vec2, width: f32, color: Color) {
-    let label = truncate_text_to_width_ex(label, width - 8.0, ctx.body_font(), 14.0);
-    let width = measure_text(&label, ctx.body_font(), 14, 1.0).width;
-    body(ctx, &label, at - vec2(width * 0.5, 0.0), 14.0, color);
-}
-
 fn draw_actions(
     ctx: &Context<'_>,
     campaign: &VisibleCampaign,
     army: &Army,
-    rect: Rect,
+    dock: &dock::Dock,
 ) -> Option<UiAction> {
-    let active = ctx.state.overlay == Overlay::None;
-    let step = rect.h / 3.0;
-    for (row, (key, action, enabled, primary)) in [
+    let is_open = army.first_empty_slot().is_some();
+    let entries = vec![
         (
-            "army_march",
+            ctx.text("army_march"),
             UiAction::ToggleMarch,
             campaign.player_turn,
-            true,
         ),
         (
-            "recruit",
+            ctx.text("recruit"),
             UiAction::ContextRecruitArmy(army.id),
-            can_recruit(campaign, army) && army.first_empty_slot().is_some(),
-            false,
+            can_recruit(campaign, army) && is_open,
         ),
-        ("army_details", UiAction::OpenArmies(army.site), true, false),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let target = Rect::new(
-            rect.x,
-            rect.y + row as f32 * step + (step - 48.0) * 0.5,
-            rect.w,
-            48.0,
-        );
-        if button(ctx, target, &ctx.text(key), active && enabled, primary) {
-            return Some(action);
-        }
-        if primary && ctx.movement.marching {
-            draw_rectangle_lines(target.x, target.y, target.w, target.h, 3.0, CREAM);
-        }
+        (
+            ctx.text("army_details"),
+            UiAction::OpenArmies(army.site),
+            true,
+        ),
+    ];
+    let action = dock::actions(ctx, dock, entries);
+    if ctx.movement.marching {
+        let target = dock.action(0);
+        draw_rectangle_lines(target.x, target.y, target.w, target.h, 3.0, CREAM);
     }
-    None
-}
-
-/// What this army is doing, and the few choices that belong to it right now.
-fn order_line(ctx: &Context<'_>, campaign: &VisibleCampaign, dock: Rect) -> Option<UiAction> {
-    let rect = Rect::new(dock.x, dock.y - ORDER_LINE, dock.w, ORDER_LINE - 4.0);
-    draw_rectangle(rect.x, rect.y, rect.w, rect.h, with_alpha(INK, 0.93));
-    let active = ctx.state.overlay == Overlay::None;
-    let mut x = rect.right();
-    for (label, action, enabled) in order_buttons(ctx, campaign) {
-        x -= ORDER_BUTTON;
-        let target = Rect::new(x, rect.y, ORDER_BUTTON - 4.0, rect.h);
-        if button(ctx, target, "", active && enabled, true) {
-            return Some(action);
-        }
-        let width = measure_text(&label, ctx.body_font(), 16, 1.0).width;
-        body(
-            ctx,
-            &label,
-            target.center() + vec2(-width * 0.5, 6.0),
-            16.0,
-            if enabled { CREAM } else { MUTED },
-        );
-    }
-    let (label, color) = order_text(ctx, campaign);
-    let wrapped = wrap_text_ex(&label, x - rect.x - 28.0, ctx.body_font(), 16.0);
-    let top = rect.y + if wrapped.len() > 1 { 20.0 } else { 30.0 };
-    lines_sized(
-        ctx,
-        &label,
-        vec2(rect.x + 16.0, top),
-        x - rect.x - 28.0,
-        color,
-    );
-    None
-}
-
-fn lines_sized(ctx: &Context<'_>, label: &str, at: Vec2, width: f32, color: Color) {
-    let wrapped = wrap_text_ex(label, width, ctx.body_font(), 16.0);
-    for (index, line) in wrapped.iter().take(2).enumerate() {
-        let line = if index == 1 && wrapped.len() > 2 {
-            truncate_text_to_width_ex(&format!("{line}…"), width, ctx.body_font(), 16.0)
-        } else {
-            line.clone()
-        };
-        body(ctx, &line, at + vec2(0.0, index as f32 * 20.0), 16.0, color);
-    }
+    action
 }
 
 fn order_buttons(ctx: &Context<'_>, campaign: &VisibleCampaign) -> Vec<(String, UiAction, bool)> {
@@ -426,8 +271,6 @@ fn order_buttons(ctx: &Context<'_>, campaign: &VisibleCampaign) -> Vec<(String, 
         let action = UiAction::EnterRegion(region);
         buttons.push((ctx.text("enter_region"), action, true));
     }
-    // Four fit beside readable text at the smallest size.
-    buttons.truncate(4);
     buttons
 }
 
@@ -459,13 +302,13 @@ fn order_text(ctx: &Context<'_>, campaign: &VisibleCampaign) -> (String, Color) 
             .unwrap_or_default()
     };
     if !movement.status.is_empty() {
-        return (movement.status.clone(), WARNING);
+        return (movement.status.clone(), dock::WARNING);
     }
     if let Some(preview) = &movement.preview {
         let color = if preview.can_confirm() {
             CREAM
         } else {
-            WARNING
+            dock::WARNING
         };
         return (
             format!(

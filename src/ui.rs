@@ -6,6 +6,7 @@ mod battle;
 mod battlefield;
 mod campaign_end;
 mod components;
+mod dock;
 mod ground;
 mod history;
 mod hud;
@@ -51,14 +52,13 @@ pub use army::{
 pub use battle::{BattleTab, BattleView};
 pub use battlefield::{BattlefieldAction, BattlefieldView, TacticEdit};
 pub use components::style_shared_menus;
+pub use dock::panel_bounds as movement_panel_bounds;
 pub use ground::{region_window, GroundArt};
 pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCREEN};
 pub use hud::map_controls_contain;
 pub use kingdom::{KingdomIntent, KingdomView, KINGDOM_PAGE_SIZE};
 pub use menus::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
-pub use movement::{
-    draw_map_overlay as draw_move_map_overlay, panel_bounds as movement_panel_bounds,
-};
+pub use movement::draw_map_overlay as draw_move_map_overlay;
 pub use movement::{MoveStage, MoveView, MOVE_GROUP_PAGE_SIZE, ROUTE_PAGE_SIZE};
 pub use notifications::{
     draw_notification_overlay, is_open_for_map, notification_controls_contain,
@@ -71,8 +71,8 @@ pub use overview::attention_bounds;
 pub use overview::OverviewView;
 pub use saves::{SaveMode, SaveRow, SaveView};
 pub use scenery::SceneryArt;
-pub use selection::bounds as selection_bounds;
 pub(crate) use selection::map_context_page_size;
+pub use selection::{bounds as selection_bounds, is_choosing};
 pub use settlement::{
     BuildChoice, BuilderChoice, FocusChoice, LocalAction, LocalDestination, SettlementMode,
     SettlementView, SETTLEMENT_PAGE_SIZE,
@@ -119,6 +119,7 @@ pub enum UiAction {
     ConfirmSiege,
     SiegeBack,
     OpenSettlement(SiteId),
+    ReviewCityDevelopment(SiteId),
     ContextSettlement(SiteId, SettlementMode),
     SelectLocalAction(LocalAction),
     SelectResettleDestination(SiteId),
@@ -323,6 +324,7 @@ impl UiAction {
         matches!(
             self,
             Self::OpenSettlement(_)
+                | Self::ReviewCityDevelopment(_)
                 | Self::ContextSettlement(_, _)
                 | Self::SelectLocalAction(_)
                 | Self::SelectResettleDestination(_)

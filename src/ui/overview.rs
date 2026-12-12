@@ -24,8 +24,8 @@ pub struct OverviewView {
     pub page: usize,
 }
 
-fn is_listed(view: &OverviewView, selected: bool, count: usize) -> bool {
-    view.expanded && !selected && count > 0
+fn is_listed(view: &OverviewView, count: usize) -> bool {
+    view.expanded && count > 0
 }
 
 fn list_bounds(map: Rect, count: usize) -> Rect {
@@ -39,9 +39,9 @@ fn list_bounds(map: Rect, count: usize) -> Rect {
 }
 
 /// The whole area the collapsed icon or its open list keeps from the map.
-pub fn attention_bounds(map: Rect, view: &OverviewView, selected: bool, count: usize) -> Rect {
+pub fn attention_bounds(map: Rect, view: &OverviewView, count: usize) -> Rect {
     let button = attention_button(map);
-    if is_listed(view, selected, count) {
+    if is_listed(view, count) {
         button.combine_with(list_bounds(map, count))
     } else {
         button
@@ -53,9 +53,6 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     let toggle = attention_button(map);
     let overview = ctx.overview?;
     let count = overview.attention.len();
-    let selected = ctx.navigation.selection().is_some()
-        || ctx.movement.stage == super::MoveStage::Map
-        || super::is_open_for_map(ctx);
     let active = ctx.state.overlay == kestrum::state::Overlay::None;
     draw_rectangle(
         toggle.x,
@@ -90,7 +87,7 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     if tapped {
         return Some(UiAction::ToggleAttention);
     }
-    if !is_listed(ctx.overview_ui, selected, count) {
+    if !is_listed(ctx.overview_ui, count) {
         return None;
     }
     let list = list_bounds(map, count);

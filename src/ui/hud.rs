@@ -331,14 +331,15 @@ fn phase(ctx: &Context<'_>, map: Rect, active: bool) -> Option<UiAction> {
     .then_some(UiAction::StepNpc)
 }
 
-/// Whether a press belongs to the fixed controls or the open inspector.
+/// Whether a press belongs to the fixed controls or the open panel.
 pub fn map_controls_contain(
     point: Vec2,
     navigation: &kestrum::navigation::MapNavigation,
     campaign: Option<&Campaign>,
     view: &kestrum::navigation::MapView,
     movement: &super::MoveView,
-    hide_inspector: bool,
+    hide_panel: bool,
+    is_side_card: bool,
 ) -> bool {
     let campaign = campaign.and_then(Campaign::strategic);
     let observed = campaign.is_some_and(|campaign| campaign.is_observer());
@@ -348,13 +349,13 @@ pub fn map_controls_contain(
         contains(point, view.bounds())
     };
     on_frame
-        || (!hide_inspector
+        || (!hide_panel
             && campaign
                 .and_then(|campaign| {
                     if movement.stage == super::MoveStage::Map {
                         Some(super::movement_panel_bounds(view))
                     } else {
-                        super::selection_bounds(navigation, &campaign.world, view)
+                        super::selection_bounds(navigation, &campaign.world, view, is_side_card)
                     }
                 })
                 .is_some_and(|rect| rect.contains(point)))

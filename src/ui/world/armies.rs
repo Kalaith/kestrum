@@ -32,7 +32,6 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
         super::super::overview::attention_bounds(
             ctx.view.bounds(),
             ctx.overview_ui,
-            panel.is_some(),
             overview.attention.len(),
         )
     };

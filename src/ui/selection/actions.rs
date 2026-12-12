@@ -6,47 +6,54 @@ mod settlement;
 use super::Context;
 use crate::ui::{
     components::{BRASS, CREAM, INK, MUTED},
-    ArmyMode, SettlementMode, UiAction,
+    ArmyMode, ArmyView, SettlementMode, SettlementView, UiAction,
 };
 use kestrum::{
     data::{economy::Resources, world::SiteId},
-    navigation::{MapScope, MapSelection},
-    state::Overlay,
+    navigation::{MapNavigation, MapScope, MapSelection},
+    state::{world::CampaignWorld, GameState, Overlay},
 };
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::wrap_text_ex;
 
 pub(super) fn active(ctx: &Context<'_>) -> bool {
-    if ctx.state.overlay != Overlay::None {
-        return false;
-    }
-    let recruitment = matches!(ctx.army.mode, ArmyMode::Recruit { .. })
-        && ctx
-            .army
-            .site
-            .is_some_and(|site| selection_matches(ctx, site));
+    ctx.campaign_view.is_some_and(|view| {
+        is_open(
+            ctx.state,
+            ctx.navigation,
+            &view.world,
+            ctx.army,
+            ctx.settlement,
+        )
+    })
+}
+
+pub(super) fn is_open(
+    state: &GameState,
+    navigation: &MapNavigation,
+    world: &CampaignWorld,
+    army: &ArmyView,
+    settlement: &SettlementView,
+) -> bool {
+    let matches =
+        |site: Option<SiteId>| site.is_some_and(|site| selection_matches(navigation, world, site));
+    let recruitment = matches!(army.mode, ArmyMode::Recruit { .. }) && matches(army.site);
     let construction = matches!(
-        ctx.settlement.mode,
+        settlement.mode,
         SettlementMode::Build
             | SettlementMode::Roads
             | SettlementMode::Review
             | SettlementMode::Builders
             | SettlementMode::Focus
-    ) && ctx
-        .settlement
-        .site
-        .is_some_and(|site| selection_matches(ctx, site));
-    recruitment || construction
+    ) && matches(settlement.site);
+    state.overlay == Overlay::None && (recruitment || construction)
 }
 
-pub(super) fn selection_matches(ctx: &Context<'_>, site: SiteId) -> bool {
-    let Some(view) = ctx.campaign_view else {
+fn selection_matches(navigation: &MapNavigation, world: &CampaignWorld, site: SiteId) -> bool {
+    let Some(location) = world.site(site) else {
         return false;
     };
-    let Some(location) = view.world.site(site) else {
-        return false;
-    };
-    match (ctx.navigation.scope(), ctx.navigation.selection()) {
+    match (navigation.scope(), navigation.selection()) {
         (MapScope::World, Some(MapSelection::Marker(marker))) => marker == location.marker,
         (MapScope::Region(_), Some(MapSelection::Site(selected))) => selected == site,
         _ => false,
@@ -55,10 +62,10 @@ pub(super) fn selection_matches(ctx: &Context<'_>, site: SiteId) -> bool {
 
 pub(super) fn draw(ctx: &Context<'_>, rect: Rect, fallback_name: &str) -> Option<UiAction> {
     if matches!(ctx.army.mode, ArmyMode::Recruit { .. })
-        && ctx
-            .army
-            .site
-            .is_some_and(|site| selection_matches(ctx, site))
+        && ctx.army.site.is_some_and(|site| {
+            ctx.campaign_view
+                .is_some_and(|view| selection_matches(ctx.navigation, &view.world, site))
+        })
     {
         recruit::draw(ctx, rect, ctx.army.site?, fallback_name)
     } else {

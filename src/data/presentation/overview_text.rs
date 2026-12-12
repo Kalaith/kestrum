@@ -19,6 +19,12 @@ pub(super) const OVERVIEW_TEXT: &[&str] = &[
     "army_details",
     "card_troops",
     "card_empty",
+    "place_region",
+    "place_capital",
+    "place_quiet",
+    "place_develop",
+    "place_unclaimed",
+    "place_threatened",
     "map_previous",
     "map_next",
 ];

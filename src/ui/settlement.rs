@@ -17,7 +17,7 @@ use kestrum::{
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::{truncate_text_to_width_ex, wrap_text_ex};
 
-pub use labels::{focus_key, habitation, kind_name, order_status};
+pub use labels::{facility_key, focus_key, habitation, kind_name, order_status};
 pub const SETTLEMENT_PAGE_SIZE: usize = 4;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

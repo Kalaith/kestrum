@@ -56,6 +56,15 @@ impl Game {
                 self.open_settlement(site);
                 return;
             }
+            UiAction::ReviewCityDevelopment(site) => {
+                self.open_settlement(site);
+                if self.state.overlay == Overlay::Settlement {
+                    self.apply_local_action(UiAction::SelectLocalAction(
+                        ui::LocalAction::DevelopCity,
+                    ));
+                }
+                return;
+            }
             UiAction::SettlementTab(mode) => {
                 self.settlement.mode = mode;
                 self.settlement.page = 0;

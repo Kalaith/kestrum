@@ -24,7 +24,6 @@ pub(super) fn draw(
     reserved.push(super::super::overview::attention_bounds(
         bounds,
         ctx.overview_ui,
-        panel.is_some(),
         overview.attention.len(),
     ));
     if let Some(tutorial) = super::super::tutorial_bounds(ctx.state, bounds) {

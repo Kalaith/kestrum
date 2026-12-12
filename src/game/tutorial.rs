@@ -48,7 +48,7 @@ impl Game {
         let capital = campaign.factions[&campaign.player].capital;
         let capital_marker = campaign.world.site(capital).map(|site| site.marker);
         let step = match action {
-            UiAction::OpenSettlement(site)
+            UiAction::OpenSettlement(site) | UiAction::ReviewCityDevelopment(site)
                 if self.state.overlay == Overlay::Settlement
                     && self.settlement.site == Some(site)
                     && site == capital =>

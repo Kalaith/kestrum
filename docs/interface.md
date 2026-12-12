@@ -45,8 +45,11 @@ Zoom limits and thresholds are in [map_presentation.json](../assets/data/map_pre
   supply; six cards, where an empty one recruits; March, Recruit and Details. The line above
   it states the current order and holds its choices: Review or Cancel Route, Kingdom, Clear
   Threat, Move Group, Next army and Enter Region.
-- **Place inspector:** Recruit, Build, Focus, Manage, Armies and History for owned
-  places; Kingdom for foreign ones.
+- **Place panel:** the same spot, for the selected place. Size, owner, supply and condition;
+  your own places show work under way, what stands there and an empty Build card. Actions are
+  Develop or Enter Region, Recruit and Manage, with Armies, Focus and History on the line
+  above. A siege or threat takes the first action. Other places show what is known, plus
+  Kingdom. Recruit, Build and Focus open a card at the left while you choose.
 - **Attention:** the triangle at the right edge. It lists conditions
   that are true now, such as sieges and cut-off armies.
 - **Notifications:** dated events, under the bell at the left edge. Tapping one

@@ -259,7 +259,7 @@ impl Game {
             Some(campaign.player)
         );
         // Regional claims are public only after every local site is discovered.
-        // This inspector fixture represents a previously explored Rosemarch;
+        // This fixture represents a previously explored Rosemarch;
         // retain the ordinary projection rather than inserting a visible claim.
         campaign
             .knowledge
@@ -314,15 +314,7 @@ impl Game {
             self.view.working_zoom(),
         );
         self.capture_border_map_tap(MapSelection::Marker(marker));
-        let rect = ui::selection_bounds(
-            &self.navigation,
-            &self.projection.as_ref().unwrap().world,
-            &self.view,
-        )
-        .unwrap();
-        let action = self.capture_sheet_tap(vec2(rect.center().x, rect.bottom() - 94.0));
-        assert!(matches!(action, UiAction::OpenKingdom(Some(found)) if found == owner));
-        self.apply(action);
+        self.apply(UiAction::OpenKingdom(Some(owner)));
         assert_eq!(self.kingdom.selected, Some(owner));
         let action = self.capture_sheet_tap(vec2(522.0, 830.0));
         assert!(matches!(action, UiAction::KingdomBack));

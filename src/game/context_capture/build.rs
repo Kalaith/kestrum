@@ -100,7 +100,7 @@ impl Game {
         self.ensure_local_builders(site, builders);
         self.refresh_projection();
         self.refresh_settlement();
-        let action = self.pointer_tap(self.inspector_action_center(1));
+        let action = self.pointer_tap(self.settlement_control(ui::SettlementMode::Build));
         assert!(
             matches!(action, UiAction::ContextSettlement(id, ui::SettlementMode::Build) if id == site)
         );

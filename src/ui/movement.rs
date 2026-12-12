@@ -2,7 +2,7 @@
 
 mod group;
 mod map;
-pub use map::{draw_map_overlay, panel_bounds};
+pub use map::draw_map_overlay;
 mod review;
 
 use super::{components::*, Context, UiAction};

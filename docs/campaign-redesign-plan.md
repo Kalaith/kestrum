@@ -1,7 +1,7 @@
 # Campaign redesign plan
 
-**Status, 2026-12-12: the generated map is finished (R0 to R2). R3, the contextual
-panel, is under way.**
+**Status, 2026-12-12: the generated map (R0 to R2) and the contextual panel (R3) are
+finished. R4, map modes, is next.**
 
 The goal is a map-first campaign screen: a physical, generated world with one panel for
 whatever is selected. Rules, saves, routes and costs do not change.
@@ -11,7 +11,7 @@ whatever is selected. Rules, saves, routes and costs do not change.
 | R0 Landscape prototype | Done, look approved |
 | R1 Generated land replaces the painting | Done |
 | R2 Physical places, roads and armies | Done |
-| [R3 One contextual panel](#r3-one-contextual-panel) | **2 of 3 commits done** |
+| [R3 One contextual panel](#r3-one-contextual-panel) | Done |
 | [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Not started |
 | [R5 Polish and acceptance](#r5-polish-and-acceptance) | Not started |
 
@@ -37,8 +37,9 @@ Recorded, not being pursued unless a slice touches them.
 | --- | --- |
 | Alert boxes such as "Supply cutoff" cover settlements. | R4 |
 | Kingdom names rarely fit in Overview; standards identify kingdoms there. | R4 |
-| A unit with no officer shows only its troop's initial on its card; it needs troop art. | Open |
-| Long army names are cut short in the army panel; Details shows them in full. | Open |
+| A unit with no officer shows only its troop's initial on its card, as do buildings; they need art. | Open |
+| Very long names are still cut short in the bottom panel; the full sheets show them. | Open |
+| Mouse shortcuts (right-click, hover, March, middle-drag, double-click, Tab) are built but captures only exercise touch; they need a hands-on check. | Open |
 | In region views an army banner can stand on a large city. | Open |
 | Some roads kink near junctions or run almost on top of each other. | Open |
 | The river around Westmere makes a squarish loop. | Open |
@@ -115,7 +116,8 @@ Three commits:
    the full accounts strip went; the Army sheet still has the accounts. Observer keeps its
    own older control strip.
 2. The army panel and the ordering rules. Done 2026-12-12.
-3. The settlement panel, and removal of the side inspector.
+3. The settlement panel, and removal of the side inspector. Done 2026-12-12. Recruit, Build
+   and Focus still open a card at the left while choosing, and Observer keeps its older card.
 
 - Keep one function per control area for both drawing and hit-testing.
 - Change the opening guide, How to Play, Map Key, `game_page.json` and

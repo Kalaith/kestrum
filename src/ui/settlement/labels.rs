@@ -14,7 +14,7 @@ pub fn kind_name(ctx: &Context<'_>, kind: ConstructionKind) -> String {
     })
 }
 
-pub(super) fn facility_key(facility: Facility) -> &'static str {
+pub fn facility_key(facility: Facility) -> &'static str {
     match facility {
         Facility::TrainingGround => "facility_training",
         Facility::Stable => "facility_stable",

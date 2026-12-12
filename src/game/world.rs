@@ -67,9 +67,6 @@ impl Game {
             && ui::attention_bounds(
                 self.view.bounds(),
                 &self.overview_ui,
-                card_open
-                    || self.navigation.selection().is_some()
-                    || self.movement.stage == ui::MoveStage::Map,
                 self.overview
                     .as_ref()
                     .map_or(0, |overview| overview.attention.len()),
@@ -89,6 +86,7 @@ impl Game {
                 overview: self.overview.as_ref(),
                 overview_ui: &self.overview_ui,
                 state: &self.state,
+                is_choosing: self.is_choosing(),
             };
             if ui::map_status_control_contains(point, input) {
                 return true;
@@ -101,7 +99,26 @@ impl Game {
             &self.view,
             &self.movement,
             card_open,
+            self.is_side_card(),
         )
+    }
+
+    /// A recruit, build or focus choice is open on the map.
+    pub(super) fn is_choosing(&self) -> bool {
+        self.projection.as_ref().is_some_and(|view| {
+            ui::is_choosing(
+                &self.state,
+                &self.navigation,
+                &view.world,
+                &self.army,
+                &self.settlement,
+            )
+        })
+    }
+
+    /// Choices and observers use the card at the left; everything else the bottom panel.
+    pub(super) fn is_side_card(&self) -> bool {
+        self.is_observer() || self.is_choosing()
     }
 
     /// Warning navigation uses only observer-approved objects and never issues travel.
@@ -158,7 +175,7 @@ impl Game {
         } else if self.movement.stage == ui::MoveStage::Map {
             Some(ui::movement_panel_bounds(&self.view))
         } else {
-            ui::selection_bounds(&self.navigation, world, &self.view)
+            ui::selection_bounds(&self.navigation, world, &self.view, self.is_side_card())
         };
         if let Some(action) = self.group_focus_action(origin, pointer.position, panel) {
             return Some(action);
@@ -196,7 +213,7 @@ impl Game {
             Rect::default()
         } else {
             let count = self.overview.as_ref().map_or(0, |it| it.attention.len());
-            ui::attention_bounds(bounds, &self.overview_ui, panel.is_some(), count)
+            ui::attention_bounds(bounds, &self.overview_ui, count)
         };
         let notifications = if self.notification_map_visible() {
             ui::notification_reserved_rects(

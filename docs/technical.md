@@ -52,7 +52,7 @@ content loading, saves, world generation, route planning or portraits.
 ## Screenshots
 
 ```powershell
-.\scripts\capture_ui.ps1                    # tour: 38 screens, all of docs/verification
+.\scripts\capture_ui.ps1                    # tour: 40 screens, all of docs/verification
 .\scripts\capture_ui.ps1 -Scenes title,menu # only these
 ```
 

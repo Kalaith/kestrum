@@ -25,6 +25,29 @@ struct OverviewFixture {
 }
 
 impl Game {
+    /// The besieged fort seen from inside its own region.
+    fn capture_close_siege(&mut self) {
+        assert!(self.capture_siege_scene("siege_defender"));
+        if let Some(Campaign::Strategic(campaign)) = &mut self.state.campaign {
+            campaign.tutorial.dismiss();
+        }
+        self.state.overlay = Overlay::None;
+        self.refresh_projection();
+        let siege = self
+            .projection
+            .as_ref()
+            .and_then(|view| view.sieges.first());
+        let site = siege.expect("visible siege").site;
+        let world = &self.projection.as_ref().unwrap().world;
+        let region = world.site(site).expect("besieged place").marker;
+        self.apply(UiAction::EnterRegion(region));
+        self.apply(UiAction::InspectMap(MapSelection::Site(site)));
+        let world = &self.projection.as_ref().unwrap().world;
+        let at = world.region_site_position(region, site);
+        self.view.focus(at.expect("place inside its region"), 1.5);
+        self.notice = None;
+    }
+
     pub(super) fn capture_overview(&mut self, requested: &str) -> bool {
         let scene = requested.trim_end_matches("_minimum");
         if !matches!(
@@ -39,8 +62,14 @@ impl Game {
                 | "mode_political"
                 | "mode_supply"
                 | "mode_military"
+                | "high_contrast"
+                | "siege_region"
         ) {
             return false;
+        }
+        if scene == "siege_region" {
+            self.capture_close_siege();
+            return true;
         }
         if matches!(scene, "overview_siege" | "overview_deficit") {
             if scene == "overview_siege" {
@@ -105,6 +134,7 @@ impl Game {
         self.navigation.clear_selection();
         self.view.reset();
         self.apply(UiAction::Overview);
+        self.preferences.high_contrast = scene == "high_contrast";
         self.overview_ui.expanded = scene == "overview_urgent";
         self.apply(UiAction::SetMapMode(match scene {
             "mode_political" => ui::MapMode::Political,

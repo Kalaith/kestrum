@@ -23,12 +23,12 @@ $tourScenes = @(
     # Map
     "m03_early_fog", "m03_country", "m03_westmere", "m03_riverfold_major", "production_world",
     "m02_routes_dismissed", "overview_siege", "region_contested", "m02_map_key",
-    "mode_political", "mode_supply", "mode_military", "busy_season",
+    "mode_political", "mode_supply", "mode_military", "busy_season", "high_contrast",
     # Armies and places
     "world_move_queued", "army_cutoff", "army_people", "context_place", "context_army_recruit",
     "context_build_choices", "settlement_overview", "settlement_focus",
     # Battles and sieges
-    "siege_orders", "battle_campaign_pending", "battle_scene_demo", "battle_campaign_aftermath",
+    "siege_region", "siege_orders", "battle_campaign_pending", "battle_scene_demo", "battle_campaign_aftermath",
     # People and records
     "founder_career", "households", "succession", "history_records", "notification_details",
     # Kingdoms and utilities

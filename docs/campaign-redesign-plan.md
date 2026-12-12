@@ -48,8 +48,11 @@ Recorded, not being pursued unless a slice touches them.
 | Browser memory is about 524 MB. | R5 |
 | A lost holding's card repeats itself: "Your faction lost control of X. control was lost". | Open |
 | Unavailable Focus choices cut their reason short: "needs the matching local terrain or". | Open |
+| Sixteen years in, the notification edge is full: eight icons and "+4", several with the same route or coin symbol and no way to tell them apart without tapping. | Open |
+| A cut-off region repeats "Supply cutoff" beside every place in Terrain. One mark for the area would do. | Open |
+| An army without a commander at hand shows an empty black frame on its banner. | Open |
+| Close up, siege, supply, event and army marks crowd a besieged fort and hide most of it. | Open |
 | Some captures save part-transparent, so their dimmed map looks grey. The game itself is not affected; the cause is in the shared capture tool. | Open |
-| High contrast, and a close region view of a siege, are built but not reviewed. | R5 |
 | Battle screen issues are listed under [Armies and combat](armies-and-combat.md#known-issues). | Open |
 
 ## Interface design
@@ -141,15 +144,17 @@ Done 2026-12-12, in two commits: the modes, then event levels and small map icon
 
 ### R5: Polish and acceptance
 
-Five commits:
+Six parts:
 
 1. The charcoal, gold and parchment palette. Done 2026-12-12. Shared interface colours are in
    `src/ui/palette.rs`; map and battlefield colours stay beside what they draw.
 2. Short panel and mode transitions, with a reduced-motion setting. Done 2026-12-12.
 3. Fira Sans replaces DejaVu Sans for body text. Done 2026-12-12. It is as tall, about a
    tenth narrower, and has the arrows the interface uses.
-4. Measurements, and review of high contrast and a close siege.
-5. Acceptance play.
+4. Review of high contrast and a close siege. Done 2026-12-12: high contrast reads well; the
+   siege is clear in the panel but crowded on the map.
+5. Browser measurements, which need a published build.
+6. Acceptance play.
 
 - Time the land build and measure memory in the browser on a quiet machine.
 - Play an early and a developed campaign at 1080p and 1440p, native and browser, and note

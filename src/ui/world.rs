@@ -44,6 +44,7 @@ pub(super) fn draw_grounded(ctx: &Context<'_>, exploration: Option<&MapExplorati
     places::draw(ctx);
 }
 
+/// Observer mode's way back to the country; a campaign uses its top bar.
 pub const WORLD_MAP: Rect = Rect::new(24.0, 20.0, 194.0, 48.0);
 
 /// Drawing and release picking reject an occluded banner as one whole control.
@@ -178,12 +179,7 @@ pub fn is_anchor(expression: &AnchorExpression, target: SiteId) -> bool {
 
 pub fn navigation(ctx: &Context<'_>) -> Option<UiAction> {
     if let MapScope::Region(id) = ctx.navigation.scope() {
-        if let Some(marker) = ctx
-            .campaign_view?
-            .world
-            .marker(id)
-            .filter(|_| super::tutorial_bounds(ctx.state, ctx.view.bounds()).is_none())
-        {
+        if let Some(marker) = ctx.campaign_view?.world.marker(id) {
             let label = truncate_text_to_width_ex(
                 &format!("/ {}", marker.name),
                 265.0,

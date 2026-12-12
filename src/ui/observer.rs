@@ -43,6 +43,21 @@ const ROSTER: Rect = Rect::new(80.0, 38.0, 1120.0, 650.0);
 const LOG_PANEL: Rect = Rect::new(176.0, 20.0, 928.0, 680.0);
 const EVENT_ROWS: usize = 11;
 
+fn menu_bounds(map: Rect) -> Rect {
+    Rect::new(map.w - 132.0, 24.0, 108.0, 48.0)
+}
+
+fn camera_controls(map: Rect) -> [Rect; 5] {
+    let y = map.h - 72.0;
+    [
+        Rect::new(24.0, y, 48.0, 48.0),
+        Rect::new(80.0, y, 48.0, 48.0),
+        Rect::new(144.0, y, 148.0, 48.0),
+        Rect::new(304.0, y, 148.0, 48.0),
+        Rect::new(464.0, y, 132.0, 48.0),
+    ]
+}
+
 fn log_bounds(map: Rect) -> Rect {
     let margin = if map.w >= 1640.0 { 536.0 } else { 320.0 };
     Rect::new(map.w - margin, 24.0, 176.0, 48.0)
@@ -62,9 +77,9 @@ fn playback_bounds(map: Rect) -> [Rect; 6] {
 
 /// The observer toolbar is the only permanent control strip on the map.
 pub fn controls_contain(point: Vec2, map: Rect) -> bool {
-    [super::atlas::menu_bounds(map), log_bounds(map)]
+    [menu_bounds(map), log_bounds(map)]
         .into_iter()
-        .chain(super::atlas::camera_controls(map))
+        .chain(camera_controls(map))
         .chain(playback_bounds(map))
         .any(|rect| rect.contains(point))
 }
@@ -85,7 +100,7 @@ pub fn draw_hud(ctx: &Context<'_>) -> Option<UiAction> {
         };
         body(ctx, &subtitle, vec2(81.0, 60.0), 16.0, BRASS);
     }
-    if !selection::uses_compact_map_dock(map) && ctx.navigation.selection().is_none() {
+    if !super::hud::is_compact(map) && ctx.navigation.selection().is_none() {
         compass(ctx);
     }
     draw_rectangle(
@@ -142,7 +157,7 @@ fn header(ctx: &Context<'_>) -> Option<UiAction> {
     }
     if button(
         ctx,
-        super::atlas::menu_bounds(map),
+        menu_bounds(map),
         &ctx.text("menu"),
         ctx.state.overlay == Overlay::None,
         false,
@@ -196,7 +211,7 @@ fn header(ctx: &Context<'_>) -> Option<UiAction> {
 
 fn map_buttons(ctx: &Context<'_>) -> Option<UiAction> {
     let map = ctx.view.bounds();
-    let [zoom_out, zoom_in, overview, recenter, map_key] = super::atlas::camera_controls(map);
+    let [zoom_out, zoom_in, overview, recenter, map_key] = camera_controls(map);
     let kingdoms = playback_bounds(map)[0];
     let active = ctx.state.overlay == Overlay::None;
     for (rect, key, action, primary) in [

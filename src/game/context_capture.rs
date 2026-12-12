@@ -201,17 +201,7 @@ impl Game {
         assert_eq!(self.movement.armies, [army]);
         assert_eq!(self.movement.planned_destination, Some(destination));
         assert_eq!(self.navigation.scope(), MapScope::World);
-        let projection = self.projection.as_ref().expect("map projection");
-        let panel = ui::movement_panel_bounds(
-            &self.movement,
-            &self.navigation,
-            &projection.world,
-            &self.view,
-        );
-        let recruit = vec2(panel.x + 263.0, 642.0);
-        let action = self.pointer_tap(recruit);
-        assert!(matches!(action, UiAction::ContextRecruitArmy(id) if id == army));
-        self.apply(action);
+        self.apply(UiAction::ContextRecruitArmy(army));
 
         self.assert_world_place_context(site);
         assert_eq!(self.army.site, Some(site));

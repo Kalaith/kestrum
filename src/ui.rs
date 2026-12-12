@@ -8,6 +8,7 @@ mod campaign_end;
 mod components;
 mod ground;
 mod history;
+mod hud;
 mod kingdom;
 mod menus;
 mod movement;
@@ -47,12 +48,12 @@ use macroquad_toolkit::{assets::AssetManager, ui::Pointer};
 pub use army::{
     ArmyMode, ArmyView, TransferSubject, TransferView, PEOPLE_PAGE_SIZE, TRANSFER_PAGE_SIZE,
 };
-pub use atlas::map_controls_contain;
 pub use battle::{BattleTab, BattleView};
 pub use battlefield::{BattlefieldAction, BattlefieldView, TacticEdit};
 pub use components::style_shared_menus;
 pub use ground::{region_window, GroundArt};
 pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCREEN};
+pub use hud::map_controls_contain;
 pub use kingdom::{KingdomIntent, KingdomView, KINGDOM_PAGE_SIZE};
 pub use menus::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
 pub use movement::{
@@ -67,7 +68,7 @@ pub use notifications::{
 pub use observer::controls_contain as observer_controls_contain;
 pub use observer::ObserverEventLog;
 pub use overview::attention_bounds;
-pub use overview::{controls_contain as overview_controls_contain, OverviewView};
+pub use overview::OverviewView;
 pub use saves::{SaveMode, SaveRow, SaveView};
 pub use scenery::SceneryArt;
 pub use selection::bounds as selection_bounds;
@@ -438,12 +439,24 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     {
         observer::draw_hud(ctx)
     } else {
-        atlas::hud(ctx)
+        campaign_hud(ctx)
     };
     if ctx.state.overlay == Overlay::None {
         return draw_notification_overlay(ctx).or(status_action).or(action);
     }
     centered_sheet(ctx, draw_sheet)
+}
+
+fn campaign_hud(ctx: &Context<'_>) -> Option<UiAction> {
+    let selection = if is_open_for_map(ctx) {
+        None
+    } else if ctx.movement.stage == MoveStage::Map {
+        draw_move_map_overlay(ctx)
+    } else {
+        selection::draw(ctx)
+    };
+    let attention = overview::draw(ctx);
+    selection.or(attention).or_else(|| hud::draw(ctx))
 }
 
 const SHEET_SIZE: Vec2 = vec2(1280.0, 720.0);
@@ -522,7 +535,7 @@ fn draw_sheet(ctx: &Context<'_>) -> Option<UiAction> {
 
 pub fn feedback_bounds(state: &GameState, bounds: Rect) -> Rect {
     let bottom_margin = if state.screen == Screen::Campaign && state.overlay == Overlay::None {
-        168.0
+        208.0
     } else {
         98.0
     };

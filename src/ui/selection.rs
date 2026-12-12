@@ -17,22 +17,19 @@ use kestrum::{
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::{truncate_text_to_width_ex, wrap_text_ex};
 
-pub(super) fn map_panel_bounds(map: Rect, target_on_right: bool, height: f32) -> Rect {
-    let top = (map.h - 772.0).clamp(96.0, 180.0);
-    let x = if uses_compact_map_dock(map) || target_on_right {
-        24.0
-    } else {
-        map.w - 382.0
-    };
-    Rect::new(x, top, 358.0, height.min(map.h - top - 152.0))
-}
-
-pub(super) fn uses_compact_map_dock(map: Rect) -> bool {
-    map.h < 932.0
+/// Order cards stand beside the notification column.
+pub(super) fn map_panel_bounds(map: Rect, height: f32) -> Rect {
+    let top = super::hud::content_top(map) + 72.0;
+    Rect::new(
+        super::hud::EDGE + 8.0,
+        top,
+        358.0,
+        height.min(map.h - top - 16.0),
+    )
 }
 
 pub(super) fn compact_map_panel(map: Rect) -> bool {
-    map_panel_bounds(map, false, 620.0).h < 620.0
+    map_panel_bounds(map, 620.0).h < 620.0
 }
 
 pub(crate) fn map_context_page_size(map: Rect) -> usize {
@@ -43,21 +40,13 @@ pub(crate) fn map_context_page_size(map: Rect) -> usize {
     }
 }
 
-/// Drawing and input use the same side, opposite the selected map target.
+/// Drawing and input use the same card.
 pub fn bounds(navigation: &MapNavigation, world: &CampaignWorld, view: &MapView) -> Option<Rect> {
-    let position = match navigation.selection()? {
-        MapSelection::Marker(id) => world.marker(id)?.position,
-        MapSelection::Site(id) => {
-            let site = world.site(id)?;
-            match navigation.scope() {
-                MapScope::World => site.position,
-                MapScope::Region(region) => world.region_site_position(region, id)?,
-            }
-        }
-    };
-    let map = view.bounds();
-    let target_on_right = view.project_normalized(position).x >= map.w * 0.5;
-    Some(map_panel_bounds(map, target_on_right, 620.0))
+    match navigation.selection()? {
+        MapSelection::Marker(id) => world.marker(id).map(|_| ())?,
+        MapSelection::Site(id) => world.site(id).map(|_| ())?,
+    }
+    Some(map_panel_bounds(view.bounds(), 620.0))
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {

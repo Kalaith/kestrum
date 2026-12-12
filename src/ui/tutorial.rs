@@ -1,4 +1,4 @@
-//! One contextual next action in the existing header, with visible touch controls.
+//! One contextual next action below the top bar, with visible touch controls.
 
 use super::{components::*, ArmyMode, Context, MoveStage, UiAction};
 use kestrum::navigation::MapScope;
@@ -21,13 +21,8 @@ pub fn bounds(state: &GameState, map: Rect) -> Option<Rect> {
     let sheet_top = (map.h - 720.0) * 0.5;
     match state.overlay {
         Overlay::None => {
-            let rect = centered_bounds(map, (map.w - 464.0).min(1120.0), 24.0, 64.0);
-            let left = rect.x.max(264.0);
-            Some(if left > rect.x {
-                Rect::new(left, 20.0, rect.right() - left, 72.0)
-            } else {
-                rect
-            })
+            let top = super::hud::content_top(map);
+            Some(centered_bounds(map, (map.w - 160.0).min(1120.0), top, 64.0))
         }
         Overlay::Settlement if sheet_top < 88.0 => Some(centered_bounds(
             map,

@@ -1,7 +1,7 @@
 # Campaign redesign plan
 
 **Status, 2026-12-12: the generated map is finished (R0 to R2). R3, the contextual
-panel, is next.**
+panel, is under way.**
 
 The goal is a map-first campaign screen: a physical, generated world with one panel for
 whatever is selected. Rules, saves, routes and costs do not change.
@@ -11,7 +11,7 @@ whatever is selected. Rules, saves, routes and costs do not change.
 | R0 Landscape prototype | Done, look approved |
 | R1 Generated land replaces the painting | Done |
 | R2 Physical places, roads and armies | Done |
-| [R3 One contextual panel](#r3-one-contextual-panel) | **Next** |
+| [R3 One contextual panel](#r3-one-contextual-panel) | **1 of 3 commits done** |
 | [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Not started |
 | [R5 Polish and acceptance](#r5-polish-and-acceptance) | Not started |
 
@@ -35,7 +35,6 @@ Recorded, not being pursued unless a slice touches them.
 
 | Issue | Where it belongs |
 | --- | --- |
-| The in-game Map Key still describes numbered circles and control rings. | R3 |
 | Alert boxes such as "Supply cutoff" cover settlements. | R4 |
 | Kingdom names rarely fit in Overview; standards identify kingdoms there. | R4 |
 | In region views an army banner can stand on a large city. | Open |
@@ -110,7 +109,9 @@ with no new tests. Files stay under 800 lines; several UI files are already clos
 
 Three commits:
 
-1. The top bar and controls.
+1. The top bar and controls. Done 2026-12-12. The compass, the "Campaign view" caption and
+   the full accounts strip went; the Army sheet still has the accounts. Observer keeps its
+   own older control strip.
 2. The army panel and the ordering rules.
 3. The settlement panel, and removal of the side inspector.
 

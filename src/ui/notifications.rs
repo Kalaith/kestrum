@@ -13,24 +13,27 @@ use macroquad::prelude::{Rect, Vec2};
 
 pub use kestrum::state::notifications::{NotificationSettingsCategory, NotificationTab};
 
-const RAIL_X: f32 = 24.0;
-const RAIL_Y: f32 = 96.0;
-const RAIL_HEIGHT: f32 = 64.0;
-const RAIL_BUTTON: f32 = 56.0;
-const RAIL_GAP: f32 = 8.0;
+const RAIL_BUTTON: f32 = super::hud::EDGE;
+const RAIL_PITCH: f32 = RAIL_BUTTON + 4.0;
 const RAIL_MAX_GROUPS: usize = 8;
-const MORE_WIDTH: f32 = 92.0;
-const NOTIFICATIONS_WIDTH: f32 = 264.0;
+
 pub fn compact_notification_card(bounds: Rect) -> bool {
-    super::selection::uses_compact_map_dock(bounds)
+    super::hud::is_compact(bounds)
 }
 
+/// The card opens beside the rail, below where the opening guide sits.
 fn card_bounds(bounds: Rect) -> Rect {
-    if compact_notification_card(bounds) {
-        Rect::new(bounds.right() - 504.0, 76.0, 480.0, 568.0)
+    let height = if compact_notification_card(bounds) {
+        568.0
     } else {
-        Rect::new(24.0, 160.0, 480.0, 620.0)
-    }
+        620.0
+    };
+    Rect::new(
+        super::hud::EDGE + 8.0,
+        super::hud::content_top(bounds) + 72.0,
+        480.0,
+        height,
+    )
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -227,25 +230,15 @@ pub fn rail_bounds(
     bounds: Rect,
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
-) -> Option<Rect> {
-    if session.is_open && compact_notification_card(bounds) {
-        return None;
-    }
+) -> Rect {
     let (groups, overflow) = groups_for_rail(session, projection);
-    Some(Rect::new(
-        rail_x(bounds),
-        RAIL_Y,
-        rail_width(groups.len(), overflow > 0),
-        RAIL_HEIGHT,
-    ))
-}
-
-fn rail_x(bounds: Rect) -> f32 {
-    if compact_notification_card(bounds) {
-        392.0
-    } else {
-        RAIL_X
-    }
+    let buttons = 1 + groups.len().min(RAIL_MAX_GROUPS) + usize::from(overflow > 0);
+    Rect::new(
+        0.0,
+        super::hud::content_top(bounds),
+        RAIL_BUTTON,
+        buttons as f32 * RAIL_PITCH,
+    )
 }
 
 pub fn notification_controls_contain(
@@ -254,7 +247,7 @@ pub fn notification_controls_contain(
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
 ) -> bool {
-    rail_bounds(bounds, session, projection).is_some_and(|rail| rail.contains(point))
+    rail_bounds(bounds, session, projection).contains(point)
         || (session.is_open && card_bounds(bounds).contains(point))
 }
 
@@ -263,9 +256,7 @@ pub fn notification_reserved_rects(
     session: &NotificationSession,
     projection: Option<&NotificationProjection>,
 ) -> Vec<Rect> {
-    let mut rects: Vec<_> = rail_bounds(bounds, session, projection)
-        .into_iter()
-        .collect();
+    let mut rects = vec![rail_bounds(bounds, session, projection)];
     if session.is_open {
         rects.push(card_bounds(bounds));
     }
@@ -294,10 +285,8 @@ pub fn draw_notification_overlay(ctx: &Context<'_>) -> Option<super::UiAction> {
     let projection = ctx
         .notifications
         .visible_projection(ctx.notification_projection);
-    if !ctx.notifications.is_open || !compact_notification_card(ctx.view.bounds()) {
-        if let Some(action) = rail::draw(ctx, projection) {
-            return Some(super::UiAction::Notification(action));
-        }
+    if let Some(action) = rail::draw(ctx, projection) {
+        return Some(super::UiAction::Notification(action));
     }
     if !ctx.notifications.is_open {
         return None;
@@ -308,18 +297,6 @@ pub fn draw_notification_overlay(ctx: &Context<'_>) -> Option<super::UiAction> {
         NotificationTab::Settings => settings::draw_card(ctx),
     };
     action.map(super::UiAction::Notification)
-}
-
-fn rail_width(group_count: usize, has_more: bool) -> f32 {
-    let visible = group_count.min(RAIL_MAX_GROUPS);
-    let group_width = visible as f32 * RAIL_BUTTON + visible.saturating_sub(1) as f32 * RAIL_GAP;
-    let more_width = if has_more { RAIL_GAP + MORE_WIDTH } else { 0.0 };
-    let notifications_gap = if visible > 0 || has_more {
-        RAIL_GAP
-    } else {
-        0.0
-    };
-    group_width + more_width + notifications_gap + NOTIFICATIONS_WIDTH
 }
 
 /// Register changing receipt and settings copy before any visible glyphs are

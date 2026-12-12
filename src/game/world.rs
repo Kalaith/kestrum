@@ -64,8 +64,7 @@ impl Game {
             return true;
         }
         if !self.is_observer()
-            && ui::overview_controls_contain(
-                point,
+            && ui::attention_bounds(
                 self.view.bounds(),
                 &self.overview_ui,
                 card_open
@@ -74,8 +73,8 @@ impl Game {
                 self.overview
                     .as_ref()
                     .map_or(0, |overview| overview.attention.len()),
-                card_open,
             )
+            .contains(point)
         {
             return true;
         }
@@ -95,16 +94,10 @@ impl Game {
                 return true;
             }
         }
-        let world = self
-            .state
-            .campaign
-            .as_ref()
-            .and_then(Campaign::strategic)
-            .map(|campaign| &campaign.world);
         ui::map_controls_contain(
             point,
             &self.navigation,
-            world,
+            self.state.campaign.as_ref(),
             &self.view,
             &self.movement,
             card_open,

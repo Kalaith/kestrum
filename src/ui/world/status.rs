@@ -420,11 +420,7 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     } else {
         super::super::selection_bounds(input.navigation, world, input.view)
     };
-    let mut reserved = Vec::from(super::super::atlas::control_bounds(map_bounds));
-    if matches!(input.navigation.scope(), MapScope::Region(_)) {
-        reserved.push(WORLD_MAP);
-    }
-    reserved.push(super::super::overview::accounts_bounds(map_bounds));
+    let mut reserved = Vec::from(super::super::hud::reserved(map_bounds));
     if let Some(panel) = panel {
         reserved.push(panel);
     }

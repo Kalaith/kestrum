@@ -444,7 +444,7 @@ impl Game {
             self.view, pre_open,
             "opening a detail does not focus its subject"
         );
-        let recent = self.capture_sheet_tap(vec2(92.0, 233.0));
+        let recent = self.capture_sheet_tap(vec2(132.0, 209.0));
         assert!(
             matches!(
                 recent,
@@ -457,7 +457,7 @@ impl Game {
             self.notifications.selected.is_none(),
             "Recent returns to the list"
         );
-        let first_row = self.capture_sheet_tap(vec2(136.0, 289.0));
+        let first_row = self.capture_sheet_tap(vec2(200.0, 272.0));
         assert!(matches!(
             first_row,
             UiAction::Notification(NotificationAction::Open(_))
@@ -699,7 +699,7 @@ impl Game {
             facts_detail("Mara Reed", "Rose Headquarters"),
             false,
         );
-        let position = vec2(52.0, 128.0);
+        let position = vec2(28.0, 152.0);
         self.origin = Some(position);
         self.was_down = true;
         self.map_gesture = true;

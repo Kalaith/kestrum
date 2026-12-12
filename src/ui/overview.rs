@@ -1,4 +1,4 @@
-//! Compact owned accounts and map-linked known conditions.
+//! Attention: conditions that are true now, collapsed at the map's right edge.
 
 use super::{components::*, Context, UiAction};
 use kestrum::engine::{AttentionKind, AttentionTarget};
@@ -7,12 +7,15 @@ use macroquad_toolkit::{colors::with_alpha, ui::truncate_text_to_width_ex};
 
 const ROWS: usize = 3;
 
-pub(super) fn accounts_bounds(map: Rect) -> Rect {
-    Rect::new(24.0, map.h - 144.0, (map.w - 540.0).min(1100.0), 60.0)
-}
+const LIST_WIDTH: f32 = 324.0;
 
 fn attention_button(map: Rect) -> Rect {
-    Rect::new(map.w - 348.0, map.h - 144.0, 324.0, 60.0)
+    Rect::new(
+        map.w - super::hud::EDGE,
+        super::hud::content_top(map),
+        super::hud::EDGE,
+        super::hud::EDGE,
+    )
 }
 
 #[derive(Debug, Clone, Default)]
@@ -21,160 +24,78 @@ pub struct OverviewView {
     pub page: usize,
 }
 
+fn is_listed(view: &OverviewView, selected: bool, count: usize) -> bool {
+    view.expanded && !selected && count > 0
+}
+
+fn list_bounds(map: Rect, count: usize) -> Rect {
+    let button = attention_button(map);
+    Rect::new(
+        map.w - LIST_WIDTH,
+        button.bottom() + 8.0,
+        LIST_WIDTH,
+        count.min(ROWS) as f32 * 52.0 + if count > ROWS { 48.0 } else { 0.0 },
+    )
+}
+
+/// The whole area the collapsed icon or its open list keeps from the map.
 pub fn attention_bounds(map: Rect, view: &OverviewView, selected: bool, count: usize) -> Rect {
     let button = attention_button(map);
-    let height = if view.expanded && !selected && count > 0 {
-        button.h + count.min(ROWS) as f32 * 52.0 + if count > ROWS { 48.0 } else { 0.0 }
+    if is_listed(view, selected, count) {
+        button.combine_with(list_bounds(map, count))
     } else {
-        button.h
-    };
-    Rect::new(button.x, button.bottom() - height, button.w, height)
-}
-
-pub fn controls_contain(
-    point: Vec2,
-    map: Rect,
-    view: &OverviewView,
-    selected: bool,
-    count: usize,
-    card_open: bool,
-) -> bool {
-    accounts_bounds(map).contains(point)
-        || (attention_visible(map, card_open)
-            && attention_bounds(map, view, selected || card_open, count).contains(point))
-}
-
-pub(super) fn attention_visible(map: Rect, card_open: bool) -> bool {
-    !card_open || !super::notifications::compact_notification_card(map)
+        button
+    }
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    accounts(ctx);
-    if attention_visible(ctx.view.bounds(), super::is_open_for_map(ctx)) {
-        attention(ctx)
-    } else {
-        None
-    }
-}
-
-fn accounts(ctx: &Context<'_>) {
-    let accounts = accounts_bounds(ctx.view.bounds());
-    let Some(view) = ctx.campaign_view else {
-        return;
-    };
-    let Some(faction) = view
-        .factions
-        .iter()
-        .find(|faction| faction.id == view.observer)
-    else {
-        return;
-    };
-    let Some(resources) = faction.resources else {
-        return;
-    };
-    draw_rectangle(
-        accounts.x,
-        accounts.y,
-        accounts.w,
-        accounts.h,
-        with_alpha(INK, 0.91),
-    );
-    let mut balances = format!(
-        "{} {}    {} {}    {} {}",
-        ctx.text("gold"),
-        resources.gold,
-        ctx.text("wood"),
-        resources.wood,
-        ctx.text("stone"),
-        resources.stone
-    );
-    if let Some(receipt) = faction
-        .last_economy
-        .as_ref()
-        .filter(|receipt| receipt.shortfall > 0)
-    {
-        balances.push_str(&format!(
-            "    {} {}G",
-            ctx.text("map_shortfall"),
-            receipt.shortfall
-        ));
-    }
-    let balances = truncate_text_to_width_ex(&balances, accounts.w - 28.0, ctx.body_font(), 20.0);
-    body(ctx, &balances, vec2(38.0, accounts.y + 25.0), 20.0, CREAM);
-    let receipt = faction.last_economy.as_ref().map_or_else(
-        || ctx.text("map_no_receipt"),
-        |receipt| {
-            let recovery = faction
-                .last_recovery
-                .as_ref()
-                .filter(|recovery| recovery.completed_rounds == receipt.completed_rounds)
-                .map_or(0, |recovery| recovery.gold_spent);
-            format!(
-                "{} {}: {} +{}G +{}W +{}S  |  {} {}/{}G  |  {} {}G",
-                ctx.text("map_last_season"),
-                receipt.completed_rounds,
-                ctx.text("map_income"),
-                receipt.income.gold,
-                receipt.income.wood,
-                receipt.income.stone,
-                ctx.text("map_upkeep_paid_due"),
-                receipt.upkeep_paid,
-                receipt.upkeep_due,
-                ctx.text("map_recovery_cost"),
-                recovery,
-            )
-        },
-    );
-    let label = truncate_text_to_width_ex(&receipt, accounts.w - 28.0, ctx.body_font(), 17.0);
-    body(
-        ctx,
-        &label,
-        vec2(38.0, accounts.y + 49.0),
-        17.0,
-        if faction.deficit == Some(true) {
-            BRASS
-        } else {
-            CREAM
-        },
-    );
-}
-
-fn attention(ctx: &Context<'_>) -> Option<UiAction> {
     let map = ctx.view.bounds();
     let toggle = attention_button(map);
     let overview = ctx.overview?;
+    let count = overview.attention.len();
     let selected = ctx.navigation.selection().is_some()
         || ctx.movement.stage == super::MoveStage::Map
         || super::is_open_for_map(ctx);
-    let expanded = ctx.overview_ui.expanded && !selected && !overview.attention.is_empty();
-    let bounds = attention_bounds(map, ctx.overview_ui, selected, overview.attention.len());
-    draw_rectangle(
-        bounds.x,
-        bounds.y,
-        bounds.w,
-        bounds.h,
-        with_alpha(INK, 0.93),
-    );
-    let title = format!(
-        "{} {}  {}",
-        ctx.text("map_attention"),
-        overview.attention.len(),
-        if expanded { "−" } else { "+" }
-    );
     let active = ctx.state.overlay == kestrum::state::Overlay::None;
-    if button(
+    draw_rectangle(
+        toggle.x,
+        toggle.y,
+        toggle.w,
+        toggle.h,
+        with_alpha(INK, 0.86),
+    );
+    let tapped = button(ctx, toggle, "", active && count > 0, false);
+    let color = if count > 0 {
+        Color::new(0.96, 0.58, 0.43, 1.0)
+    } else {
+        MUTED
+    };
+    let at = toggle.center();
+    draw_triangle_lines(
+        at + vec2(0.0, -20.0),
+        at + vec2(-19.0, 12.0),
+        at + vec2(19.0, 12.0),
+        2.0,
+        color,
+    );
+    centered(ctx, "!", at + vec2(0.0, 8.0), 21.0, color);
+    let label = count.min(99).to_string();
+    body(
         ctx,
-        toggle,
-        &title,
-        active && !overview.attention.is_empty(),
-        false,
-    ) {
+        &label,
+        vec2(toggle.right() - 18.0, toggle.y + 17.0),
+        15.0,
+        CREAM,
+    );
+    if tapped {
         return Some(UiAction::ToggleAttention);
     }
-    if !expanded {
+    if !is_listed(ctx.overview_ui, selected, count) {
         return None;
     }
-    let pages = overview.attention.len().div_ceil(ROWS);
+    let list = list_bounds(map, count);
+    draw_rectangle(list.x, list.y, list.w, list.h, with_alpha(INK, 0.93));
+    let pages = count.div_ceil(ROWS);
     let page = ctx.overview_ui.page.min(pages.saturating_sub(1));
     for (row, entry) in overview
         .attention
@@ -183,12 +104,12 @@ fn attention(ctx: &Context<'_>) -> Option<UiAction> {
         .take(ROWS)
         .enumerate()
     {
-        let rect = Rect::new(toggle.x, bounds.y + row as f32 * 52.0, toggle.w, 52.0);
+        let rect = Rect::new(list.x, list.y + row as f32 * 52.0, list.w, 52.0);
         if let Some(action) = attention_row(ctx, rect, entry) {
             return Some(action);
         }
     }
-    attention_pager(ctx, toggle, page, pages)
+    attention_pager(ctx, list, page, pages)
 }
 
 fn attention_row(
@@ -235,13 +156,13 @@ fn attention_row(
     tapped.then_some(UiAction::FocusAttention(entry.target))
 }
 
-fn attention_pager(ctx: &Context<'_>, toggle: Rect, page: usize, pages: usize) -> Option<UiAction> {
+fn attention_pager(ctx: &Context<'_>, list: Rect, page: usize, pages: usize) -> Option<UiAction> {
     let active = ctx.state.overlay == kestrum::state::Overlay::None;
     if pages > 1 {
-        let y = toggle.y - 48.0;
+        let y = list.bottom() - 48.0;
         if button(
             ctx,
-            Rect::new(toggle.x, y, 82.0, 48.0),
+            Rect::new(list.x, y, 82.0, 48.0),
             &ctx.text("map_previous"),
             active && page > 0,
             false,
@@ -251,13 +172,13 @@ fn attention_pager(ctx: &Context<'_>, toggle: Rect, page: usize, pages: usize) -
         body(
             ctx,
             &format!("{}/{}", page + 1, pages),
-            vec2(toggle.x + 142.0, y + 30.0),
+            vec2(list.x + 142.0, y + 30.0),
             18.0,
             CREAM,
         );
         if button(
             ctx,
-            Rect::new(toggle.right() - 82.0, y, 82.0, 48.0),
+            Rect::new(list.right() - 82.0, y, 82.0, 48.0),
             &ctx.text("map_next"),
             active && page + 1 < pages,
             false,

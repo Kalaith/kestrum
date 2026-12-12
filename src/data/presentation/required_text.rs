@@ -760,7 +760,6 @@ pub(super) const REQUIRED_TEXT: &[&str] = &[
     "round",
     "npc_phase",
     "npc_paused",
-    "npc_prototype",
     "pause_npcs",
     "resume_npcs",
     "step_npc",

@@ -13,14 +13,6 @@ pub fn panel_bounds(
     world: &CampaignWorld,
     view: &MapView,
 ) -> Rect {
-    let origin = movement.site.and_then(|id| world.site(id));
-    let position = origin.and_then(|site| match navigation.scope() {
-        MapScope::World => world.marker(site.marker).map(|marker| marker.position),
-        MapScope::Region(region) => world.region_site_position(region, site.id),
-    });
-    let map = view.bounds();
-    let target_on_right =
-        position.is_none_or(|position| view.project_normalized(position).x >= map.w * 0.5);
     let choosing_region = matches!(navigation.selection(), Some(kestrum::navigation::MapSelection::Marker(id))
         if world.is_region_available(id));
     let region = order_region(movement, navigation, world);
@@ -34,8 +26,7 @@ pub fn panel_bounds(
     };
     let has_recruit_action = movement.armies.len() == 1 && movement.remaining.len() <= 1;
     map_panel_bounds(
-        map,
-        target_on_right,
+        view.bounds(),
         height
             + if region.is_some() { 56.0 } else { 0.0 }
             + if has_recruit_action { 56.0 } else { 0.0 },

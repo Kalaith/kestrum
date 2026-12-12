@@ -1,8 +1,8 @@
 # Interface
 
 This describes the game today. [R3](campaign-redesign-plan.md#r3-one-contextual-panel)
-replaces the side inspector, the resource strip and the spread-out controls. Update
-this page with each R3 commit. Shared rules are in [UI_STYLE.md](../UI_STYLE.md).
+is moving the place and army cards into one bottom panel. Shared rules are in
+[UI_STYLE.md](../UI_STYLE.md).
 
 ## Viewport
 
@@ -18,8 +18,8 @@ pixels. Mouse and keys may add shortcuts but never be required.
 
 - Tap a place or army to select it. With an army selected, tap a destination to move.
 - Drag to pan; pinch, wheel or +/− to zoom. Arrow keys also pan.
-- **Overview** fits known land and becomes **Return View**. **Recenter** goes to the
-  selected army or home. Selecting, ending a turn and closing sheets keep the camera.
+- **Overview** fits known land and becomes **Return View**. The target button goes to
+  the selected army or home. Selecting, ending a turn and closing sheets keep the camera.
 
 | Zoom | Shows |
 | --- | --- |
@@ -33,12 +33,16 @@ Zoom limits and thresholds are in [map_presentation.json](../assets/data/map_pre
 
 ## Around the map
 
+- **Top bar:** Menu, Country Map while in a region, stocks beside what last season actually
+  added or cost, and the date. Full accounts are in the Army sheet. No forecasts.
+- **Lower right:** Overview, zoom, the target button, Key, and End Turn. Pause and Step
+  replace End Turn while rivals act.
 - **Place inspector:** Recruit, Build, Focus, Manage, Armies and History for owned
   places; Kingdom for foreign ones.
-- **Resource strip:** current stocks, and last season's actual income and upkeep. No forecasts.
-- **Attention:** conditions that are true now, such as sieges and cut-off armies.
-- **Notifications:** dated events. Tapping one opens a small card and never moves the
-  camera; Show on Map does. Each event type can be turned off in Settings.
+- **Attention:** the triangle at the right edge. It lists conditions
+  that are true now, such as sieges and cut-off armies.
+- **Notifications:** dated events, under the bell at the left edge. Tapping one
+  opens a small card and never moves the camera; Show on Map does. Each event type can be turned off in Settings.
 
 ## Other screens
 

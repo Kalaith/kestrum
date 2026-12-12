@@ -31,6 +31,7 @@ pub(super) fn draw(
         reserved.push(tutorial);
     }
     if !campaign.observer_mode && ctx.state.overlay == Overlay::None {
+        reserved.extend(super::super::hud::reserved(bounds));
         reserved.extend(super::super::notification_reserved_rects(
             bounds,
             ctx.notifications,

@@ -88,7 +88,7 @@ impl Game {
 
         let began_on_rail = self
             .origin
-            .is_some_and(|origin| displayed_rail.is_some_and(|rect| rect.contains(origin)));
+            .is_some_and(|origin| displayed_rail.contains(origin));
         if began_on_rail
             && !self.notifications.pointer_captured
             && (self.was_down || pointer.down || pointer.released)

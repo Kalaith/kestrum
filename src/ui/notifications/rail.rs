@@ -1,30 +1,39 @@
-//! The shallow, stable-position notification targets below the campaign header.
+//! Stable-position notification icons down the map's left edge.
 
 use super::*;
 use crate::ui::components::{body, button, centered, BRASS, CREAM, INK, MUTED};
 use kestrum::state::notifications::{NotificationCategory, NotificationPriority};
 use macroquad::prelude::*;
 use macroquad_toolkit::colors::with_alpha;
-use macroquad_toolkit::ui::truncate_text_to_width_ex;
 
 pub(super) fn draw(
     ctx: &Context<'_>,
     projection: Option<&NotificationProjection>,
 ) -> Option<NotificationAction> {
     let (groups, overflow) = groups_for_rail(ctx.notifications, projection);
-    let has_more = overflow > 0;
-    let width = rail_width(groups.len(), has_more);
-    let mut x = rail_x(ctx.view.bounds());
-    draw_rectangle(
-        x - 8.0,
-        RAIL_Y,
-        width + 16.0,
-        RAIL_HEIGHT,
-        with_alpha(INK, 0.72),
+    let rail = rail_bounds(
+        ctx.view.bounds(),
+        ctx.notifications,
+        ctx.notification_projection,
     );
+    draw_rectangle(rail.x, rail.y, rail.w, rail.h, with_alpha(INK, 0.86));
+    let slot = |index: usize| {
+        Rect::new(
+            rail.x,
+            rail.y + index as f32 * RAIL_PITCH,
+            RAIL_BUTTON,
+            RAIL_BUTTON,
+        )
+    };
 
-    for group in groups.iter().take(RAIL_MAX_GROUPS) {
-        let rect = Rect::new(x, RAIL_Y + 4.0, RAIL_BUTTON, RAIL_BUTTON);
+    if button(ctx, slot(0), "", true, ctx.notifications.is_open) {
+        return Some(NotificationAction::Toggle);
+    }
+    draw_bell(ctx, slot(0), projection);
+
+    let shown = groups.len().min(RAIL_MAX_GROUPS);
+    for (index, group) in groups.iter().take(shown).enumerate() {
+        let rect = slot(index + 1);
         if button(ctx, rect, "", true, false) {
             let anchor = group.receipt_ids.first().copied()?;
             return Some(if group.receipt_ids.len() > 1 {
@@ -38,89 +47,63 @@ pub(super) fn draw(
             body(
                 ctx,
                 &group.receipt_ids.len().to_string(),
-                vec2(rect.right() - 17.0, rect.y + 16.0),
+                vec2(rect.x + 4.0, rect.y + 16.0),
                 13.0,
                 CREAM,
             );
         }
         if group.unread_count > 0 {
-            draw_circle(
-                rect.right() - 8.0,
-                rect.y + 8.0,
-                4.5,
-                priority_color(group.priority),
-            );
-            draw_circle_lines(
-                rect.right() - 8.0,
-                rect.y + 8.0,
-                4.5,
-                1.0,
-                Color::new(0.04, 0.07, 0.07, 1.0),
-            );
+            let at = vec2(rect.right() - 8.0, rect.y + 8.0);
+            draw_circle(at.x, at.y, 4.5, priority_color(group.priority));
+            draw_circle_lines(at.x, at.y, 4.5, 1.0, Color::new(0.04, 0.07, 0.07, 1.0));
         }
-        x += RAIL_BUTTON + RAIL_GAP;
     }
-
-    if overflow > 0 {
-        let rect = Rect::new(x, RAIL_Y + 4.0, MORE_WIDTH, RAIL_BUTTON);
-        let label = format!("{} ({overflow})", rules_term(ctx, "ui_more", "More"));
-        if button(ctx, rect, &label, true, false) {
-            return Some(NotificationAction::SetTab(NotificationTab::Recent));
-        }
-        x += MORE_WIDTH + RAIL_GAP;
-    }
-
-    let rect = Rect::new(x, RAIL_Y + 4.0, NOTIFICATIONS_WIDTH, RAIL_BUTTON);
-    let unread_count = projection.map_or(0, |projection| projection.top_bar_unread_count);
-    let label = rules_term(ctx, "ui_notifications", "Notifications");
-    if button(ctx, rect, "", true, ctx.notifications.is_open) {
-        return Some(NotificationAction::Toggle);
-    }
-    let label_space = rect.w - if unread_count > 0 { 48.0 } else { 0.0 };
-    let label = truncate_text_to_width_ex(label, label_space - 16.0, ctx.font(), 21.0);
-    centered(
-        ctx,
-        &label,
-        vec2(rect.x + label_space * 0.5, rect.y + 41.0),
-        21.0,
-        CREAM,
-    );
-    if unread_count > 0 {
-        let count = unread_count.min(99);
-        let unread_priority = projection
-            .and_then(|projection| {
-                projection
-                    .rail
-                    .iter()
-                    .filter(|group| group.unread_count > 0)
-                    .max_by_key(|group| priority_rank(group.priority))
-                    .map(|group| group.priority)
-            })
-            .unwrap_or(NotificationPriority::Information);
-        let badge = format!("{count}");
-        let width = measure_text(&badge, ctx.body_font(), 15, 1.0).width;
-        let badge_rect = Rect::new(
-            rect.right() - width - 18.0,
-            rect.y + 5.0,
-            width + 12.0,
-            22.0,
-        );
-        draw_rectangle(
-            badge_rect.x,
-            badge_rect.y,
-            badge_rect.w,
-            badge_rect.h,
-            priority_color(unread_priority),
-        );
-        body(
+    if overflow > 0
+        && button(
             ctx,
-            &badge,
-            vec2(badge_rect.x + 6.0, badge_rect.y + 16.0),
-            15.0,
-            INK,
-        );
+            slot(shown + 1),
+            &format!("+{}", overflow.min(99)),
+            true,
+            false,
+        )
+    {
+        return Some(NotificationAction::SetTab(NotificationTab::Recent));
     }
     None
+}
+
+/// The bell opens every recent notification and counts the unread ones.
+fn draw_bell(ctx: &Context<'_>, rect: Rect, projection: Option<&NotificationProjection>) {
+    let at = rect.center();
+    draw_circle(at.x, at.y - 5.0, 11.0, CREAM);
+    draw_rectangle(at.x - 11.0, at.y - 5.0, 22.0, 13.0, CREAM);
+    draw_rectangle(at.x - 16.0, at.y + 8.0, 32.0, 4.0, CREAM);
+    draw_circle(at.x, at.y + 15.0, 4.0, CREAM);
+    let unread = projection.map_or(0, |projection| projection.top_bar_unread_count);
+    if unread == 0 {
+        return;
+    }
+    let priority = projection
+        .and_then(|projection| {
+            projection
+                .rail
+                .iter()
+                .filter(|group| group.unread_count > 0)
+                .max_by_key(|group| priority_rank(group.priority))
+                .map(|group| group.priority)
+        })
+        .unwrap_or(NotificationPriority::Information);
+    let badge = unread.min(99).to_string();
+    let width = measure_text(&badge, ctx.font(), 15, 1.0).width + 10.0;
+    let plate = Rect::new(rect.right() - width - 3.0, rect.y + 3.0, width, 20.0);
+    draw_rectangle(plate.x, plate.y, plate.w, plate.h, priority_color(priority));
+    centered(
+        ctx,
+        &badge,
+        vec2(plate.center().x, plate.y + 15.0),
+        15.0,
+        INK,
+    );
 }
 
 fn priority_rank(priority: NotificationPriority) -> u8 {

@@ -190,6 +190,8 @@ pub enum UiAction {
     CancelFormationCourse(FormationId),
     SetCommander(ArmyId, Option<PersonId>),
     BeginMove(ArmyId),
+    /// Arms or disarms choosing a destination with a plain click.
+    ToggleMarch,
     EditMoveGroup,
     ToggleMoveArmy(ArmyId),
     MoveGroupPage(i32),
@@ -221,7 +223,10 @@ pub enum UiAction {
     ConfirmDisband(FormationId),
     CancelArmyAction,
     HelpPage(i32),
+    /// A place was chosen: the selected army marches there, else it is selected.
     SelectMap(MapSelection),
+    /// Looks at a place and lets go of any selected army.
+    InspectMap(MapSelection),
     EnterRegion(kestrum::data::world::MarkerId),
     WorldMap,
     CloseSelection,
@@ -535,7 +540,7 @@ fn draw_sheet(ctx: &Context<'_>) -> Option<UiAction> {
 
 pub fn feedback_bounds(state: &GameState, bounds: Rect) -> Rect {
     let bottom_margin = if state.screen == Screen::Campaign && state.overlay == Overlay::None {
-        208.0
+        260.0
     } else {
         98.0
     };

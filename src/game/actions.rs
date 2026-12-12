@@ -18,6 +18,7 @@ impl Game {
             action,
             UiAction::BeginMove(_)
                 | UiAction::SelectMap(_)
+                | UiAction::InspectMap(_)
                 | UiAction::FocusAttention(_)
                 | UiAction::ToggleAttention
                 | UiAction::FocusMapGroup(_, _)
@@ -28,7 +29,7 @@ impl Game {
         self.observe_tutorial(action);
     }
 
-    fn dispatch(&mut self, action: UiAction) {
+    pub(super) fn dispatch(&mut self, action: UiAction) {
         self.army_refresh_pending = true;
         if let UiAction::Battlefield(action) = action {
             self.apply_battlefield_action(action);
@@ -110,6 +111,7 @@ impl Game {
             | UiAction::CancelFormationCourse(_)
             | UiAction::SetCommander(_, _)
             | UiAction::BeginMove(_)
+            | UiAction::ToggleMarch
             | UiAction::EditMoveGroup
             | UiAction::ToggleMoveArmy(_)
             | UiAction::MoveGroupPage(_)
@@ -155,6 +157,7 @@ impl Game {
             | UiAction::Back
             | UiAction::MainMenu
             | UiAction::SelectMap(_)
+            | UiAction::InspectMap(_)
             | UiAction::EnterRegion(_)
             | UiAction::WorldMap
             | UiAction::CloseSelection => self.apply_navigation_action(action),
@@ -351,6 +354,13 @@ impl Game {
                 self.refresh_movement();
             }
             UiAction::CancelMove => self.cancel_move(),
+            UiAction::ToggleMarch => {
+                self.movement.marching = !self.movement.marching;
+                self.movement.destination = None;
+                self.movement.preview = None;
+                self.movement.hover = None;
+                self.movement.status.clear();
+            }
             UiAction::BeginTransferFormation(formation) => {
                 self.begin_transfer(ui::TransferSubject::Formation(formation))
             }
@@ -483,6 +493,10 @@ impl Game {
                 self.movement = ui::MoveView::default();
             }
             UiAction::SelectMap(selection) => self.select_map(selection),
+            UiAction::InspectMap(selection) => {
+                self.movement = ui::MoveView::default();
+                self.select_map(selection);
+            }
             UiAction::EnterRegion(region) => self.enter_region(region),
             UiAction::WorldMap => {
                 self.navigation.show_world(&mut self.view);

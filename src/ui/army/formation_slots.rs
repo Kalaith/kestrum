@@ -110,7 +110,7 @@ fn label(ctx: &Context<'_>, campaign: &VisibleCampaign, member: &Formation, widt
     format!("{name}{suffix}")
 }
 
-fn first_member<'a>(
+pub(crate) fn first_member<'a>(
     campaign: &'a VisibleCampaign,
     member: &Formation,
 ) -> Option<&'a kestrum::state::people::Person> {

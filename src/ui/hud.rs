@@ -41,6 +41,16 @@ fn country_map_bounds(map: Rect) -> Rect {
     Rect::new(148.0, 0.0, 186.0, bar_bounds(map).h)
 }
 
+/// Where the selected army or settlement is shown.
+pub(super) fn dock_bounds(map: Rect) -> Rect {
+    let left = EDGE + GAP;
+    let right = cluster_bounds(map).x - 18.0;
+    let width = (right - left).min(1180.0);
+    let height = if is_compact(map) { 150.0 } else { 184.0 };
+    let x = ((map.w - width) * 0.5).clamp(left, right - width);
+    Rect::new(x, map.h - height - MARGIN, width, height)
+}
+
 pub(super) fn cluster_bounds(map: Rect) -> Rect {
     let height = EDGE + (ROW + GAP) * 2.0;
     Rect::new(
@@ -342,12 +352,7 @@ pub fn map_controls_contain(
             && campaign
                 .and_then(|campaign| {
                     if movement.stage == super::MoveStage::Map {
-                        Some(super::movement_panel_bounds(
-                            movement,
-                            navigation,
-                            &campaign.world,
-                            view,
-                        ))
+                        Some(super::movement_panel_bounds(view))
                     } else {
                         super::selection_bounds(navigation, &campaign.world, view)
                     }

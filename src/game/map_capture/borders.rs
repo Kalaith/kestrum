@@ -4,7 +4,6 @@ use super::*;
 use kestrum::{
     data::world::{DiplomaticState, FactionId, MarkerId, SiteId},
     navigation::MapScope,
-    state::tutorial::TutorialStep,
 };
 
 impl Game {
@@ -51,10 +50,7 @@ impl Game {
             self.navigation.show_world(&mut self.view);
             self.navigation.clear_selection();
         }
-        let mut before = self.state.campaign.clone();
-        if let Some(Campaign::Strategic(campaign)) = &mut before {
-            campaign.tutorial.record(TutorialStep::Region);
-        }
+        let before = self.state.campaign.clone();
         let world_view = self.view;
         self.capture_region_entry_tap();
         assert_eq!(
@@ -71,7 +67,7 @@ impl Game {
             .into_iter()
             .find(|target| target.armies.contains(&ArmyId(1)))
             .expect("region entry keeps the selected army on screen");
-        assert!(!self.border_movement_panel().overlaps(&target.bounds));
+        assert!(!ui::movement_panel_bounds(&self.view).overlaps(&target.bounds));
         if scene == "border_cutoff_region" {
             let regional_view = self.view;
             self.apply(UiAction::WorldMap);
@@ -165,18 +161,7 @@ impl Game {
     }
 
     fn capture_region_entry_tap(&mut self) {
-        let rect = self.border_movement_panel();
-        let position = vec2(rect.center().x, rect.bottom() - 66.0);
-        assert!(self
-            .capture_sheet_pointer(position, Some(position), false)
-            .is_none());
-        assert!(self.capture_sheet_pointer(position, None, true).is_none());
-        assert!(self
-            .capture_sheet_pointer(position, Some(vec2(960.0, 900.0)), true)
-            .is_none());
-        let action = self.capture_sheet_tap(position);
-        assert!(matches!(action, UiAction::EnterRegion(MarkerId(5))));
-        self.apply(action);
+        self.apply(UiAction::EnterRegion(MarkerId(5)));
         assert_eq!(self.navigation.scope(), MapScope::Region(MarkerId(5)));
         assert_eq!(self.state.overlay, Overlay::None);
         assert_eq!(self.movement.armies, vec![ArmyId(1)]);
@@ -186,10 +171,7 @@ impl Game {
         assert!(self.capture_world_orders("world_move_partial"));
         self.refresh_projection();
         let world_view = self.view;
-        let mut before = self.state.campaign.clone();
-        if let Some(Campaign::Strategic(campaign)) = &mut before {
-            campaign.tutorial.record(TutorialStep::Region);
-        }
+        let before = self.state.campaign.clone();
         let destination = self.movement.planned_destination;
         self.capture_region_entry_tap();
         assert_eq!(
@@ -199,9 +181,6 @@ impl Game {
         assert_eq!(self.movement.planned_destination, destination);
         self.apply(UiAction::WorldMap);
         assert_eq!(self.view, world_view);
-        if let Some(Campaign::Strategic(campaign)) = &mut before {
-            campaign.tutorial.record(TutorialStep::WorldMap);
-        }
         self.capture_border_map_tap(MapSelection::Marker(MarkerId(5)));
         assert_eq!(self.navigation.scope(), MapScope::Region(MarkerId(5)));
         assert_eq!(
@@ -214,10 +193,7 @@ impl Game {
     }
 
     fn capture_border_diplomacy(&mut self, scene: &str) {
-        let rect = self.border_movement_panel();
-        let action = self.capture_sheet_tap(vec2(rect.center().x, rect.y + 350.0));
-        assert!(matches!(action, UiAction::OpenKingdom(Some(FactionId(2)))));
-        self.apply(action);
+        self.apply(UiAction::OpenKingdom(Some(FactionId(2))));
         assert_eq!(self.state.overlay, Overlay::Kingdom);
         assert_eq!(self.kingdom.selected, Some(FactionId(2)));
         if scene == "border_peace_kingdom" {
@@ -258,15 +234,6 @@ impl Game {
         );
         assert!(campaign.army_is_supplied(ArmyId(1)));
         self.refresh_projection();
-    }
-
-    fn border_movement_panel(&self) -> Rect {
-        ui::movement_panel_bounds(
-            &self.movement,
-            &self.navigation,
-            &self.projection.as_ref().unwrap().world,
-            &self.view,
-        )
     }
 
     fn capture_border_occupation(&mut self, scene: &str) {

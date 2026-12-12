@@ -32,6 +32,7 @@ mod observer;
 mod observer_capture;
 mod observer_log;
 mod overview_capture;
+mod pointing;
 mod portrait_capture;
 mod presentation;
 pub use kestrum::portrait_rendering as portraits;
@@ -84,6 +85,7 @@ pub struct Game {
     origin: Option<Vec2>,
     was_down: bool,
     map_gesture: bool,
+    pointing: pointing::Pointing,
     viewport_scale: Option<f32>,
     save_exists: bool,
     legacy_save_exists: bool,
@@ -233,6 +235,7 @@ impl Game {
             origin: None,
             was_down: false,
             map_gesture: false,
+            pointing: Default::default(),
             viewport_scale: None,
             capture,
             notice: None,
@@ -555,6 +558,7 @@ impl Game {
             }
         }
         let pointer = self.input(&viewport, pointer, dt);
+        let shortcut = self.point(pointer, dt);
         self.refresh_notifications(pointer);
         let changed = self.refresh_projection();
         if changed {
@@ -573,8 +577,9 @@ impl Game {
         self.progress_land(&viewport, pointer);
         let action = self.draw_frame(&viewport, pointer);
         end_virtual_ui_frame();
-        if let Some(action) = action {
+        if let Some(action) = action.or(shortcut) {
             self.apply(action);
+            self.note_click(action, pointer.position);
         }
         if !pointer.down {
             self.origin = None;

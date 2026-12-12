@@ -334,15 +334,16 @@ impl Game {
                 }
                 if let Some(movement) = outcome.movement {
                     let selected = movement.armies;
+                    // The army panel already states a saved route.
                     let message = if movement.planned_destination.is_some() {
-                        self.data.game_text.text("move_planned_notice").to_string()
+                        None
                     } else if let Some(stop) = movement.stop {
-                        format!("Movement interrupted: {}", stop.reason)
+                        Some(format!("Movement interrupted: {}", stop.reason))
                     } else {
-                        format!(
+                        Some(format!(
                             "Arrived. Each travelling member spent {} movement.",
                             movement.spent
-                        )
+                        ))
                     };
                     self.movement = ui::MoveView::default();
                     self.state.overlay = Overlay::None;
@@ -352,7 +353,7 @@ impl Game {
                         self.movement.armies = selected;
                         self.refresh_move_options();
                     }
-                    self.notice = Some((message, 5.0));
+                    self.notice = message.map(|message| (message, 5.0));
                 }
                 if outcome.battle.is_some() {
                     self.open_battle_reports();

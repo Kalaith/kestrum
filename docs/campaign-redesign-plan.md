@@ -11,7 +11,7 @@ whatever is selected. Rules, saves, routes and costs do not change.
 | R0 Landscape prototype | Done, look approved |
 | R1 Generated land replaces the painting | Done |
 | R2 Physical places, roads and armies | Done |
-| [R3 One contextual panel](#r3-one-contextual-panel) | **1 of 3 commits done** |
+| [R3 One contextual panel](#r3-one-contextual-panel) | **2 of 3 commits done** |
 | [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Not started |
 | [R5 Polish and acceptance](#r5-polish-and-acceptance) | Not started |
 
@@ -37,6 +37,8 @@ Recorded, not being pursued unless a slice touches them.
 | --- | --- |
 | Alert boxes such as "Supply cutoff" cover settlements. | R4 |
 | Kingdom names rarely fit in Overview; standards identify kingdoms there. | R4 |
+| A unit with no officer shows only its troop's initial on its card; it needs troop art. | Open |
+| Long army names are cut short in the army panel; Details shows them in full. | Open |
 | In region views an army banner can stand on a large city. | Open |
 | Some roads kink near junctions or run almost on top of each other. | Open |
 | The river around Westmere makes a squarish loop. | Open |
@@ -112,7 +114,7 @@ Three commits:
 1. The top bar and controls. Done 2026-12-12. The compass, the "Campaign view" caption and
    the full accounts strip went; the Army sheet still has the accounts. Observer keeps its
    own older control strip.
-2. The army panel and the ordering rules.
+2. The army panel and the ordering rules. Done 2026-12-12.
 3. The settlement panel, and removal of the side inspector.
 
 - Keep one function per control area for both drawing and hit-testing.

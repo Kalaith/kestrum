@@ -3,6 +3,7 @@
 mod career_requirements;
 mod disband;
 mod formation_slots;
+pub(super) use formation_slots::first_member;
 mod households;
 mod mentorship;
 mod orders;
@@ -289,7 +290,7 @@ fn resources_text(ctx: &Context<'_>, resources: Resources) -> String {
     )
 }
 
-fn formation(campaign: &VisibleCampaign, id: FormationId) -> Option<&Formation> {
+pub(super) fn formation(campaign: &VisibleCampaign, id: FormationId) -> Option<&Formation> {
     campaign
         .formations
         .iter()

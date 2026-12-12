@@ -21,7 +21,7 @@
   ],
   "controls": [
     {
-      "key": "Attention",
+      "key": "Attention (triangle, right edge)",
       "desc": "Expand known map warnings, page through them, and tap a row to focus its place or owned army"
     },
     {
@@ -30,7 +30,11 @@
     },
     {
       "key": "Tap / Click",
-      "desc": "Tap Army, then a destination to move immediately; unfinished routes continue after End Turn"
+      "desc": "Select an army or place. With an army selected, tap a destination to march there; with a mouse, right-click it, or choose March and click. Hovering shows the route. Unfinished routes continue after End Turn"
+    },
+    {
+      "key": "Army panel",
+      "desc": "Six unit cards with headcounts and wounds, movement left and supply. Empty cards recruit; Details opens the full roster"
     },
     {
       "key": "Enter Region / Country Map",
@@ -98,7 +102,7 @@
     },
     {
       "key": "Drag the landscape",
-      "desc": "Pan the map with one finger or the left mouse button"
+      "desc": "Pan the map with one finger or the left mouse button; the middle button also pans and a double-click centres"
     },
     {
       "key": "Pinch / + / -",
@@ -106,7 +110,7 @@
     },
     {
       "key": "Overview / Target / Key",
-      "desc": "Overview fits known land; tap Return View to restore your camera. The target button focuses your selected army or home. Key explains symbols and navigation"
+      "desc": "Overview fits known land; tap Return View to restore your camera. The target button focuses your selected army or home. Key explains symbols and navigation. Tab also switches Overview"
     },
     {
       "key": "End Turn",
@@ -130,7 +134,7 @@
     },
     {
       "key": "Menu",
-      "desc": "Open saving, loading, settings, help, and the title screen; Escape also opens the menu"
+      "desc": "Open saving, loading, settings, help, and the title screen; Escape closes the current panel, then opens the menu"
     },
     {
       "key": "Local Actions",

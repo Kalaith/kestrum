@@ -173,6 +173,7 @@ impl Game {
         self.state.overlay != Overlay::None
             || self.notifications.is_open
             || self.movement.stage != ui::MoveStage::Inactive
+            || self.navigation.selection().is_some()
     }
 
     /// React to the shared Escape menu.
@@ -203,12 +204,20 @@ impl Game {
                 Overlay::None | Overlay::MoveGroup | Overlay::MoveReview
             )
         {
+            if self.movement.marching && self.movement.stage == ui::MoveStage::Map {
+                self.dispatch(UiAction::ToggleMarch);
+                return;
+            }
             if self.movement.stage == ui::MoveStage::Review {
                 self.movement.stage = ui::MoveStage::Map;
                 self.state.overlay = Overlay::None;
             } else {
                 self.cancel_move();
             }
+            return;
+        }
+        if self.state.overlay == Overlay::None && self.navigation.selection().is_some() {
+            self.dispatch(UiAction::CloseSelection);
             return;
         }
         match self.state.overlay {

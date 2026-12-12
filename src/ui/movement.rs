@@ -37,6 +37,11 @@ pub struct MoveView {
     pub remaining: BTreeMap<ArmyId, u32>,
     pub nearby: BTreeMap<SiteId, u32>,
     pub status: String,
+    /// The next plain click on a place is an order.
+    pub marching: bool,
+    /// The current preview only follows the mouse; nothing was chosen.
+    pub hover: Option<kestrum::navigation::MapSelection>,
+    pub is_touch: bool,
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {

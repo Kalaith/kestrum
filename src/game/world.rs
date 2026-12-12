@@ -156,72 +156,69 @@ impl Game {
             .last()
             .copied()
         } else if self.movement.stage == ui::MoveStage::Map {
-            Some(ui::movement_panel_bounds(
-                &self.movement,
-                &self.navigation,
-                world,
-                &self.view,
-            ))
+            Some(ui::movement_panel_bounds(&self.view))
         } else {
             ui::selection_bounds(&self.navigation, world, &self.view)
         };
         if let Some(action) = self.group_focus_action(origin, pointer.position, panel) {
             return Some(action);
         }
+        let ordering = self.movement.stage == ui::MoveStage::Map;
         if campaign.player_turn || campaign.observer_mode {
-            let attention = if campaign.observer_mode {
-                Rect::default()
-            } else {
-                ui::attention_bounds(
-                    self.view.bounds(),
-                    &self.overview_ui,
-                    panel.is_some(),
-                    self.overview
-                        .as_ref()
-                        .map_or(0, |overview| overview.attention.len()),
-                )
-            };
-            if let Some(target) = self
-                .navigation
-                .army_targets(world, &self.view, &campaign.armies)
-                .into_iter()
-                .find(|target| {
-                    target.bounds.contains(origin)
-                        && target.bounds.contains(pointer.position)
-                        && ui::banner_visible(target.bounds, panel, attention)
-                        && (!self.notification_map_visible()
-                            || !ui::notification_reserved_rects(
-                                self.view.bounds(),
-                                &self.notifications,
-                                self.notification_projection.as_ref(),
-                            )
-                            .iter()
-                            .any(|rect| rect.overlaps(&target.bounds)))
-                })
-            {
-                if let Some(position) = target.focus {
-                    return Some(UiAction::FocusMapGroup(position, self.view.working_zoom()));
-                }
-                if campaign.observer_mode {
-                    let id = target.armies.first()?;
-                    let army = campaign.armies.iter().find(|army| army.id == *id)?;
-                    let selection = match self.navigation.scope() {
-                        kestrum::navigation::MapScope::World => {
-                            MapSelection::Marker(world.site(army.site)?.marker)
-                        }
-                        kestrum::navigation::MapScope::Region(_) => MapSelection::Site(army.site),
-                    };
-                    return Some(UiAction::SelectMap(selection));
+            if let Some(target) = self.banner_at(origin, pointer.position, panel) {
+                if campaign.observer_mode || target.focus.is_some() || self.movement.marching {
+                    return self.banner_place(&target);
                 }
                 return target.armies.first().copied().map(UiAction::BeginMove);
             }
         }
         self.navigation
             .pick_release(world, &self.view, origin, pointer.position)
-            .map(UiAction::SelectMap)
+            .map(|place| {
+                if ordering && !self.pointing.is_touch && !self.movement.marching {
+                    UiAction::InspectMap(place)
+                } else {
+                    UiAction::SelectMap(place)
+                }
+            })
     }
 
-    fn group_focus_action(
+    /// The visible force banner that was both pressed and released.
+    pub(super) fn banner_at(
+        &self,
+        origin: Vec2,
+        release: Vec2,
+        panel: Option<Rect>,
+    ) -> Option<kestrum::navigation::ArmyTarget> {
+        let campaign = self.projection.as_ref()?;
+        let bounds = self.view.bounds();
+        let attention = if campaign.observer_mode {
+            Rect::default()
+        } else {
+            let count = self.overview.as_ref().map_or(0, |it| it.attention.len());
+            ui::attention_bounds(bounds, &self.overview_ui, panel.is_some(), count)
+        };
+        let notifications = if self.notification_map_visible() {
+            ui::notification_reserved_rects(
+                bounds,
+                &self.notifications,
+                self.notification_projection.as_ref(),
+            )
+        } else {
+            Vec::new()
+        };
+        self.navigation
+            .army_targets(&campaign.world, &self.view, &campaign.armies)
+            .into_iter()
+            .find(|target| {
+                target.bounds.contains(origin)
+                    && target.bounds.contains(release)
+                    && ui::banner_visible(target.bounds, panel, attention)
+                    && !notifications.iter().any(|it| it.overlaps(&target.bounds))
+            })
+    }
+
+    pub(super) fn group_focus_action(
         &self,
         origin: Vec2,
         release: Vec2,
@@ -279,6 +276,7 @@ impl Game {
         }
         self.notifications.clear_card();
         if !self.is_observer() && self.movement.stage == ui::MoveStage::Map {
+            self.movement.hover = None;
             match selection {
                 MapSelection::Site(id) => self.select_move_destination(id),
                 MapSelection::Marker(id) => self.select_world_destination(id),

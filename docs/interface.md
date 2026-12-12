@@ -17,6 +17,10 @@ pixels. Mouse and keys may add shortcuts but never be required.
 ## Map
 
 - Tap a place or army to select it. With an army selected, tap a destination to move.
+- With a mouse, a left-click always selects. Right-click sends the selected army, or choose
+  **March** and click. Hovering previews the route, cost and known danger.
+- Middle-drag pans, double-click centres, Tab switches Overview, and Escape backs out of
+  March, then the selection, then opens the menu.
 - Drag to pan; pinch, wheel or +/− to zoom. Arrow keys also pan.
 - **Overview** fits known land and becomes **Return View**. The target button goes to
   the selected army or home. Selecting, ending a turn and closing sheets keep the camera.
@@ -37,6 +41,10 @@ Zoom limits and thresholds are in [map_presentation.json](../assets/data/map_pre
   added or cost, and the date. Full accounts are in the Army sheet. No forecasts.
 - **Lower right:** Overview, zoom, the target button, Key, and End Turn. Pause and Step
   replace End Turn while rivals act.
+- **Army panel:** bottom centre, for the selected army. Commander, place, movement left and
+  supply; six cards, where an empty one recruits; March, Recruit and Details. The line above
+  it states the current order and holds its choices: Review or Cancel Route, Kingdom, Clear
+  Threat, Move Group, Next army and Enter Region.
 - **Place inspector:** Recruit, Build, Focus, Manage, Armies and History for owned
   places; Kingdom for foreign ones.
 - **Attention:** the triangle at the right edge. It lists conditions

@@ -180,7 +180,7 @@ pub fn action(ctx: &Context<'_>) -> Option<UiAction> {
         StatusIntent::Work(site) => Some(UiAction::OpenSettlement(site)),
         StatusIntent::Supply(site) => match input.navigation.scope() {
             MapScope::World => Some(UiAction::OpenSettlement(site)),
-            MapScope::Region(_) => Some(UiAction::SelectMap(MapSelection::Site(site))),
+            MapScope::Region(_) => Some(UiAction::InspectMap(MapSelection::Site(site))),
         },
         StatusIntent::Receipt(id) => Some(UiAction::Notification(
             super::super::NotificationAction::OpenMapGroup(id),
@@ -411,12 +411,7 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
             .last()
             .copied()
     } else if input.movement.stage == super::super::MoveStage::Map {
-        Some(super::super::movement_panel_bounds(
-            input.movement,
-            input.navigation,
-            world,
-            input.view,
-        ))
+        Some(super::super::movement_panel_bounds(input.view))
     } else {
         super::super::selection_bounds(input.navigation, world, input.view)
     };

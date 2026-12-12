@@ -69,12 +69,7 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
         .last()
         .copied()
     } else if ctx.movement.stage == super::MoveStage::Map {
-        Some(super::movement_panel_bounds(
-            ctx.movement,
-            ctx.navigation,
-            world,
-            ctx.view,
-        ))
+        Some(super::movement_panel_bounds(ctx.view))
     } else {
         selection::bounds(ctx.navigation, world, ctx.view)
     };

@@ -70,7 +70,7 @@ shows the current game. To add a screen, add its scene to the list in the script
 
 ## Sound
 
-`cargo.ps1 run -p kestrum --example sound_review [folder]` prints the length, level and build
+`cargo.ps1 run -p kestrum --example sound_review '--' --out <folder>` prints the length, level and build
 time of every sound, and writes them as WAV files if given an existing folder. Captures,
 benchmarks and playback builds are silent.
 

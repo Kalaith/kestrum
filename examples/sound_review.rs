@@ -1,6 +1,6 @@
 //! Measures every generated sound and can write them out for listening.
 //!
-//! `cargo.ps1 run -p kestrum --example sound_review [folder]`
+//! `cargo.ps1 run -p kestrum --example sound_review '--' --out <folder>`
 
 use kestrum::sound::{self, Cue, Mood, Stem};
 use macroquad_toolkit::{
@@ -10,7 +10,10 @@ use macroquad_toolkit::{
 use std::{path::PathBuf, time::Instant};
 
 fn main() -> std::io::Result<()> {
-    let folder = std::env::args_os().nth(1).map(PathBuf::from);
+    let folder = std::env::args_os()
+        .skip_while(|argument| argument != "--out")
+        .nth(1)
+        .map(PathBuf::from);
     let review = |name: String, build: &dyn Fn() -> Vec<f32>| -> std::io::Result<Vec<f32>> {
         let started = Instant::now();
         let samples = build();

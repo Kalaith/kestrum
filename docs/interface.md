@@ -1,0 +1,56 @@
+# Interface
+
+This describes the game today. [R3](campaign-redesign-plan.md#r3-one-contextual-panel)
+replaces the side inspector, the resource strip and the spread-out controls. Update
+this page with each R3 commit. Shared rules are in [UI_STYLE.md](../UI_STYLE.md).
+
+## Viewport
+
+Design at 1920×1080. From 1280×720 to 1920×1080 controls keep their size and a larger
+window shows more land; above that everything scales up. The smallest supported canvas
+is 1088×612, below which the game pauses and asks for more room. Management sheets are
+laid out at 1280×720 and centred.
+
+Everything must work by touch with visible controls. Primary targets are at least 48
+pixels. Mouse and keys may add shortcuts but never be required.
+
+## Map
+
+- Tap a place or army to select it. With an army selected, tap a destination to move.
+- Drag to pan; pinch, wheel or +/− to zoom. Arrow keys also pan.
+- **Overview** fits known land and becomes **Return View**. **Recenter** goes to the
+  selected army or home. Selecting, ending a turn and closing sheets keep the camera.
+
+| Zoom | Shows |
+| --- | --- |
+| Overview | Capitals, villages and larger, small banners, dots for quiet places |
+| Campaign | Every settlement, names, commander portraits |
+| Detail | Also resource captions, region markers and entrances |
+
+From afar a crowded area shows one place, with one danger mark; tapping it zooms in.
+Tint, borders and crowned standards show ownership, and a ring marks only the selection.
+Zoom limits and thresholds are in [map_presentation.json](../assets/data/map_presentation.json).
+
+## Around the map
+
+- **Place inspector:** Recruit, Build, Focus, Manage, Armies and History for owned
+  places; Kingdom for foreign ones.
+- **Resource strip:** current stocks, and last season's actual income and upkeep. No forecasts.
+- **Attention:** conditions that are true now, such as sieges and cut-off armies.
+- **Notifications:** dated events. Tapping one opens a small card and never moves the
+  camera; Show on Map does. Each event type can be turned off in Settings.
+
+## Other screens
+
+Army, Manage, Career, Households, Succession, Records, Kingdom, Saves and Settings open
+over a dimmed map. Costs, requirements and confirmation sit beside the action, and Back
+returns to the same selection. Battles have preparation, playback and aftermath in one scene.
+
+**Observer** runs a separate AI-only world without fog, with pause, step and three speeds.
+It never touches the player's campaign.
+
+## Opening guide
+
+Invest in the capital, enter its region, return, move and claim, clear a threat, raise a
+second army and end the turn. Careers, households and Records follow. It can be dismissed
+and resumed from How to Play. Its text names controls exactly, so change both together.

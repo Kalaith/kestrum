@@ -1,73 +1,40 @@
-# Kestrum collaboration preferences
+# Kestrum agent rules
 
-These project-specific instructions supplement the shared RustGames checklist.
+These add to the shared [AGENTS.md](AGENTS.md) and win where they differ. They apply only
+to Kestrum. The current work is in the [redesign plan](docs/campaign-redesign-plan.md).
 
-## Kestrum validation override (Daniel, 2026-10-03)
+## Validation (authorized 2026-10-03)
 
-Daniel explicitly authorizes resuming development with proportionate validation.
-For Kestrum this supersedes the shared full-suite/publish-per-slice gate;
-do not edit shared policy or apply this exception to other games.
+This replaces the shared full-suite and publish-per-slice gate.
 
-- Before a slice, name its owned files, behavior, relevant checks and evidence.
-  Freeze those files for validation, review the complete diff, then commit the
-  buildable slice before starting the next independent feature. Update `todo.md`
-  with outstanding work only, including checks actually still missing.
-- Each Rust slice: formatting, strict all-target/all-feature Clippy, source-size
-  gate, and any retained test target that covers the changed area. Gameplay
-  changes are validated by running and exercising the feature, not by tests.
-  UI-only changes need an affected binary build and relevant hidden 1920x1080
-  captures/interactions. Documentation uses diff/link/command review.
-- Tests follow the shared testing policy (`CODE_STANDARDS.md` §11). The
-  2026-10-09 review kept only the enforcement gates (`code_standards`,
-  `asset_registry`), data integrity (`content`, `construction_data`,
-  `persistence`, `atlas_revision`) and settled algorithms (`ai_routes`,
-  `generation`, `portraits`, `portrait_rendering`). Do not write new tests or
-  restore deleted gameplay, AI, UI or scenario suites; when changing behaviour
-  a retained test asserts as experimental, delete that test.
-- Run the full remaining suite when changing content loading, saves, world
-  generation, route planning or portraits, and record why. Reuse unchanged
-  results; rerun only after a relevant change or unresolved failure.
-- Backward save compatibility and migrations are optional for this prototype
-  (Daniel's clarification). Unsupported saves must show a clear recoverable
-  error without crashing. Do not build migration machinery solely to satisfy
-  earlier guidance or remove unrelated working code.
-- Build WASM once when browser acceptance is needed; reuse that exact output
-  across independent headless profiles. Capture only affected scenes and reuse
-  the current build with the wrapper's `-SkipBuild` when valid. Never treat a
-  dispatched click or a stale screenshot as acceptance.
-- Do not run `publish.ps1`: its deployment/tracker effects are outside this
-  task's authorization. Local pooled builds and headless verification are the
-  authorized substitute; report external publication as deliberately unrun.
-- Failures need diagnosis; do not weaken tests or claim unrun checks passed.
-  Record blocked checks with their exact command.
+- **Rust changes:** formatting, strict Clippy, the source-size test, and any existing test
+  that covers the area. Commands are in the [technical guide](docs/technical.md#checks).
+- **Gameplay changes:** run the feature and use it. **UI changes:** capture the affected
+  scenes at 1920×1080 and look at them. **Documents:** check links and commands.
+- Run the whole suite for changes to content loading, saves, world generation, route planning
+  or portraits. Otherwise reuse unchanged results.
+- Do not write new tests or restore deleted ones. If a test asserts behaviour you are
+  deliberately changing, delete it.
+- Saves need not stay compatible, but an unsupported save must fail clearly, not crash.
+- Do not run `publish.ps1`; it changes deployments and trackers. Say it was not run.
+- Report failures and unrun checks honestly, with the command.
+
+## Documents
+
+- `docs/verification/` holds screenshots only. Put results and known issues in the plan.
+- Keep one current document per subject. Update it with the change and delete what is finished.
+
+## Keep verification hidden
+
+Never take over the user's display unless they ask. Use the capture script or a headless
+browser. Do not trigger browser fullscreen, even in a hidden tab.
+
+## Commits
+
+Commit each useful, checked part before starting the next. Do not wait for a whole feature.
 
 ## Delegation
 
-- Use Luna (`gpt-6-luna`) at extra-high (`xhigh`) effort for implementation and
-  validation where applicable. The primary agent owns feature planning,
-  integration decisions and review of the results.
-- Delegate test runs, Clippy, source-size checks, captures, publishing checks
-  and evidence collection. Freeze relevant source edits before validation;
-  coordinate shared build commands so tests do not race ongoing edits.
-
-## Unobtrusive verification
-
-- Keep verification headless. Never activate or take over the user's display
-  for testing unless the user explicitly requests visible interaction.
-- A hidden browser tab does not make its Full Screen button safe to invoke:
-  `requestFullscreen()` can still take over the display. Do not invoke that
-  button or the browser's native fullscreen controls during background checks.
-- Use a headless browser viewport for canvas checks and the established hidden
-  native capture wrapper. If a browser connection cannot remain unobtrusive,
-  stop that interaction and report the unverified coverage.
-
-## Commit cadence
-
-- Commit each independently useful, validated part as it stabilizes, before
-  starting the next part. Engine support, map projection and UI integration can
-  be separate changes when each leaves a coherent, buildable project.
-- Do not defer every commit until an entire feature or all visual review is
-  finished. Keep genuinely exploratory or broken work uncommitted until its
-  outcome is known, then finish and commit that part promptly.
-- Continue following the shared master-branch, commit-message and clean-tree
-  requirements. Preserve unrelated work; stage only files owned by the slice.
+Where Luna (`gpt-6-luna`) is available, use it at extra-high effort for implementation and
+validation. The primary agent plans, integrates and reviews. Freeze source edits while
+checks run.

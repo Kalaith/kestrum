@@ -46,6 +46,9 @@ Recorded, not being pursued unless a slice touches them.
 | The browser land build is close to its 3-second limit (2.4 s measured in R1) and passes it on a busy machine. | R5 |
 | Urgent cards and minor events are new in R4; whether the levels feel right needs play. | R5 |
 | Browser memory is about 524 MB. | R5 |
+| A lost holding's card repeats itself: "Your faction lost control of X. control was lost". | Open |
+| Unavailable Focus choices cut their reason short: "needs the matching local terrain or". | Open |
+| Some captures save part-transparent, so their dimmed map looks grey. The game itself is not affected; the cause is in the shared capture tool. | Open |
 | High contrast, and a close region view of a siege, are built but not reviewed. | R5 |
 | Battle screen issues are listed under [Armies and combat](armies-and-combat.md#known-issues). | Open |
 
@@ -143,7 +146,8 @@ Five commits:
 1. The charcoal, gold and parchment palette. Done 2026-12-12. Shared interface colours are in
    `src/ui/palette.rs`; map and battlefield colours stay beside what they draw.
 2. Short panel and mode transitions, with a reduced-motion setting. Done 2026-12-12.
-3. A body font that suits the headings better than DejaVu Sans.
+3. Fira Sans replaces DejaVu Sans for body text. Done 2026-12-12. It is as tall, about a
+   tenth narrower, and has the arrows the interface uses.
 4. Measurements, and review of high contrast and a close siege.
 5. Acceptance play.
 

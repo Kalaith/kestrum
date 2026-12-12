@@ -729,7 +729,7 @@ fn category_mark(category: kestrum::state::notifications::NotificationCategory) 
         Security | Military => "!",
         Orders => "W",
         EconomyDiplomacy => "$",
-        Remembrance => "✦",
+        Remembrance => "*",
     }
 }
 

@@ -106,13 +106,14 @@ working camera. Recenter focuses the selected army or headquarters at campaign
 scale. Close dismisses selection. Selection, End Turn and returning from a sheet
 retain the camera; End Turn remains reachable during movement selection.
 
-On the production country map, fill and rings show known physical control.
-Inside a city region, fill follows each revealed site's physical controller.
+On the production country map, tint, borders and crowned standards show known physical control.
+Inside a city region, tint follows each revealed site's physical controller.
 Legacy authored regions retain their political claims on the country map.
 Occupation and contested marks remain separate. Labels respond to zoom,
 importance and available space. Compact owned force marks expose route,
 siege, idle and supply state; selection opens full counts and order details.
-Overview aggregates nearby forces. Tap a crowded group to focus it before
+Overview aggregates nearby forces. From afar, a crowded vicinity shows only its
+capital or largest settlement; tap it to zoom in on its neighbours before
 choosing an exact place or army. Regional force groups and armies sharing one
 physical site remain distinct. Map Key explains these scales and symbols.
 

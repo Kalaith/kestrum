@@ -1,7 +1,7 @@
 # Campaign redesign plan: procedural map, contextual interface
 
-Written 2026-12-12. **Status: R0 was approved and R1 is
-done; the game draws its own land. R2 onward is not started.**
+Written 2026-12-12. **Status: R0 was approved, R1 and R2 are done; the land, places,
+roads and armies are all generated. R3 onward is not started.**
 
 Source brief: `docs/kestrum-ui-report.html` ("Grand Strategy UI Design Report").
 That report says it was written without reading the source or any screenshots.
@@ -306,6 +306,43 @@ look out of place, and straight roads.
 - Keep the 48-pixel touch target and crowded-group behaviour.
 - Captures: each settlement stage, damage, siege, crowded capitals, all three
   bands, high contrast.
+
+#### R2 results (2026-12-12)
+
+Settlements, trees, rocks, fields and heraldry are modelled in code, rendered to
+one sheet as they come into view, and drawn north to south. Every stage, fort
+walls, ruins, damage, siege, construction and wood or stone sources has its own
+look. Roads wind along one shared line (`landscape::winding`) that bridges, rivers,
+part-seen roads and movement previews also follow. Armies are banners with the
+faction emblem over the commander's portrait.
+
+Review decisions:
+
+- The small-model building style, the army portraits and the roads stay as they are.
+- Ownership rings were too much information and are gone. Borders, tint and crowned
+  standards show ownership; a ring marks only the selection.
+- Crowding is solved by regions. From afar, each crowded vicinity shows only its
+  capital, or else its largest settlement, with one danger mark. Tapping it zooms
+  in, and its neighbours appear as they separate. Numbered circles are gone.
+
+Zoom bands: Overview shows capitals, villages and larger, with compact banners
+and dots for quiet places; normal zoom adds every settlement, names and portraits;
+Detail adds resource captions, region pips and entrance marks.
+
+Known issues, recorded and not pursued:
+
+- Alert boxes ("Supply cutoff") still cover settlements. R4 reworks notifications.
+- In region views an army banner can stand on top of a large city.
+- Some roads kink near junctions, and some pairs run almost on top of each other.
+- The river around Westmere still makes a squarish loop.
+- Two different places are both called "Westmere Green" in the layout data.
+- Kingdom names rarely find room in Overview; the standards identify kingdoms there.
+- Browser memory rose from about 476 to 524 MB with the picture sheet.
+- The browser land build is close to its 3-second limit and passes it on a busy
+  machine. Time it again on a quiet one. Levelling only the climbing rivers and
+  thinning road points was tried, but it overflowed the stack and was dropped.
+- Not captured: high contrast and a close region view of a siege. Both are
+  implemented. Region views were not timed in the browser.
 
 ### R3: One contextual panel
 

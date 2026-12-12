@@ -1,6 +1,7 @@
 //! Application coordination, toolkit persistence, and routed atlas gestures.
 
 mod actions;
+mod audio;
 
 use crate::ui::{self, UiAction};
 mod battle;
@@ -86,6 +87,7 @@ pub struct Game {
     /// Whose geography `ground` was last matched to; no campaign is the title.
     ground_campaign: Option<kestrum::state::CampaignId>,
     portraits: portraits::PortraitCache,
+    audio: audio::Audio,
     notifications: ui::NotificationSession,
     notification_projection: Option<kestrum::state::notifications::NotificationProjection>,
     view: MapView,
@@ -148,10 +150,13 @@ impl Game {
         let data = GameData::load()?;
         let capture = macroquad_toolkit::capture::CaptureConfig::all_from_env("KESTRUM").is_some()
             || crate::profiling::benchmark_frames() > 0;
+        let is_silent = capture || cfg!(feature = "playback");
         macroquad_toolkit::menu::install(
             SAVE_FOLDER,
             macroquad_toolkit::settings::SettingsFeatures {
                 fullscreen: true,
+                ui_audio: true,
+                ambience: true,
                 ..Default::default()
             },
         );
@@ -240,6 +245,7 @@ impl Game {
             scenery: ui::SceneryArt::default(),
             ground_campaign: None,
             portraits,
+            audio: audio::Audio::load(is_silent).await,
             notifications: ui::NotificationSession::default(),
             notification_projection: None,
             state: GameState::default(),
@@ -591,11 +597,12 @@ impl Game {
         self.clamp_pages();
         self.kingdom_events();
         self.progress_motion(dt);
+        self.progress_audio(dt);
         self.progress_land(&viewport, pointer);
         let action = self.draw_frame(&viewport, pointer);
         end_virtual_ui_frame();
         if let Some(action) = action.or(shortcut) {
-            self.apply(action);
+            self.apply_aloud(action);
             self.note_click(action, pointer.position);
         }
         if !pointer.down {

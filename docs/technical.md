@@ -12,10 +12,11 @@ Kestrum's exceptions are in [PROJECT_AGENTS.md](../PROJECT_AGENTS.md).
 | `src/engine/` | Commands, the season, AI, battles, and what each kingdom may see |
 | `src/landscape.rs` | Generated ground, rivers, roads and bridges |
 | `src/scenery.rs` | Generated settlements, trees, fields and heraldry |
+| `src/sound/` | Generated cues and music. `src/game/audio.rs` decides when they play |
 | `src/navigation/` | Cameras, picking, grouping and labels |
 | `src/game/` | Input, storage, and `*_capture.rs` screenshot scenes |
 | `src/ui/` | Drawing, and the actions it returns |
-| `examples/` | `landscape_review`, `observe_campaign`, `opening_report`, `prepare_midgame` |
+| `examples/` | `landscape_review`, `observe_campaign`, `opening_report`, `prepare_midgame`, `sound_review` |
 
 ## Rules that must hold
 
@@ -66,6 +67,12 @@ shows the current game. To add a screen, add its scene to the list in the script
   campaign first. The `midgame_*` scenes take about two minutes each. Run them by name.
 
 `landscape_review` has its own captures and prints an audit of roads and places in water.
+
+## Sound
+
+`cargo.ps1 run -p kestrum --example sound_review [folder]` prints the length, level and build
+time of every sound, and writes them as WAV files if given an existing folder. Captures,
+benchmarks and playback builds are silent.
 
 ## Scripted play
 

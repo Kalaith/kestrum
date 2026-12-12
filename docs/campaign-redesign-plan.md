@@ -46,6 +46,8 @@ Recorded, not being pursued unless a slice touches them.
 | The browser land build is close to its 3-second limit (2.4 s measured in R1) and passes it on a busy machine. | R5 |
 | Urgent cards and minor events are new in R4; whether the levels feel right needs play. | R5 |
 | Browser memory is about 524 MB. | R5 |
+| **Mute in background** in Settings does nothing: the toolkit does not report when the window loses focus. | R5 |
+| The sounds and music were measured, not heard; their character and balance need a listener. Browser load time and memory were last measured without them. | R5 |
 | A lost holding's card repeats itself: "Your faction lost control of X. control was lost". | Open |
 | Unavailable Focus choices cut their reason short: "needs the matching local terrain or". | Open |
 | Sixteen years in, the notification edge is full: eight icons and "+4", several with the same route or coin symbol and no way to tell them apart without tapping. | Open |

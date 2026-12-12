@@ -65,6 +65,7 @@ impl Game {
                 choices.insert(*kind, *delivery);
             }
         }
+        self.audio.adopt_settings();
         self.sync_notification_preferences();
         self.save_preferences();
         self.refresh_notification_projection();

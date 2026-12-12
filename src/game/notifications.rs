@@ -144,6 +144,7 @@ impl Game {
             .map(|item| item.id)
             .collect();
         if let Some(first) = ids.first().copied() {
+            self.audio.play(kestrum::sound::Cue::Alarm);
             self.open_notification_set(first, ids);
             self.refresh_notification_projection();
         }

@@ -87,6 +87,19 @@ work from the first frame. **Screen movement: Reduced** in Settings turns these 
 **Observer** runs a separate AI-only world without fog, with pause, step and three speeds.
 It never touches the player's campaign.
 
+## Sound
+
+Sound repeats what the screen already shows, so the game can be played muted. All of it is
+generated at start; there are no sound files.
+
+- **Cues:** a tap for controls, a seal for accepted orders, a dull double knock for refused
+  ones, and their own sounds for marching, building and raising troops. A bell marks each new
+  season and a horn comes with an urgent card. Battle playback sounds each event as it happens.
+- **Music:** one tune whose instruments come and go. Winter is the sparsest, with the most
+  wind; drums enter when armies meet and grow when the battle runs.
+
+Settings has separate volumes for music, effects, interface and ambience.
+
 ## Opening guide
 
 Invest in the capital, enter its region, return, move and claim, clear a threat, raise a

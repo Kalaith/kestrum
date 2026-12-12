@@ -16,11 +16,13 @@ use std::{
     task::{Context, Poll, Waker},
 };
 
-/// One road in map units, with the crossings authored on it.
+/// One road in map units. Its authored crossings say where a river must run; the
+/// bridges themselves are placed once the rivers are known.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Road {
+    pub route: RouteId,
     pub points: Vec<Vec2>,
-    pub bridges: Vec<Vec2>,
+    pub crossings: Vec<Vec2>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -163,11 +165,12 @@ fn roads(
             let path = paths.get(&route.id);
             let middle = path.into_iter().flat_map(|path| path.waypoints.iter());
             Some(Road {
+                route: route.id,
                 points: std::iter::once(position(from)?)
                     .chain(middle.copied().map(to_map))
                     .chain(std::iter::once(position(to)?))
                     .collect(),
-                bridges: path
+                crossings: path
                     .into_iter()
                     .flat_map(|path| path.bridges.iter().copied().map(to_map))
                     .collect(),

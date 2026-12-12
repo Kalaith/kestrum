@@ -4,19 +4,21 @@
 //! Everything here reads static layout content, never campaign state, so drawing
 //! it cannot reveal ownership, development or discoveries.
 
+mod bridges;
 mod field;
 mod paint;
 mod plan;
 mod rivers;
 mod shape;
 
-use crate::data::world::{Geography, SiteTag, TerrainFeature, TerrainFeatureKind};
+use crate::data::world::{Geography, RouteId, SiteTag, TerrainFeature, TerrainFeatureKind};
 use field::{smoothstep, Field, Stencil};
 use macroquad::prelude::{Rect, Vec2};
 use macroquad_toolkit::noise::seeded_fractal;
 use plan::{pause, to_map, Node, Road};
 use serde::Deserialize;
 
+pub use bridges::Bridge;
 pub use paint::GroundPainter;
 pub use plan::{LandBuilder, LandPlan};
 
@@ -81,6 +83,8 @@ pub struct Landscape {
     dryness: Field,
     nodes: Vec<Vec2>,
     roads: Vec<Road>,
+    /// What carries each road over water, in the order of `roads`.
+    bridges: Vec<Vec<Bridge>>,
     rivers: usize,
     rivers_uphill: usize,
 }
@@ -91,17 +95,20 @@ pub struct LandscapeAudit {
     pub places: usize,
     pub places_in_water: usize,
     pub road_samples: usize,
+    /// Water too broad along the road for a bridge to span.
     pub road_samples_in_water: usize,
     pub bridges: usize,
-    pub bridges_without_water: usize,
+    /// Places the layout says a road crosses a river, and those left dry.
+    pub crossings: usize,
+    pub crossings_without_water: usize,
     pub rivers: usize,
     /// Rivers whose bed climbs on the way to the sea.
     pub rivers_uphill: usize,
 }
 
 impl LandscapeAudit {
-    /// Places and roads must be dry. A bridge may lack water where the layout
-    /// crowds it against a place or another road, which is reported, not fatal.
+    /// Places must be dry and roads dry or bridged. An authored crossing may lack
+    /// water where the layout crowds it, which is reported, not fatal.
     pub fn is_sound(&self) -> bool {
         self.places_in_water == 0 && self.road_samples_in_water == 0
     }
@@ -196,14 +203,9 @@ impl Landscape {
             Field::build(|at| seeded_fractal(seed ^ 811, at.x * 9.0, at.y * 9.0, 3)).await;
 
         let traced = rivers::trace(seed, &height, &shore, &road, &place, &roads, features).await;
-        let guarded = rivers::dry_stretches(&roads).into_iter();
-        let firm = Field::distance(nodes.iter().map(|node| vec![node.at]), 0.008).await;
         let fresh = {
-            let banks = rivers::Banks {
-                road: Field::distance(guarded, 0.008).await,
-                place: firm,
-            };
-            rivers::water_distance(&traced, &banks, &roads).await
+            let firm = Field::distance(nodes.iter().map(|node| vec![node.at]), 0.008).await;
+            rivers::water_distance(&traced, &firm).await
         };
         rivers::carve(&mut height, &traced).await;
         height
@@ -217,7 +219,7 @@ impl Landscape {
         forest
             .apply(|at, value| value * smoothstep(0.0005, 0.004, fresh.near(at)))
             .await;
-        Self {
+        let mut land = Self {
             seed,
             shore,
             fresh,
@@ -231,7 +233,23 @@ impl Landscape {
             rivers: traced.len(),
             rivers_uphill: rivers::uphill(&height, &traced),
             height,
-        }
+            bridges: Vec::new(),
+        };
+        land.bridges = bridges::span(&land, &land.roads).await;
+        land
+    }
+
+    pub fn all_bridges(&self) -> impl Iterator<Item = &Bridge> {
+        self.bridges.iter().flatten()
+    }
+
+    /// Bridges on one road, from where it starts to where it ends.
+    pub fn bridges(&self, route: RouteId) -> &[Bridge] {
+        self.roads
+            .iter()
+            .position(|road| road.route == route)
+            .and_then(|index| self.bridges.get(index))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// Ground at a point in map units. The same answer colours pixels and tests land.
@@ -271,21 +289,25 @@ impl Landscape {
             rivers_uphill: self.rivers_uphill,
             ..Default::default()
         };
-        for road in &self.roads {
+        for (road, bridges) in self.roads.iter().zip(&self.bridges) {
+            audit.bridges += bridges.len();
             for at in shape::resample(&road.points, 0.001) {
                 audit.road_samples += 1;
-                let crossing = road
-                    .bridges
-                    .iter()
-                    .any(|bridge| bridge.distance(at) < rivers::CROSSING_REACH);
-                if !crossing && !self.ground(at).is_land() {
+                let bridged = bridges.iter().any(|bridge| bridge.carries(at));
+                if !bridged && !self.ground(at).is_land() {
                     audit.road_samples_in_water += 1;
                 }
             }
-            for bridge in &road.bridges {
-                audit.bridges += 1;
-                if self.ground(*bridge).fresh > 0.0 {
-                    audit.bridges_without_water += 1;
+            for crossing in &road.crossings {
+                audit.crossings += 1;
+                let met = |bridge: &Bridge| {
+                    bridge
+                        .ends
+                        .iter()
+                        .any(|end| to_map(*end).distance(*crossing) < 0.012)
+                };
+                if !bridges.iter().any(met) {
+                    audit.crossings_without_water += 1;
                 }
             }
         }

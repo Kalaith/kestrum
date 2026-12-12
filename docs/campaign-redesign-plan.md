@@ -91,7 +91,7 @@ sample it. Region views apply the existing 8× transform and add finer noise.
 
 Constraints are applied in this order, so the data always wins:
 
-1. Every site and road sits on land. Water crossings occur only at authored bridges.
+1. Every site sits on land. Roads cross water only on bridges, placed after the rivers.
 2. Authored features set the landform: ridges raise height, forests and marshes
    set cover, coasts pull the shoreline, rivers cut a channel.
 3. `geography` and resource tags shape the ground near each site.
@@ -270,9 +270,9 @@ painted on first visit and the last three are kept. Nothing is saved between lau
 
 | Check | Result |
 | --- | --- |
-| Places and ordinary roads in water, all seven layouts | 0 |
-| Bridges without water | 1 of 18 in the current layout, otherwise 0 |
-| Browser time from start to finished country, three runs | 2.3 s after the river rework below |
+| Places in water, and roads in water without a bridge, all seven layouts | 0 |
+| Authored crossings no river reaches | 1 of 23 in layout 2/5 and 1 of 18 in the current layout; no bridge is drawn there |
+| Browser time from start to finished country, three runs | 2.4 s after the river rework below |
 | Longest land step in one frame, in the real browser game | under 16 ms; redrawing borders took 18 ms once |
 | Browser download, gzip of the WASM | 0.2 MB larger from the faster build level; the 3.3 MB painting is gone |
 
@@ -287,8 +287,13 @@ older save was available, so that layout was checked only in the review example.
 Rivers were reworked after review. One drainage network, worked out from the open
 sea inland over the generated heights, carries every river downhill. Rivers merge
 where they meet, start on higher ground where they can, and cut a valley whose bed
-never climbs. The audit reports 0 uphill beds in all seven layouts. A river still
-narrows to a dry causeway where an unbridged road crosses it.
+never climbs. The audit reports 0 uphill beds in all seven layouts.
+
+Bridges come last. Rivers ignore roads except for a small cost that discourages
+running beside one; then every stretch of road over water gets a bridge, bank to
+bank (35 in the current layout, where 18 were authored). Authored crossings only
+say where a river must run. Combat and AI still use the Bridge tag on places, so
+the extra bridges change no rules.
 
 Left for R2: the small flat buildings, fields and trees in region views, which now
 look out of place, and straight roads.

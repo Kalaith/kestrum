@@ -10,7 +10,7 @@ use macroquad::prelude::{vec2, Vec2};
 use macroquad_toolkit::noise::seeded_fractal;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-/// How far along its road an authored bridge may span.
+/// How near a river must pass to count as running through an authored crossing.
 pub(super) const CROSSING_REACH: f32 = 0.011;
 const COLUMNS: i32 = 320;
 const ROWS: i32 = 180;
@@ -19,8 +19,8 @@ const ROAD_CLEARANCE: f32 = 0.0055;
 const PLACE_CLEARANCE: f32 = 0.0075;
 /// A spring nearer the coast would read as a river stopping short of the sea.
 const SOURCE_INLAND: f32 = 0.085;
-/// Cost of each step beside a road: a long detour is better than a ford.
-const FORD_COST: u32 = 400;
+/// Cost of each step beside a road: cross it squarely, never run along it.
+const FORD_COST: u32 = 60;
 const SETTLED_COST: u32 = 2_000;
 /// How steeply the country as a whole falls toward the sea.
 const COUNTRY_FALL: f32 = 0.5;
@@ -76,6 +76,7 @@ pub(super) async fn trace(
         let mut points = survey.climb(line[0], &rivers, &line, &course).await;
         points.extend(&line);
         points.extend(course);
+        let mouth = points.last().copied();
         let mut points = survey.meander(&shape::smooth(&points, 3));
         // Meandering moves the end off the river it joins; lead it back.
         let joined = points.last().and_then(|end| {
@@ -92,30 +93,17 @@ pub(super) async fn trace(
             }
             points.push(meeting);
         }
+        // Likewise at the coast, where a shifted end would stop short of the sea.
+        if joined.is_none() {
+            points.extend(mouth);
+        }
         rivers.push(River { points });
     }
     rivers
 }
 
-/// Distances to what water must leave dry.
-pub(super) struct Banks {
-    /// Roads away from their bridges.
-    pub road: Field,
-    pub place: Field,
-}
-
-impl Banks {
-    /// How far water at this point would intrude; positive where it may not flow.
-    fn intrusion(&self, at: Vec2) -> f32 {
-        (0.0021 - self.road.near(at)).max(0.0032 - self.place.near(at))
-    }
-}
-
-/// Negative inside rivers and lakes.
-///
-/// Where a road crosses without a bridge the channel narrows to a low causeway,
-/// no wider than the road needs.
-pub(super) async fn water_distance(rivers: &[River], banks: &Banks, roads: &[Road]) -> Field {
+/// Negative inside rivers. Places stay dry; roads are bridged afterwards.
+pub(super) async fn water_distance(rivers: &[River], place: &Field) -> Field {
     const REACH: f32 = 0.03;
     let mut fresh = Field::filled(REACH);
     for river in rivers {
@@ -132,23 +120,15 @@ pub(super) async fn water_distance(rivers: &[River], banks: &Banks, roads: &[Roa
         }
     }
     fresh
-        .apply(|at, value| value.max(banks.intrusion(at)))
+        .apply(|at, value| value.max(0.0032 - place.near(at)))
         .await;
-    // Every bridge keeps a channel to span, whatever the banks beside it need.
-    for (bridge, across) in crossings(roads) {
-        let channel = [bridge - across * 0.004, bridge + across * 0.004];
-        fresh
-            .stamp(&channel, 0.008, |at, distance, value| {
-                value.min((distance - 0.0024).max(banks.intrusion(at) - 0.0010))
-            })
-            .await;
-    }
     fresh
 }
 
 /// Cut each river a valley whose bed never rises on the way to its mouth.
 pub(super) async fn carve(height: &mut Field, rivers: &[River]) {
-    for river in rivers {
+    // A tributary may deepen a river already cut, so the second pass levels both.
+    for river in rivers.iter().chain(rivers) {
         let Some(mut from) = river.points.first().copied() else {
             continue;
         };
@@ -184,33 +164,11 @@ pub(super) fn uphill(height: &Field, rivers: &[River]) -> usize {
         .count()
 }
 
-/// Road stretches no bridge carries over water.
-pub(super) fn dry_stretches(roads: &[Road]) -> Vec<Vec<Vec2>> {
-    let mut stretches = Vec::new();
-    for road in roads {
-        let mut stretch = Vec::new();
-        for at in shape::resample(&road.points, 0.002) {
-            if road
-                .bridges
-                .iter()
-                .any(|bridge| bridge.distance(at) < CROSSING_REACH - 0.002)
-            {
-                stretches.push(std::mem::take(&mut stretch));
-            } else {
-                stretch.push(at);
-            }
-        }
-        stretches.push(stretch);
-    }
-    stretches.retain(|stretch| !stretch.is_empty());
-    stretches
-}
-
-/// Each bridge with the direction its water must run.
+/// Each authored crossing with the direction its water must run.
 fn crossings(roads: &[Road]) -> Vec<(Vec2, Vec2)> {
     roads
         .iter()
-        .flat_map(|road| road.bridges.iter().map(move |bridge| (road, *bridge)))
+        .flat_map(|road| road.crossings.iter().map(move |bridge| (road, *bridge)))
         .filter_map(|(road, bridge)| {
             let pair = road
                 .points
@@ -333,9 +291,6 @@ impl<'a> Survey<'a> {
             }
             for (next, length) in neighbors(index) {
                 let mut total = cost + self.flow_cost(next, index, length);
-                if self.clearance[next] < ROAD_CLEARANCE {
-                    total += FORD_COST;
-                }
                 if self.settled[next] {
                     total += SETTLED_COST;
                 }
@@ -351,8 +306,13 @@ impl<'a> Survey<'a> {
     /// Effort for water to run from one cell to the next.
     fn flow_cost(&self, from: usize, to: usize, length: f32) -> u32 {
         let rise = (self.elevation[to] - self.elevation[from]).max(0.0);
+        let ford = if self.clearance[from] < ROAD_CLEARANCE {
+            FORD_COST
+        } else {
+            0
+        };
         let ground = 2.0 + self.wander[from] * 5.0 + self.height[from].max(0.0) * 6.0;
-        (length * ground.max(0.5) + rise * RISE_COST) as u32
+        (length * ground.max(0.5) + rise * RISE_COST) as u32 + ford
     }
 
     /// Down the drainage to the sea, or to the first river met on the way.
@@ -416,7 +376,6 @@ impl<'a> Survey<'a> {
                 // Never double back over the reach already authored.
                 if (self.settled[next] && !near)
                     || (!near && shape::distance(center(next), own) < 0.005)
-                    || self.beside_road(index, next, near)
                     || taken[next]
                     || self.shore[next] < 0.01
                 {
@@ -431,12 +390,6 @@ impl<'a> Survey<'a> {
             }
         }
         Vec::new()
-    }
-
-    /// Water leaving a crossing may hug its own road while parting from it.
-    fn beside_road(&self, from: usize, to: usize, near: bool) -> bool {
-        let leaving = near && self.clearance[to] >= self.clearance[from] - STEP * 0.2;
-        self.clearance[to] < ROAD_CLEARANCE && !leaving
     }
 
     /// Bend a channel naturally in open country; near roads it stays where it was led.

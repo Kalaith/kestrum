@@ -1,6 +1,9 @@
-//! The normal road, selected route and bridge marks share authored atlas geometry.
+//! The normal road and selected route share authored atlas geometry; bridges stand
+//! where the generated land puts water under a road.
 use super::*;
-use kestrum::{data::world::Route, navigation::MapView, state::world::CampaignWorld};
+use kestrum::{
+    data::world::Route, landscape::Bridge, navigation::MapView, state::world::CampaignWorld,
+};
 
 pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     let Some(campaign) = ctx.campaign_view else {
@@ -8,10 +11,10 @@ pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>
     };
     let world = &campaign.world;
     let bounds = ctx.view.bounds();
-    let overview = ctx.navigation.scope() == MapScope::World;
     if let Some(area) = exploration {
         for points in &area.connection_hints {
             frontier(ctx, area, points);
+            frontier_bridges(ctx, world, area, points);
         }
     }
     for route in &world.routes {
@@ -21,8 +24,8 @@ pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>
         let detail = ctx.view.band() == MapScaleBand::Detail;
         stroke(bounds, &points, if detail { 4.0 } else { 3.0 }, INK);
         stroke(bounds, &points, if detail { 1.5 } else { 1.0 }, BRASS);
-        for position in projected_bridges(ctx, world, route, overview) {
-            bridge(bounds, position, &points);
+        for span in projected_bridges(ctx, world, route) {
+            bridge(bounds, span);
         }
     }
 }
@@ -112,28 +115,55 @@ fn endpoints_for_region(
         )
 }
 
-fn projected_bridges(
-    ctx: &Context<'_>,
-    world: &CampaignWorld,
-    route: &Route,
-    overview: bool,
-) -> Vec<Vec2> {
-    let Some(path) = world.atlas_paths.get(&route.id) else {
+/// Both ends of every bridge on this road, on screen.
+fn projected_bridges(ctx: &Context<'_>, world: &CampaignWorld, route: &Route) -> Vec<[Vec2; 2]> {
+    let Some(land) = ctx.ground.land() else {
         return Vec::new();
     };
-    match ctx.navigation.scope() {
-        MapScope::World if overview => path
-            .bridges
-            .iter()
-            .map(|point| ctx.view.project_normalized(*point))
-            .collect(),
-        MapScope::Region(region) if world.layout_revision >= 5 => path
-            .bridges
-            .iter()
-            .filter_map(|point| world.region_position(region, *point))
-            .map(|point| ctx.view.project_normalized(point))
-            .collect(),
-        _ => Vec::new(),
+    land.bridges(route.id)
+        .iter()
+        .filter_map(|bridge| span_on_map(ctx, world, bridge))
+        .map(|span| span.map(|end| ctx.view.project(end)))
+        .collect()
+}
+
+/// Both ends of a bridge on the map being shown, before the camera moves them.
+fn span_on_map(ctx: &Context<'_>, world: &CampaignWorld, bridge: &Bridge) -> Option<[Vec2; 2]> {
+    let place = |end: [f32; 2]| match ctx.navigation.scope() {
+        MapScope::World => Some(ctx.view.normalized_world(end)),
+        MapScope::Region(region) if world.layout_revision >= 5 => world
+            .region_position(region, end)
+            .map(|end| ctx.view.normalized_world(end)),
+        MapScope::Region(_) => None,
+    };
+    Some([place(bridge.ends[0])?, place(bridge.ends[1])?])
+}
+
+/// Bridges on the visible part of a road whose far end is still unknown.
+fn frontier_bridges(
+    ctx: &Context<'_>,
+    world: &CampaignWorld,
+    exploration: &MapExploration,
+    points: &[Vec2],
+) {
+    let Some(land) = ctx.ground.land() else {
+        return;
+    };
+    let on_road = |end: &Vec2| {
+        points.windows(2).any(|pair| {
+            let along = pair[1] - pair[0];
+            let length = along.length_squared().max(f32::EPSILON);
+            let t = ((*end - pair[0]).dot(along) / length).clamp(0.0, 1.0);
+            (pair[0] + along * t).distance(*end) < 2.0
+        })
+    };
+    let seen = |end: &Vec2| exploration.opacity(*end) < 0.5;
+    for span in land
+        .all_bridges()
+        .filter_map(|bridge| span_on_map(ctx, world, bridge))
+        .filter(|span| span.iter().all(|end| seen(end) && on_road(end)))
+    {
+        bridge(ctx.view.bounds(), span.map(|end| ctx.view.project(end)));
     }
 }
 
@@ -258,37 +288,26 @@ pub(super) fn midpoint(points: &[Vec2]) -> Vec2 {
     points[0]
 }
 
-fn bridge(bounds: Rect, position: Vec2, points: &[Vec2]) {
-    if !bounds.contains(position) {
+fn bridge(bounds: Rect, [from, to]: [Vec2; 2]) {
+    let center = (from + to) * 0.5;
+    if !bounds.contains(center) {
         return;
     }
-    let Some((center, direction, _)) = points
-        .windows(2)
-        .filter_map(|segment| {
-            let delta = segment[1] - segment[0];
-            let length = delta.length_squared();
-            if length == 0.0 {
-                return None;
-            }
-            let t = ((position - segment[0]).dot(delta) / length).clamp(0.0, 1.0);
-            let center = segment[0] + delta * t;
-            Some((center, delta.normalize(), center.distance_squared(position)))
-        })
-        .min_by(|a, b| a.2.total_cmp(&b.2))
-    else {
-        return;
-    };
+    let direction = (to - from).try_normalize().unwrap_or(Vec2::X);
+    // Reach onto both banks; a brook still gets a bridge large enough to see.
+    let half = (from.distance(to) * 0.5 + 4.0).max(7.0);
     let side = vec2(-direction.y, direction.x) * 4.0;
-    let start = center - direction * 7.0;
-    let end = center + direction * 7.0;
+    let start = center - direction * half;
+    let end = center + direction * half;
     draw_line(start.x, start.y, end.x, end.y, 12.0, INK);
     for offset in [-1.0, 1.0] {
         let a = start + side * offset;
         let b = end + side * offset;
         draw_line(a.x, a.y, b.x, b.y, 1.5, CREAM);
     }
-    for offset in [-5.0, 0.0, 5.0] {
-        let center = center + direction * offset;
+    let planks = (half * 2.0 / 5.0) as i32;
+    for plank in 1..planks {
+        let center = start.lerp(end, plank as f32 / planks as f32);
         let a = center - side;
         let b = center + side;
         draw_line(a.x, a.y, b.x, b.y, 1.5, BRASS);

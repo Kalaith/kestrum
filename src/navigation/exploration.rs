@@ -6,6 +6,7 @@ use macroquad::prelude::Vec2;
 use std::collections::BTreeSet;
 
 /// Presentation geometry only: hidden sites never become selection or move targets.
+#[derive(Debug, Clone, PartialEq)]
 pub struct MapExploration {
     revealed: Vec<Vec2>,
     hidden: Vec<Vec2>,

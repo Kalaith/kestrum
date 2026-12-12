@@ -16,7 +16,6 @@ fn runtime_artwork_is_registered_and_present() {
         .collect();
     assert_eq!(registry["version"], 1);
     for path in [
-        &data.presentation.map_path,
         &data.presentation.font_path,
         &data.presentation.body_font_path,
     ] {

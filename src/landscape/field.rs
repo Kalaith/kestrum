@@ -1,6 +1,6 @@
 //! A coarse scalar grid over the country, sampled smoothly at any scale.
 
-use super::{shape, ASPECT};
+use super::{pause, shape, ASPECT};
 use macroquad::prelude::{vec2, Vec2};
 
 const COLUMNS: usize = 640;
@@ -19,33 +19,41 @@ impl Field {
         }
     }
 
-    pub fn build(value: impl Fn(Vec2) -> f32) -> Self {
+    pub async fn build(value: impl Fn(Vec2) -> f32) -> Self {
         let mut field = Self::filled(0.0);
-        field.apply(|at, _| value(at));
+        field.apply(|at, _| value(at)).await;
         field
     }
 
     /// Distance to the nearest line, measured only within `reach`.
-    pub fn distance(lines: impl Iterator<Item = Vec<Vec2>>, reach: f32) -> Self {
+    pub async fn distance(lines: impl Iterator<Item = Vec<Vec2>>, reach: f32) -> Self {
         let mut field = Self::filled(reach);
         for line in lines {
-            field.stamp(&line, reach, |_, distance, value| value.min(distance));
+            field
+                .stamp(&line, reach, |_, distance, value| value.min(distance))
+                .await;
         }
         field
     }
 
-    pub fn apply(&mut self, change: impl Fn(Vec2, f32) -> f32) {
+    pub async fn apply(&mut self, change: impl Fn(Vec2, f32) -> f32) {
         for row in 0..ROWS {
             for column in 0..COLUMNS {
                 let value = &mut self.values[row * COLUMNS + column];
                 *value = change(point(column, row), *value);
             }
+            pause().await;
         }
     }
 
     /// Change cells within `reach` of a line or single point. Segments are visited
     /// in turn, so `change` must tolerate a cell being offered twice.
-    pub fn stamp(&mut self, line: &[Vec2], reach: f32, change: impl Fn(Vec2, f32, f32) -> f32) {
+    pub async fn stamp(
+        &mut self,
+        line: &[Vec2],
+        reach: f32,
+        change: impl Fn(Vec2, f32, f32) -> f32,
+    ) {
         let segments = line.len().saturating_sub(1).max(1);
         for index in 0..segments {
             let Some(start) = line.get(index).copied() else {
@@ -65,6 +73,7 @@ impl Field {
                     }
                 }
             }
+            pause().await;
         }
     }
 

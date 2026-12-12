@@ -32,7 +32,7 @@ Historical speculative wording does not override the current request or plan.
 | Document | Owns |
 | --- | --- |
 | [Map playability plan](map-playability-plan.md) | Active milestones, dependencies, map scope, compatibility and acceptance |
-| [Campaign redesign plan](campaign-redesign-plan.md) | Planned: generated map art replacing the painted atlas, and the map-first contextual interface |
+| [Campaign redesign plan](campaign-redesign-plan.md) | In progress: generated land has replaced the painted atlas; physical places and the map-first contextual interface remain |
 | [Early Stellaris lessons](stellaris-release-lessons.md) | Source-grounded design review and rationale for campaign acceptance; no gameplay changes or separate delivery queue |
 | [Campaign notifications](notification-plan.md) | Implemented event rail, durable receipts, controlled-place warnings, delivery settings and acceptance contract |
 | [Hero portrait generator](hero-portrait-generator-plan.md) | Persistent appearance, layered human art, duplicate policy and G03/G04 continuation contracts |

@@ -301,7 +301,7 @@ fn kingdom_bounds(
                             .screen_to_world(bounds, point)
                             .unwrap_or(point);
                         exploration.is_none_or(|area| area.opacity(atlas) < 0.04)
-                            && ctx.data.map.is_atlas_land([
+                            && ctx.ground.is_land([
                                 atlas.x / ctx.view.extent().x,
                                 atlas.y / ctx.view.extent().y,
                             ])

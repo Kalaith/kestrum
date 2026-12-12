@@ -1,7 +1,7 @@
 # Campaign redesign plan: procedural map, contextual interface
 
-Written 2026-12-12. **Status: R0 is built and awaits the
-user's review; normal play still uses the painting. R1 onward is not started.**
+Written 2026-12-12. **Status: R0 was approved and R1 is
+done; the game draws its own land. R2 onward is not started.**
 
 Source brief: `docs/kestrum-ui-report.html` ("Grand Strategy UI Design Report").
 That report says it was written without reading the source or any screenshots.
@@ -261,6 +261,31 @@ and trees and hills look smooth and rounded in region views.
 - Delete the atlas, its loader, `map_path`, registry entry and README credit.
   Update `tests/asset_registry.rs`, which reads that path.
 - Captures: title, early fog, full country, region, an older saved layout, Rosemarch.
+
+#### R1 results (2026-12-12)
+
+The painting, its loader and its land mask are gone. The land is built once per
+launch behind the title and kept in memory; a new campaign reuses it. Regions are
+painted on first visit and the last three are kept. Nothing is saved between launches.
+
+| Check | Result |
+| --- | --- |
+| Places and ordinary roads in water, all seven layouts | 0 |
+| Bridges without water | 1 of 18 in the current layout, otherwise 0 |
+| Browser time from start to finished country, three runs | 2.5 to 2.6 s |
+| Longest land step in one frame, in the real browser game | under 16 ms; redrawing borders took 18 ms once |
+| Browser download, gzip of the WASM | 0.2 MB larger from the faster build level; the 3.3 MB painting is gone |
+
+The release profile now builds Kestrum at `opt-level = "s"` instead of `"z"`.
+Headless Chrome, with software graphics, also showed pauses of up to 0.7 s at load
+and 0.5 s when opening setup. They are not land work and were not investigated.
+
+Captures: title, production_world, m03_early_fog, m03_country, m03_riverfold,
+m03_westmere, gameplay and region (Rosemarch), and landscape_older_layout. No real
+older save was available, so that layout was checked only in the review example.
+
+Left for R2: the small flat buildings, fields and trees in region views, which now
+look out of place, and straight roads.
 
 ### R2: Places, roads and armies become physical
 

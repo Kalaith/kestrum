@@ -766,6 +766,7 @@ pub(super) const REQUIRED_TEXT: &[&str] = &[
     "step_npc",
     "load_legacy",
     "legacy_phase",
+    "drawing_land",
     "save_player_only",
     "legacy_read_only",
     "save_catalogue",

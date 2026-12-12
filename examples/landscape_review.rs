@@ -1,9 +1,8 @@
-//! R0 review surface for the generated land: captures, graph audit and timing.
-//! The game itself keeps its painted atlas until the look is approved.
+//! Review surface for the generated land: captures, graph audit and timing.
 
 use kestrum::{
     data::{world::WorldLayout, GameData},
-    landscape::{map_window, GroundPainter, Landscape, LandscapeRules},
+    landscape::{map_window, GroundPainter, LandBuilder, LandPlan, Landscape, LandscapeRules},
 };
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
@@ -31,37 +30,57 @@ async fn main() {
     let layout = data
         .production_topology(3, 5)
         .expect("current layout resolves");
-    let started = get_time();
-    let land = Landscape::from_layout(&rules, &layout);
-    let shaped = (get_time() - started) * 1000.0;
+    let plan = LandPlan::from_layout(&layout);
 
     if let Some(configs) = capture::CaptureConfig::all_from_env("KESTRUM") {
-        println!("LANDSCAPE_SHAPE ms={shaped:.0}");
+        let started = get_time();
+        let land = LandBuilder::new(&rules, &plan).finish();
+        println!("LANDSCAPE_SHAPE ms={:.0}", (get_time() - started) * 1000.0);
         audit(&data, &rules);
         capture::prepare_capture_surface("KESTRUM")
             .await
             .expect("hidden capture framebuffer must match its requested dimensions");
         for config in configs {
-            let (texture, zoom) = scene(&land, &layout, &config.scene);
+            let older;
+            let land = if config.scene == "landscape_older_layout" {
+                let layout = data
+                    .production_topology(1, 4)
+                    .expect("older layout resolves");
+                older = LandBuilder::new(&rules, &LandPlan::from_layout(&layout)).finish();
+                &older
+            } else {
+                &land
+            };
+            let (texture, zoom) = scene(land, &layout, &config.scene);
             capture::run_capture_once(&config, |_| show(&texture, zoom)).await;
         }
         return;
     }
 
-    let painting = get_time();
+    let started = get_time();
+    let mut builder = LandBuilder::new(&rules, &plan);
     let mut painter = GroundPainter::new(
         map_window(Rect::new(0.0, 0.0, 1.0, 1.0)),
         COUNTRY.0,
         COUNTRY.1,
     );
-    let (mut busy, mut longest) = (0.0, 0.0_f64);
+    let mut land = None;
+    let (mut shaping, mut painting, mut longest) = (0.0, 0.0, 0.0_f64);
     while !painter.is_finished() {
         let frame = get_time();
+        let shaped = land.is_some();
         while !painter.is_finished() && get_time() - frame < FRAME_BUDGET {
-            painter.paint_rows(&land, 1);
+            match &land {
+                Some(land) => painter.paint_rows(land, 1),
+                None => land = builder.advance(),
+            }
         }
         let spent = get_time() - frame;
-        busy += spent;
+        if shaped {
+            painting += spent;
+        } else {
+            shaping += spent;
+        }
         longest = longest.max(spent);
         clear_background(BLACK);
         let width = screen_width() * painter.progress();
@@ -69,11 +88,11 @@ async fn main() {
         next_frame().await;
     }
     info!(
-        "LANDSCAPE_TIMING shape_ms={:.0} paint_ms={:.0} longest_paint_frame_ms={:.1} wall_ms={:.0}",
-        shaped,
-        busy * 1000.0,
+        "LANDSCAPE_TIMING shape_ms={:.0} paint_ms={:.0} longest_frame_ms={:.1} wall_ms={:.0}",
+        shaping * 1000.0,
+        painting * 1000.0,
         longest * 1000.0,
-        (get_time() - painting) * 1000.0
+        (get_time() - started) * 1000.0
     );
     let texture = upload(painter);
     loop {
@@ -93,7 +112,7 @@ fn scene(land: &Landscape, layout: &WorldLayout, name: &str) -> (Texture2D, Zoom
         Rect::new(x - 0.0625, y - 0.0625, 0.125, 0.125)
     };
     let (window, size, zoom) = match name {
-        "landscape_country" => (country, COUNTRY, Zoom::Fit),
+        "landscape_country" | "landscape_older_layout" => (country, COUNTRY, Zoom::Fit),
         "landscape_campaign" => (country, COUNTRY, Zoom::Campaign([0.42, 0.52])),
         "landscape_campaign_coast" => (country, COUNTRY, Zoom::Campaign([0.20, 0.62])),
         "landscape_region" => (region(5), REGION, Zoom::Fit),
@@ -156,19 +175,22 @@ fn audit(data: &GameData, rules: &LandscapeRules) {
             .expect("supported layout resolves");
         report(
             &format!("{topology}/{revision}"),
-            &Landscape::from_layout(rules, &layout),
+            &LandBuilder::new(rules, &LandPlan::from_layout(&layout)).finish(),
         );
     }
     let scenario = &data.scenario;
     report(
         "rosemarch",
-        &Landscape::generate(
+        &LandBuilder::new(
             rules,
-            &scenario.markers,
-            &scenario.sites,
-            &scenario.routes,
-            &Default::default(),
-            &[],
-        ),
+            &LandPlan::new(
+                &scenario.markers,
+                &scenario.sites,
+                &scenario.routes,
+                &Default::default(),
+                &[],
+            ),
+        )
+        .finish(),
     );
 }

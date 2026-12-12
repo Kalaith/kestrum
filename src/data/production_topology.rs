@@ -16,6 +16,14 @@ pub(crate) const CURRENT_PRODUCTION_TOPOLOGY_REVISION: u32 = 3;
 pub(crate) const CURRENT_PRODUCTION_LAYOUT_REVISION: u32 = 5;
 
 impl GameData {
+    /// The geography every new production campaign starts on.
+    pub fn current_layout(&self) -> Result<WorldLayout, String> {
+        self.production_topology(
+            CURRENT_PRODUCTION_TOPOLOGY_REVISION,
+            CURRENT_PRODUCTION_LAYOUT_REVISION,
+        )
+    }
+
     /// Resolves a saved production topology and layout to durable authored content.
     pub fn production_topology(
         &self,

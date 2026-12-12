@@ -1,6 +1,5 @@
 {
   "game_id": "kestrum",
-  "map_path": "assets/art/kestrum_atlas.png",
   "font_path": "assets/fonts/Cinzel.ttf",
   "body_font_path": "assets/fonts/DejaVuSans.ttf",
   "start_year": 1,

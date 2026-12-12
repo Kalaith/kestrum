@@ -31,6 +31,9 @@ pub struct GroundPainter {
     window: Rect,
     width: u16,
     height: u16,
+    /// Close views resolve leaves, tussocks and ploughing that would only alias
+    /// across the whole country.
+    close: bool,
     row: usize,
     /// Relief of the previous row; slopes need only one neighbour each way.
     above: Vec<f32>,
@@ -44,6 +47,7 @@ impl GroundPainter {
             window,
             width,
             height,
+            close: window.w / f32::from(width) < 0.0002,
             row: 0,
             above: Vec::new(),
             pixels: Vec::with_capacity(usize::from(width) * usize::from(height) * 4),
@@ -69,16 +73,16 @@ impl GroundPainter {
                 self.above = (0..columns)
                     .map(|column| {
                         let at = self.point(column, 0) - vec2(0.0, step);
-                        relief(land, at, &land.ground(at)).height
+                        relief(land, at, &land.ground(at), self.close).height
                     })
                     .collect();
             }
             let before = self.point(0, self.row) - vec2(step, 0.0);
-            let mut left = relief(land, before, &land.ground(before)).height;
+            let mut left = relief(land, before, &land.ground(before), self.close).height;
             for column in 0..columns {
                 let at = self.point(column, self.row);
                 let ground = land.ground(at);
-                let surface = relief(land, at, &ground);
+                let surface = relief(land, at, &ground, self.close);
                 let height = surface.height;
                 let slope = vec2(height - left, height - self.above[column]) / step;
                 let color = color(land, at, &ground, &surface, slope);
@@ -118,7 +122,7 @@ struct Surface {
     tone: f32,
 }
 
-fn relief(land: &Landscape, at: Vec2, ground: &Ground) -> Surface {
+fn relief(land: &Landscape, at: Vec2, ground: &Ground, close: bool) -> Surface {
     let mut surface = Surface::default();
     if !ground.is_land() {
         return surface;
@@ -126,6 +130,9 @@ fn relief(land: &Landscape, at: Vec2, ground: &Ground) -> Surface {
     let seed = land.seed;
     let mut height =
         ground.height * 0.030 + seeded_fractal(seed ^ 401, at.x * 90.0, at.y * 90.0, 3) * 0.00045;
+    if close {
+        height += seeded_fractal(seed ^ 409, at.x * 1500.0, at.y * 1500.0, 2) * 0.000022;
+    }
     let mountain = (ground.mountain - 0.02).max(0.0);
     if mountain > 0.0 {
         surface.crags = crags(seed, at, mountain);
@@ -134,7 +141,7 @@ fn relief(land: &Landscape, at: Vec2, ground: &Ground) -> Surface {
     // Ground meets the sea gently, so shorelines cast no false cliffs.
     height *= smoothstep(0.0, 0.0060, ground.shore);
     if ground.forest > 0.01 {
-        (surface.crown, surface.tone) = canopy(land, at);
+        (surface.crown, surface.tone) = canopy(land, at, close);
         height += surface.crown * 0.0010;
     }
     surface.height = height;
@@ -163,9 +170,16 @@ fn crags(seed: u32, at: Vec2, mountain: f32) -> f32 {
 
 /// Rounded crowns on a jittered lattice: height and a per-tree tone. Each tree
 /// stands or not by the cover at its trunk, so wood edges never slice a crown.
-fn canopy(land: &Landscape, at: Vec2) -> (f32, f32) {
+fn canopy(land: &Landscape, at: Vec2, close: bool) -> (f32, f32) {
     const SPACING: f32 = 0.00125;
-    let grid = at / SPACING;
+    let mut grid = at / SPACING;
+    if close {
+        // Uneven crowns: boughs break the outline before leaves break the light.
+        grid += vec2(
+            seeded_gradient(land.seed ^ 703, grid.x * 2.3, grid.y * 2.3),
+            seeded_gradient(land.seed ^ 705, grid.x * 2.3, grid.y * 2.3),
+        ) * 0.24;
+    }
     let (cx, cy) = (grid.x.floor() as i32, grid.y.floor() as i32);
     let mut best = (0.0_f32, 0.5_f32);
     for y in cy - 1..=cy + 1 {
@@ -185,6 +199,10 @@ fn canopy(land: &Landscape, at: Vec2) -> (f32, f32) {
                 best = (height, unit(12));
             }
         }
+    }
+    if close && best.0 > 0.0 {
+        let leaves = seeded_fractal(land.seed ^ 707, grid.x * 4.5, grid.y * 4.5, 2);
+        best.0 = (best.0 * (0.96 + 0.24 * leaves)).max(0.05);
     }
     best
 }
@@ -215,7 +233,7 @@ fn color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, slope: 
 /// Unlit ground colour.
 fn cover_color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, mottle: f32) -> Rgb {
     let seed = land.seed;
-    let broad = seeded_fractal(seed ^ 811, at.x * 9.0, at.y * 9.0, 3);
+    let broad = land.dryness.near(at);
     let mut base = mix(MEADOW, DRY, smoothstep(-0.35, 0.45, broad + mottle * 0.5));
     base = mix(base, FEN, ground.marsh * 0.75);
     if ground.marsh > 0.25 {
@@ -244,7 +262,7 @@ fn cover_color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, m
             mix(WOOD, WOOD_LIGHT, surface.tone * 0.6 + surface.crown * 0.4)
         } else {
             // Undergrowth, darker where a crown to the north-west shades it.
-            let shade = canopy(land, at - vec2(0.00045, 0.00055)).0.min(0.5);
+            let shade = canopy(land, at - vec2(0.00045, 0.00055), false).0.min(0.5);
             mix(
                 base,
                 WOOD,

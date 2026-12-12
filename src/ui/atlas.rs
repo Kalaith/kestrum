@@ -1,6 +1,6 @@
 //! Full-bleed terrain and sparse campaign controls anchored to its edges.
 
-use super::{components::*, selection, world, Context, UiAction};
+use super::{components::*, ground, selection, world, Context, UiAction};
 use kestrum::{
     navigation::{MapNavigation, MapScaleBand, MapScope, MapView},
     state::{world::CampaignWorld, Overlay, Screen},
@@ -75,43 +75,8 @@ pub fn map_controls_contain(
 
 pub fn draw_landscape(ctx: &Context<'_>) {
     let map = ctx.view.bounds();
-    let campaign = ctx.state.screen == Screen::Campaign;
-    let local_city = campaign && world::draw_local_terrain_background(ctx);
-    if !local_city {
-        if let Some(texture) = ctx.assets.get_texture("atlas") {
-            let (corner, size) = if campaign {
-                (
-                    ctx.view.project(Vec2::ZERO),
-                    ctx.view.extent() * ctx.view.camera.zoom(),
-                )
-            } else {
-                let window = vec2(map.w, map.h);
-                let image = texture.size();
-                let size = image * (window / image).max_element();
-                ((window - size) * 0.5, size)
-            };
-            draw_texture_ex(
-                texture,
-                corner.x,
-                corner.y,
-                WHITE,
-                DrawTextureParams {
-                    dest_size: Some(size),
-                    ..Default::default()
-                },
-            );
-        }
-    }
-    if campaign {
-        if matches!(ctx.navigation.scope(), MapScope::Region(_)) && !local_city {
-            draw_rectangle(
-                0.0,
-                0.0,
-                map.w,
-                map.h,
-                Color::new(INK.r, INK.g, INK.b, 0.62),
-            );
-        }
+    ground::draw(ctx);
+    if ctx.state.screen == Screen::Campaign {
         if !ctx.preferences.hide_labels
             && ctx.campaign_view.is_some_and(|visible| {
                 visible.world.markers.len() <= 24
@@ -127,10 +92,7 @@ pub fn draw_landscape(ctx: &Context<'_>) {
         {
             geography(ctx);
         }
-        world::draw_authored_terrain(ctx);
-        if local_city {
-            world::draw_local_terrain(ctx);
-        }
+        world::draw_local_terrain(ctx);
         let exploration = world::map_exploration(ctx);
         if let Some(area) = &exploration {
             world::draw_fog(ctx, area);

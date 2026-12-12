@@ -116,10 +116,18 @@ impl CampaignWorld {
         ])
     }
 
-    /// Linear scale applied to country-normalized widths in a local city view.
-    pub fn region_geometry_scale(&self, marker: MarkerId) -> Option<f32> {
-        self.region_position(marker, [0.5, 0.5])
-            .map(|_| CITY_REGION_LOCAL_SCALE)
+    /// Normalized country area shown behind a region. Older layouts give their
+    /// regions unrelated local coordinates, so there it is only the vicinity.
+    pub fn region_window(&self, marker: MarkerId) -> Option<[f32; 4]> {
+        let location = self.marker(marker)?;
+        let center = match &location.location {
+            MarkerLocation::Site { site } if self.layout_revision >= 5 => {
+                self.site(*site)?.position
+            }
+            _ => location.position,
+        };
+        let span = 1.0 / CITY_REGION_LOCAL_SCALE;
+        Some([center[0] - span * 0.5, center[1] - span * 0.5, span, span])
     }
 
     fn city_center(&self, marker: MarkerId, site: SiteId) -> Option<&Site> {

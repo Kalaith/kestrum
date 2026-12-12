@@ -1,12 +1,9 @@
-//! Load and prepare both UI font atlases before drawing the first frame.
+//! Load and prepare both UI fonts before drawing the first frame.
 
 use super::*;
 
 pub(super) async fn load(data: &GameData) -> Result<AssetManager, String> {
     let mut assets = AssetManager::new();
-    assets
-        .load_texture_with_filter("atlas", &data.presentation.map_path, FilterMode::Linear)
-        .await?;
     assets
         .load_font("cinzel", &data.presentation.font_path)
         .await?;

@@ -23,6 +23,12 @@ pub(super) fn distance(at: Vec2, line: &[Vec2]) -> f32 {
         .fold(f32::INFINITY, f32::min)
 }
 
+pub(super) fn nearest(at: Vec2, line: &[Vec2]) -> Option<Vec2> {
+    line.windows(2)
+        .map(|pair| nearest_on_segment(at, pair[0], pair[1]))
+        .min_by(|a, b| at.distance_squared(*a).total_cmp(&at.distance_squared(*b)))
+}
+
 /// Evenly spaced points along a line, including both ends.
 pub(super) fn resample(line: &[Vec2], spacing: f32) -> Vec<Vec2> {
     let mut points = Vec::new();
@@ -53,7 +59,7 @@ pub(super) fn smooth(line: &[Vec2], passes: usize) -> Vec<Vec2> {
 }
 
 /// Signed distance to the roughened coast: positive inland.
-pub(super) fn shoreline(seed: u32, coast: &[Vec<[f32; 2]>]) -> Field {
+pub(super) async fn shoreline(seed: u32, coast: &[Vec<[f32; 2]>]) -> Field {
     let polygons: Vec<Vec<Vec2>> = coast
         .iter()
         .map(|polygon| polygon.iter().copied().map(to_map).collect())
@@ -70,37 +76,46 @@ pub(super) fn shoreline(seed: u32, coast: &[Vec<[f32; 2]>]) -> Field {
             .map(|polygon| signed(sample, polygon))
             .fold(f32::NEG_INFINITY, f32::max)
     })
+    .await
 }
 
 /// Pull the sea, or an inland lake, up to an authored coast line. Water takes
 /// the side facing away from the nearest place.
-pub(super) fn cut_coast(shore: &mut Field, seed: u32, line: &[Vec2], width: f32, place: Vec2) {
+pub(super) async fn cut_coast(
+    shore: &mut Field,
+    seed: u32,
+    line: &[Vec2],
+    width: f32,
+    place: Vec2,
+) {
     let reach = (width * 1.4).min(0.055);
     // Land on both sides falls to the new waterline, leaving no step behind it.
-    shore.stamp(line, reach + 0.07, |at, _, value| {
-        let Some((distance, side)) = line
-            .windows(2)
-            .map(|pair| {
-                let along = pair[1] - pair[0];
-                (
-                    segment_distance(at, pair[0], pair[1]),
-                    along.perp_dot(at - pair[0]) * along.perp_dot(place - pair[0]),
-                )
-            })
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-        else {
-            return value;
-        };
-        if side >= 0.0 {
-            return value.min(distance);
-        }
-        if distance >= reach {
-            return value.min(distance - reach);
-        }
-        let fray = seeded_fractal(seed ^ 17, at.x * 50.0, at.y * 50.0, 3) * reach * 0.35;
-        let basin = (distance.min(reach - distance) + fray).min(0.02);
-        value.min(-basin)
-    });
+    shore
+        .stamp(line, reach + 0.07, |at, _, value| {
+            let Some((distance, side)) = line
+                .windows(2)
+                .map(|pair| {
+                    let along = pair[1] - pair[0];
+                    (
+                        segment_distance(at, pair[0], pair[1]),
+                        along.perp_dot(at - pair[0]) * along.perp_dot(place - pair[0]),
+                    )
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+            else {
+                return value;
+            };
+            if side >= 0.0 {
+                return value.min(distance);
+            }
+            if distance >= reach {
+                return value.min(distance - reach);
+            }
+            let fray = seeded_fractal(seed ^ 17, at.x * 50.0, at.y * 50.0, 3) * reach * 0.35;
+            let basin = (distance.min(reach - distance) + fray).min(0.02);
+            value.min(-basin)
+        })
+        .await;
 }
 
 fn signed(at: Vec2, polygon: &[Vec2]) -> f32 {

@@ -21,22 +21,14 @@ mod receipts;
 mod routes;
 mod status;
 mod symbols;
-mod terrain;
 mod territory;
 pub use fog::{draw as draw_fog, exploration as map_exploration};
 pub use receipts::map_receipt_group;
 pub use status::{layout as map_status_layout, map_control_contains, MapStatusInput};
-
-pub(super) fn draw_local_terrain_background(ctx: &Context<'_>) -> bool {
-    local_terrain::draw_background(ctx)
-}
+pub use territory::PoliticalInk;
 
 pub(super) fn draw_local_terrain(ctx: &Context<'_>) {
     local_terrain::draw(ctx);
-}
-
-pub(super) fn draw_authored_terrain(ctx: &Context<'_>) {
-    terrain::draw(ctx);
 }
 
 pub const WORLD_MAP: Rect = Rect::new(24.0, 20.0, 194.0, 48.0);
@@ -71,7 +63,7 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     } else {
         selection::bounds(ctx.navigation, world, ctx.view)
     };
-    territory::draw(ctx, exploration);
+    territory::draw(ctx);
     routes::draw_roads(ctx, exploration);
     let status = status::layout_for_context(ctx);
     orders::draw_saved_routes(ctx);

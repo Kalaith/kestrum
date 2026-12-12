@@ -1,12 +1,16 @@
-//! Restrained political ink, clipped to atlas land and the known map footprint.
+//! Restrained political ink, clipped to known land and kept until it changes.
+//!
+//! The map has no administrative polygons. Known places partition the land
+//! around them; the lines are display ink, never movement tiles.
 
 use super::*;
-use macroquad_toolkit::colors::with_alpha;
+use macroquad_toolkit::{colors::with_alpha, noise::seeded_gradient};
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Claim {
     at: Vec2,
     owner: Option<FactionId>,
+    color: Color,
     known: bool,
 }
 
@@ -14,222 +18,333 @@ struct Claim {
 struct Border {
     start: Vec2,
     end: Vec2,
-    normal: Vec2,
-    first_owner: Option<FactionId>,
-    second_owner: Option<FactionId>,
+    /// On the `left` side of start to end, then the other.
+    left: Color,
+    right: Color,
 }
 
-const BORDER_STEP: f32 = 8.0;
+/// World-space distance between sampled corners; crossings are solved, not snapped.
+const STEP: f32 = 18.0;
+const TINT_WIDTH: u16 = 800;
+const TINT_ALPHA: f32 = 0.19;
 const BORDER_SHADOW_WIDTH: f32 = 6.5;
 const BORDER_RAIL_OFFSET: f32 = 1.6;
 const BORDER_RAIL_WIDTH: f32 = 2.0;
 const BORDER_SHADOW_ALPHA: f32 = 0.94;
 const MAX_BORDER_QUADS: usize = 512;
 
-pub(super) fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
-    let claims = claims(ctx);
-    if claims.is_empty() {
-        return;
+/// Everything the ink depends on. Pan and zoom are deliberately absent.
+#[derive(Clone, PartialEq)]
+struct Facts {
+    claims: Vec<Claim>,
+    exploration: Option<MapExploration>,
+    window: Option<Rect>,
+    extent: Vec2,
+    edition: u32,
+}
+
+#[derive(Default)]
+pub struct PoliticalInk {
+    facts: Option<Facts>,
+    tint: Option<Texture2D>,
+    borders: Vec<Border>,
+}
+
+impl PoliticalInk {
+    /// Redraw only when ownership, knowledge, scope or the land itself changed.
+    pub fn refresh(&mut self, ctx: &Context<'_>) {
+        let facts = Facts {
+            claims: claims(ctx),
+            exploration: map_exploration(ctx),
+            window: super::super::region_window(ctx),
+            extent: ctx.view.extent(),
+            edition: ctx.ground.edition(),
+        };
+        if self.facts.as_ref() == Some(&facts) {
+            return;
+        }
+        self.borders.clear();
+        self.tint = None;
+        if !facts.claims.is_empty() && ctx.ground.land().is_some() {
+            let survey = Survey::new(ctx, &facts);
+            self.borders = survey.borders();
+            self.tint = Some(survey.tint());
+        }
+        self.facts = Some(facts);
     }
-    // The atlas has no administrative polygons. Its existing known locations
-    // partition the painted land; cells are display ink, never movement tiles.
-    let bounds = ctx.view.bounds();
-    let step = BORDER_STEP.max(bounds.w.max(bounds.h) / 512.0);
-    let columns = (bounds.w / step).ceil() as usize;
-    let rows = (bounds.h / step).ceil() as usize;
-    let mut cells = vec![None; columns * rows];
-    let mut mesh = Mesh {
-        vertices: Vec::new(),
-        indices: Vec::new(),
-        texture: None,
-    };
-    for row in 0..rows {
-        mesh.vertices.clear();
-        mesh.indices.clear();
-        for column in 0..columns {
-            let at = vec2(column as f32 * step, row as f32 * step);
-            let point = ctx
-                .view
-                .camera
-                .screen_to_world(bounds, at + Vec2::splat(step * 0.5))
-                .unwrap_or(at);
-            if !known_land(ctx, exploration, point, step / ctx.view.camera.zoom()) {
-                continue;
-            }
-            let nearest = claims.iter().min_by(|a, b| {
-                a.at.distance_squared(point)
-                    .total_cmp(&b.at.distance_squared(point))
-            });
-            let Some(claim) = nearest.filter(|claim| claim.known) else {
-                continue;
-            };
-            cells[row * columns + column] = Some(claim.owner);
-            let Some(owner) = claim.owner else {
-                continue;
-            };
-            let color = with_alpha(faction_color(ctx, Some(owner)), 0.19);
+}
+
+pub(super) fn draw(ctx: &Context<'_>) {
+    let ink = ctx.political_ink;
+    if let Some(tint) = &ink.tint {
+        let corner = ctx.view.project(Vec2::ZERO);
+        draw_texture_ex(
+            tint,
+            corner.x,
+            corner.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(ctx.view.extent() * ctx.view.camera.zoom()),
+                ..Default::default()
+            },
+        );
+    }
+    let sight = ctx.view.bounds();
+    let visible: Vec<Border> = ink
+        .borders
+        .iter()
+        .map(|border| Border {
+            start: ctx.view.project(border.start),
+            end: ctx.view.project(border.end),
+            ..*border
+        })
+        .filter(|border| {
+            let low = border.start.min(border.end) - Vec2::splat(BORDER_SHADOW_WIDTH);
+            let high = border.start.max(border.end) + Vec2::splat(BORDER_SHADOW_WIDTH);
+            low.x < sight.w && low.y < sight.h && high.x > 0.0 && high.y > 0.0
+        })
+        .collect();
+    let shadow = with_alpha(INK, BORDER_SHADOW_ALPHA);
+    strokes(&visible, 0.0, BORDER_SHADOW_WIDTH, |_| shadow);
+    strokes(&visible, BORDER_RAIL_OFFSET, BORDER_RAIL_WIDTH, |border| {
+        border.left
+    });
+    strokes(&visible, -BORDER_RAIL_OFFSET, BORDER_RAIL_WIDTH, |border| {
+        border.right
+    });
+}
+
+fn strokes(borders: &[Border], offset: f32, width: f32, color: impl Fn(&Border) -> Color) {
+    for chunk in borders.chunks(MAX_BORDER_QUADS) {
+        let mut mesh = Mesh {
+            vertices: Vec::new(),
+            indices: Vec::new(),
+            texture: None,
+        };
+        for border in chunk {
+            let along = (border.end - border.start).normalize_or_zero();
+            let left = vec2(along.y, -along.x);
+            // A slight overlap closes the hairline gap where a curve turns.
+            let start = border.start + left * offset - along * 0.6;
+            let end = border.end + left * offset + along * 0.6;
+            let half = left * (width * 0.5);
             let index = mesh.vertices.len() as u16;
-            for offset in [
-                Vec2::ZERO,
-                vec2(step, 0.0),
-                Vec2::splat(step),
-                vec2(0.0, step),
-            ] {
-                mesh.vertices.push(Vertex::new(
-                    at.x + offset.x,
-                    at.y + offset.y,
-                    0.0,
-                    0.0,
-                    0.0,
-                    color,
-                ));
+            for point in [start + half, end + half, end - half, start - half] {
+                mesh.vertices
+                    .push(Vertex::new(point.x, point.y, 0.0, 0.0, 0.0, color(border)));
             }
             mesh.indices
                 .extend([index, index + 1, index + 2, index, index + 2, index + 3]);
         }
         draw_mesh(&mesh);
     }
-    let borders = borders(&cells, columns, rows, step);
-    draw_border_shadow(&borders);
-    draw_border_rails(ctx, &borders, true);
-    draw_border_rails(ctx, &borders, false);
 }
 
-fn borders(
-    cells: &[Option<Option<FactionId>>],
+/// Claims sampled at the corners of a world-space grid.
+struct Survey<'a> {
+    ctx: &'a Context<'a>,
+    facts: &'a Facts,
     columns: usize,
     rows: usize,
-    step: f32,
-) -> Vec<Border> {
-    let mut borders = Vec::new();
-    for row in 0..rows {
-        for column in 0..columns {
-            let Some(owner) = cells[row * columns + column] else {
+    /// Nearest claim, where it is known and the ground is explored.
+    corners: Vec<Option<usize>>,
+}
+
+impl<'a> Survey<'a> {
+    fn new(ctx: &'a Context<'a>, facts: &'a Facts) -> Self {
+        let columns = (facts.extent.x / STEP).ceil() as usize + 1;
+        let rows = (facts.extent.y / STEP).ceil() as usize + 1;
+        let mut survey = Self {
+            ctx,
+            facts,
+            columns,
+            rows,
+            corners: Vec::with_capacity(columns * rows),
+        };
+        for row in 0..rows {
+            for column in 0..columns {
+                let shown = survey.claim_at(corner(column, row));
+                survey.corners.push(shown);
+            }
+        }
+        survey
+    }
+
+    /// The nearest claim, where it is known and the ground is explored.
+    fn claim_at(&self, point: Vec2) -> Option<usize> {
+        let bent = bend(point);
+        let away = |claim: &usize| self.facts.claims[*claim].at.distance_squared(bent);
+        (0..self.facts.claims.len())
+            .min_by(|a, b| away(a).total_cmp(&away(b)))
+            .filter(|claim| {
+                self.facts.claims[*claim].known
+                    && self
+                        .facts
+                        .exploration
+                        .as_ref()
+                        .is_none_or(|area| area.opacity(point) < 0.04)
+            })
+    }
+
+    fn cell(&self, column: usize, row: usize) -> [Option<usize>; 4] {
+        let first = row * self.columns + column;
+        [
+            self.corners[first],
+            self.corners[first + 1],
+            self.corners[first + self.columns + 1],
+            self.corners[first + self.columns],
+        ]
+    }
+
+    fn owner(&self, claim: usize) -> Option<FactionId> {
+        self.facts.claims[claim].owner
+    }
+
+    fn is_land(&self, point: Vec2) -> bool {
+        let Some(land) = self.ctx.ground.land() else {
+            return false;
+        };
+        let local = point / self.facts.extent;
+        match self.facts.window {
+            None => land.is_broadly_land(local.to_array()),
+            // Older layouts give regions their own unrelated coordinates.
+            Some(_) if !follows_country(self.ctx) => true,
+            Some(window) => {
+                land.is_broadly_land([window.x + local.x * window.w, window.y + local.y * window.h])
+            }
+        }
+    }
+
+    fn borders(&self) -> Vec<Border> {
+        let mut borders = Vec::new();
+        for row in 0..self.rows - 1 {
+            for column in 0..self.columns - 1 {
+                let [Some(a), Some(b), Some(c), Some(d)] = self.cell(column, row) else {
+                    continue;
+                };
+                let claims = [a, b, c, d];
+                let owners = claims.map(|claim| self.owner(claim));
+                if owners.iter().all(|owner| *owner == owners[0]) {
+                    continue;
+                }
+                let points = [
+                    corner(column, row),
+                    corner(column + 1, row),
+                    corner(column + 1, row + 1),
+                    corner(column, row + 1),
+                ];
+                // Clockwise round the cell, each crossing leaves one owner for the next.
+                let crossings: Vec<(Vec2, usize, usize)> = (0..4)
+                    .filter(|edge| owners[*edge] != owners[(edge + 1) % 4])
+                    .map(|edge| {
+                        let next = (edge + 1) % 4;
+                        let (from, to) = (claims[edge], claims[next]);
+                        (
+                            self.crossing(points[edge], points[next], from, to),
+                            from,
+                            to,
+                        )
+                    })
+                    .collect();
+                let color = |claim: usize| self.facts.claims[claim].color;
+                if let [(start, from, to), (end, ..)] = crossings[..] {
+                    self.add(&mut borders, start, end, color(to), color(from));
+                } else {
+                    let middle =
+                        crossings.iter().map(|(at, ..)| *at).sum::<Vec2>() / crossings.len() as f32;
+                    for (start, from, to) in crossings {
+                        self.add(&mut borders, start, middle, color(to), color(from));
+                    }
+                }
+            }
+        }
+        borders
+    }
+
+    /// Where two claims are equally near along one cell edge.
+    fn crossing(&self, start: Vec2, end: Vec2, from: usize, to: usize) -> Vec2 {
+        let lead = |point: Vec2| {
+            let point = bend(point);
+            self.facts.claims[to].at.distance_squared(point)
+                - self.facts.claims[from].at.distance_squared(point)
+        };
+        let (before, after) = (lead(start), lead(end));
+        let share = before / (before - after).max(f32::EPSILON);
+        start.lerp(end, share.clamp(0.0, 1.0))
+    }
+
+    fn add(&self, borders: &mut Vec<Border>, start: Vec2, end: Vec2, left: Color, right: Color) {
+        if start.distance_squared(end) > 0.01 && self.is_land((start + end) * 0.5) {
+            borders.push(Border {
+                start,
+                end,
+                left,
+                right,
+            });
+        }
+    }
+
+    /// Faint owner colour over land, as one picture stretched across the map.
+    fn tint(&self) -> Texture2D {
+        let height = (f32::from(TINT_WIDTH) * self.facts.extent.y / self.facts.extent.x) as u16;
+        let scale = self.facts.extent.x / f32::from(TINT_WIDTH);
+        let mut image = Image::gen_image_color(TINT_WIDTH, height, BLANK);
+        for (index, pixel) in image.get_image_data_mut().iter_mut().enumerate() {
+            let (x, y) = (
+                index % usize::from(TINT_WIDTH),
+                index / usize::from(TINT_WIDTH),
+            );
+            let point = (vec2(x as f32, y as f32) + 0.5) * scale;
+            let cell = self.cell(
+                ((point.x / STEP) as usize).min(self.columns - 2),
+                ((point.y / STEP) as usize).min(self.rows - 2),
+            );
+            // Cells wholly inside one claim, or outside them all, need no search.
+            let claim = if cell.iter().all(|claim| *claim == cell[0]) {
+                cell[0]
+            } else {
+                self.claim_at(point)
+            };
+            let Some(claim) = claim else {
                 continue;
             };
-            let x = column as f32 * step;
-            let y = row as f32 * step;
-            if column + 1 < columns {
-                let right = cells[row * columns + column + 1].filter(|other| *other != owner);
-                if let Some(other) = right {
-                    borders.push(Border {
-                        start: vec2(x + step, y),
-                        end: vec2(x + step, y + step),
-                        normal: vec2(1.0, 0.0),
-                        first_owner: owner,
-                        second_owner: other,
-                    });
-                }
-            }
-            if row + 1 < rows {
-                if let Some(other) =
-                    cells[(row + 1) * columns + column].filter(|other| *other != owner)
-                {
-                    borders.push(Border {
-                        start: vec2(x, y + step),
-                        end: vec2(x + step, y + step),
-                        normal: vec2(0.0, 1.0),
-                        first_owner: owner,
-                        second_owner: other,
-                    });
-                }
+            if self.owner(claim).is_some() && self.is_land(point) {
+                *pixel = with_alpha(self.facts.claims[claim].color, TINT_ALPHA).into();
             }
         }
-    }
-    borders
-}
-
-fn draw_border_shadow(borders: &[Border]) {
-    for chunk in borders.chunks(MAX_BORDER_QUADS) {
-        let mut mesh = empty_mesh();
-        for border in chunk {
-            append_stroke(
-                &mut mesh,
-                border.start,
-                border.end,
-                BORDER_SHADOW_WIDTH,
-                with_alpha(INK, BORDER_SHADOW_ALPHA),
-            );
-        }
-        draw_mesh(&mesh);
+        let texture = Texture2D::from_image(&image);
+        texture.set_filter(FilterMode::Linear);
+        texture
     }
 }
 
-fn draw_border_rails(ctx: &Context<'_>, borders: &[Border], first_side: bool) {
-    for chunk in borders.chunks(MAX_BORDER_QUADS) {
-        let mut mesh = empty_mesh();
-        for border in chunk {
-            let (owner, direction) = if first_side {
-                (border.first_owner, -1.0)
-            } else {
-                (border.second_owner, 1.0)
-            };
-            let offset = border.normal * (direction * BORDER_RAIL_OFFSET);
-            append_stroke(
-                &mut mesh,
-                border.start + offset,
-                border.end + offset,
-                BORDER_RAIL_WIDTH,
-                faction_color(ctx, owner),
-            );
-        }
-        draw_mesh(&mesh);
-    }
+fn corner(column: usize, row: usize) -> Vec2 {
+    vec2(column as f32, row as f32) * STEP
 }
 
-fn empty_mesh() -> Mesh {
-    Mesh {
-        vertices: Vec::new(),
-        indices: Vec::new(),
-        texture: None,
-    }
+/// Borders wander a little, as surveyed country does.
+fn bend(point: Vec2) -> Vec2 {
+    let shift = |seed: u32| {
+        seeded_gradient(seed, point.x / 210.0, point.y / 210.0)
+            + seeded_gradient(seed ^ 1, point.x / 80.0, point.y / 80.0) * 0.35
+    };
+    point + vec2(shift(41), shift(43)) * 14.0
 }
 
-fn append_stroke(mesh: &mut Mesh, start: Vec2, end: Vec2, width: f32, color: Color) {
-    let direction = (end - start).normalize();
-    let half_width = vec2(-direction.y, direction.x) * (width * 0.5);
-    let index = mesh.vertices.len() as u16;
-    for point in [
-        start + half_width,
-        end + half_width,
-        end - half_width,
-        start - half_width,
-    ] {
-        mesh.vertices
-            .push(Vertex::new(point.x, point.y, 0.0, 0.0, 0.0, color));
-    }
-    mesh.indices
-        .extend([index, index + 1, index + 2, index, index + 2, index + 3]);
-}
-
-fn known_land(
-    ctx: &Context<'_>,
-    exploration: Option<&MapExploration>,
-    point: Vec2,
-    step: f32,
-) -> bool {
-    let margin = step * 0.5;
-    [
-        vec2(-margin, -margin),
-        vec2(margin, -margin),
-        vec2(margin, margin),
-        vec2(-margin, margin),
-    ]
-    .into_iter()
-    .all(|offset| {
-        let sample = point + offset;
-        exploration.is_none_or(|area| area.opacity(sample) < 0.04)
-            && (ctx.navigation.scope() != MapScope::World
-                || ctx.data.map.is_atlas_land([
-                    sample.x / ctx.view.extent().x,
-                    sample.y / ctx.view.extent().y,
-                ]))
-    })
+fn follows_country(ctx: &Context<'_>) -> bool {
+    ctx.campaign_view
+        .is_some_and(|view| view.world.layout_revision >= 5)
 }
 
 fn claims(ctx: &Context<'_>) -> Vec<Claim> {
     let (Some(view), Some(overview)) = (ctx.campaign_view, ctx.overview) else {
         return Vec::new();
+    };
+    let claim = |position, owner, known| Claim {
+        at: ctx.view.normalized_world(position),
+        owner,
+        color: faction_color(ctx, owner),
+        known,
     };
     match ctx.navigation.scope() {
         MapScope::World => view
@@ -238,11 +353,11 @@ fn claims(ctx: &Context<'_>) -> Vec<Claim> {
             .iter()
             .filter_map(|marker| {
                 let summary = overview.markers.get(&marker.id)?;
-                Some(Claim {
-                    at: ctx.view.normalized_world(marker.position),
-                    owner: summary.political_owner,
-                    known: summary.political_known,
-                })
+                Some(claim(
+                    marker.position,
+                    summary.political_owner,
+                    summary.political_known,
+                ))
             })
             .collect(),
         MapScope::Region(region) => view
@@ -252,11 +367,11 @@ fn claims(ctx: &Context<'_>) -> Vec<Claim> {
             .filter_map(|site| {
                 let summary = overview.sites.get(&site)?;
                 let position = view.world.region_site_position(region, site)?;
-                Some(Claim {
-                    at: ctx.view.normalized_world(position),
-                    owner: summary.controller,
-                    known: view.known_sites.contains(&site),
-                })
+                Some(claim(
+                    position,
+                    summary.controller,
+                    view.known_sites.contains(&site),
+                ))
             })
             .collect(),
     }

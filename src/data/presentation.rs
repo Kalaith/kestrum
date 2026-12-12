@@ -28,7 +28,6 @@ pub struct PresentationData {
     #[serde(skip)]
     pub map: MapPresentation,
     pub game_id: String,
-    pub map_path: String,
     pub font_path: String,
     pub body_font_path: String,
     pub start_year: u32,

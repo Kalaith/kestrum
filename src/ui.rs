@@ -6,6 +6,7 @@ mod battle;
 mod battlefield;
 mod campaign_end;
 mod components;
+mod ground;
 mod history;
 mod kingdom;
 mod menus;
@@ -49,6 +50,7 @@ pub use atlas::map_controls_contain;
 pub use battle::{BattleTab, BattleView};
 pub use battlefield::{BattlefieldAction, BattlefieldView, TacticEdit};
 pub use components::style_shared_menus;
+pub use ground::{region_window, GroundArt};
 pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCREEN};
 pub use kingdom::{KingdomIntent, KingdomView, KINGDOM_PAGE_SIZE};
 pub use menus::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
@@ -77,7 +79,7 @@ pub use siege::{SiegeExit, SiegeMode, SiegePanel, SIEGE_PAGE_SIZE};
 pub use threat::{ThreatPanel, ThreatStage, THREAT_PAGE_SIZE};
 pub use tutorial::{bounds as tutorial_bounds, draw as draw_tutorial};
 pub use typography::prepare_dynamic_text;
-pub use world::{banner_visible, important_target};
+pub use world::{banner_visible, important_target, PoliticalInk};
 pub use world::{
     map_control_contains as map_status_control_contains, map_receipt_group, map_status_layout,
     MapStatusInput,
@@ -360,6 +362,8 @@ impl UiAction {
 
 #[derive(Clone, Copy)]
 pub struct Context<'a> {
+    pub ground: &'a GroundArt,
+    pub political_ink: &'a PoliticalInk,
     pub viewport: &'a macroquad_toolkit::ui::VirtualUi,
     pub portraits: &'a crate::game::portraits::PortraitCache,
     pub notifications: &'a NotificationSession,

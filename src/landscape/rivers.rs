@@ -3,7 +3,7 @@
 
 use super::{
     field::{smoothstep, Field},
-    of_kind, polyline, shape, Road, ASPECT,
+    of_kind, pause, polyline, shape, Road, ASPECT,
 };
 use crate::data::world::{TerrainFeature, TerrainFeatureKind};
 use macroquad::prelude::{vec2, Vec2};
@@ -34,7 +34,7 @@ pub(super) struct River {
     lake: bool,
 }
 
-pub(super) fn trace(
+pub(super) async fn trace(
     seed: u32,
     height: &Field,
     shore: &Field,
@@ -53,14 +53,14 @@ pub(super) fn trace(
             lines.push(vec![bridge - across * 0.012, bridge + across * 0.012]);
         }
     }
-    let survey = Survey::new(seed, height, shore, road);
+    let survey = Survey::new(seed, height, shore, road).await;
     let mut rivers: Vec<River> = Vec::new();
     for mut line in lines {
         let (Some(first), Some(last)) = (line.first().copied(), line.last().copied()) else {
             continue;
         };
-        let from_first = survey.walk(first, &rivers, &line, Goal::Mouth);
-        let from_last = survey.walk(last, &rivers, &line, Goal::Mouth);
+        let from_first = survey.walk(first, &rivers, &line, Goal::Mouth).await;
+        let from_last = survey.walk(last, &rivers, &line, Goal::Mouth).await;
         let reversed = match (&from_first, &from_last) {
             (Some((a, _)), Some((b, _))) => a < b,
             (Some(_), None) => true,
@@ -74,50 +74,92 @@ pub(super) fn trace(
         };
         let mut points: Vec<Vec2> = survey
             .walk(line[0], &rivers, &line, Goal::Source)
+            .await
             .map(|(_, path)| path.into_iter().skip(1).rev().collect())
             .unwrap_or_default();
         points.extend(&line);
         let lake = mouth.is_none();
         points.extend(mouth.into_iter().flat_map(|(_, path)| path).skip(1));
-        rivers.push(River {
-            points: survey.meander(&shape::smooth(&points, 3)),
-            lake,
+        let mut points = survey.meander(&shape::smooth(&points, 3));
+        // Meandering moves the end off the river it joins; lead it back.
+        let joined = points.last().and_then(|end| {
+            rivers
+                .iter()
+                .filter_map(|river| shape::nearest(*end, &river.points))
+                .min_by(|a, b| a.distance(*end).total_cmp(&b.distance(*end)))
+                .filter(|meeting| meeting.distance(*end) < 0.016)
         });
+        if let Some(meeting) = joined.filter(|_| !lake) {
+            let clear = meeting.distance(*points.last().unwrap_or(&meeting)) + 0.004;
+            while points.len() > 2 && points.last().is_some_and(|at| at.distance(meeting) < clear) {
+                points.pop();
+            }
+            points.push(meeting);
+        }
+        rivers.push(River { points, lake });
     }
     rivers
 }
 
+/// Distances to what water must leave dry.
+pub(super) struct Banks {
+    /// Roads away from their bridges.
+    pub road: Field,
+    pub place: Field,
+}
+
+impl Banks {
+    /// How far water at this point would intrude; positive where it may not flow.
+    fn intrusion(&self, at: Vec2) -> f32 {
+        (0.0021 - self.road.near(at)).max(0.0032 - self.place.near(at))
+    }
+}
+
 /// Negative inside rivers and lakes.
 ///
-/// `dry` is the distance to places and to roads away from their bridges. Water
-/// never covers those, even where that pinches a channel into a ford.
-pub(super) fn water_distance(seed: u32, rivers: &[River], dry: &Field, roads: &[Road]) -> Field {
+/// Where a road crosses without a bridge the channel narrows to a low causeway,
+/// no wider than the road needs.
+pub(super) async fn water_distance(
+    seed: u32,
+    rivers: &[River],
+    banks: &Banks,
+    roads: &[Road],
+) -> Field {
     const REACH: f32 = 0.03;
     let mut fresh = Field::filled(REACH);
     for river in rivers {
-        let length: f32 = river.points.windows(2).map(|p| p[0].distance(p[1])).sum();
         let mut run = 0.0;
         for pair in river.points.windows(2) {
             run += pair[0].distance(pair[1]);
-            let half_width = 0.0009 + 0.0018 * (run / length.max(0.001)).sqrt();
-            fresh.stamp(pair, REACH, |_, distance, value| {
-                value.min(distance - half_width)
-            });
+            // Breadth follows the distance flowed, so short brooks stay brooks.
+            let half_width = 0.0008 + 0.0019 * (run / 0.40).min(1.0).sqrt();
+            fresh
+                .stamp(pair, REACH, |_, distance, value| {
+                    value.min(distance - half_width)
+                })
+                .await;
         }
         if let Some(end) = river.points.last().filter(|_| river.lake) {
-            fresh.stamp(&[*end], REACH, |at, distance, value| {
-                let ragged = 1.0 + 0.45 * seeded_fractal(seed ^ 61, at.x * 70.0, at.y * 70.0, 3);
-                value.min(distance - 0.010 * ragged)
-            });
+            fresh
+                .stamp(&[*end], REACH, |at, distance, value| {
+                    let ragged =
+                        1.0 + 0.45 * seeded_fractal(seed ^ 61, at.x * 70.0, at.y * 70.0, 3);
+                    value.min(distance - 0.010 * ragged)
+                })
+                .await;
         }
     }
-    fresh.apply(|at, value| value.max(0.0030 - dry.near(at)));
+    fresh
+        .apply(|at, value| value.max(banks.intrusion(at)))
+        .await;
     // Every bridge keeps a channel to span, whatever the banks beside it need.
     for (bridge, across) in crossings(roads) {
         let channel = [bridge - across * 0.004, bridge + across * 0.004];
-        fresh.stamp(&channel, 0.008, |at, distance, value| {
-            value.min((distance - 0.0024).max(0.0017 - dry.near(at)))
-        });
+        fresh
+            .stamp(&channel, 0.008, |at, distance, value| {
+                value.min((distance - 0.0024).max(banks.intrusion(at) - 0.0010))
+            })
+            .await;
     }
     fresh
 }
@@ -176,24 +218,32 @@ struct Survey<'a> {
 }
 
 impl<'a> Survey<'a> {
-    fn new(seed: u32, height: &Field, shore: &Field, road: &'a Field) -> Self {
-        let read = |value: &dyn Fn(Vec2) -> f32| {
-            (0..(COLUMNS * ROWS) as usize)
-                .map(|index| value(center(index)))
-                .collect::<Vec<f32>>()
-        };
-        Self {
+    async fn new(seed: u32, height: &Field, shore: &Field, road: &'a Field) -> Self {
+        let mut survey = Self {
             seed,
             road,
-            clearance: read(&|at| road.at(at)),
-            height: read(&|at| height.at(at)),
-            shore: read(&|at| shore.at(at)),
-            wander: read(&|at| seeded_fractal(seed ^ 83, at.x * 34.0, at.y * 34.0, 3)),
+            clearance: Vec::new(),
+            height: Vec::new(),
+            shore: Vec::new(),
+            wander: Vec::new(),
+        };
+        for row in 0..ROWS {
+            for index in (row * COLUMNS) as usize..((row + 1) * COLUMNS) as usize {
+                let at = center(index);
+                survey.clearance.push(road.at(at));
+                survey.height.push(height.at(at));
+                survey.shore.push(shore.at(at));
+                survey
+                    .wander
+                    .push(seeded_fractal(seed ^ 83, at.x * 34.0, at.y * 34.0, 3));
+            }
+            pause().await;
         }
+        survey
     }
 
     /// Cheapest walk from `start` that crosses no dry road, with its cost.
-    fn walk(
+    async fn walk(
         &self,
         start: Vec2,
         rivers: &[River],
@@ -212,7 +262,12 @@ impl<'a> Survey<'a> {
         let origin = cell(start);
         let mut queue = BinaryHeap::from([Reverse((0_u32, origin))]);
         best[origin] = 0;
+        let mut visited = 0_u32;
         while let Some(Reverse((cost, index))) = queue.pop() {
+            visited += 1;
+            if visited.is_multiple_of(1024) {
+                pause().await;
+            }
             if cost > best[index] {
                 continue;
             }

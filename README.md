@@ -212,7 +212,7 @@ destination-tap movement. M01A establishes useful working and overview scales
 with smaller unselected symbols and fewer full cards. M02 keeps common actions,
 remaining routes, work and seasonal consequences in that context.
 Known political borders show each kingdom's color on its own side of a dark
-outline. They retain the existing fog rules and world atlas shoreline mask.
+outline. They retain the existing fog rules and follow the generated shoreline.
 
 The border-access correction keeps the selected army's next decision beside
 the map: Enter Region exposes local attack targets without losing its route.
@@ -386,7 +386,7 @@ hidden and omit fullscreen/visible options.
 - `assets/data/game_config.json`: save identity, asset paths, timing and atlas label placement.
 - `assets/data/game_text.json`: title copy, season names, geography names and interface text moved from `game_config.json`.
 - Other files in `assets/data/`: setup, balance, world layout and scenarios.
-- `assets/art/kestrum_atlas.png`: original atlas generated with OpenAI ImageGen.
+- `src/landscape.rs`: the country and regional ground, generated at load from the world layout and `assets/data/landscape.json`.
 - `assets/fonts/`: Cinzel (SIL OFL) and DejaVu Sans (Bitstream Vera license).
 - `catalog_thumbnail.png`: stable publishing thumbnail.
 

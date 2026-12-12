@@ -11,6 +11,8 @@ impl Game {
     ) -> ui::Context<'a> {
         ui::Context {
             viewport,
+            ground: &self.ground,
+            political_ink: &self.political_ink,
             portraits: &self.portraits,
             notifications: &self.notifications,
             notification_projection: self.notification_projection.as_ref(),

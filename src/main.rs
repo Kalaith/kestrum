@@ -22,7 +22,7 @@ async fn main() {
             loop {
                 clear_background(BLACK);
                 draw_text(
-                    "Kestrum could not load its atlas. Please reload the game.",
+                    "Kestrum could not load its files. Please reload the game.",
                     30.0,
                     60.0,
                     25.0,

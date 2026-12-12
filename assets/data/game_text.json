@@ -809,6 +809,7 @@
     "step_npc": "Step",
     "load_legacy": "Open Old Atlas",
     "legacy_phase": "Empty-atlas campaign",
+    "drawing_land": "Surveying the land…",
     "save_player_only": "Save during your orders",
     "legacy_read_only": "The old atlas is read-only. Start New Game for a strategic campaign.",
     "cancel": "Cancel",

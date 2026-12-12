@@ -9,38 +9,6 @@ use kestrum::{
     state::construction::Focus,
 };
 
-pub(super) fn draw_background(ctx: &Context<'_>) -> bool {
-    if active_city(ctx).is_none() {
-        return false;
-    }
-    let bounds = ctx.view.bounds();
-    draw_rectangle(
-        0.0,
-        0.0,
-        bounds.w,
-        bounds.h,
-        Color::new(0.17, 0.25, 0.20, 1.0),
-    );
-    let zoom = ctx.view.camera.zoom().clamp(0.8, 1.6);
-    for (position, width, height, shade) in [
-        ([0.24, 0.29], 380.0, 180.0, 0.045),
-        ([0.76, 0.34], 460.0, 230.0, 0.035),
-        ([0.31, 0.78], 520.0, 240.0, 0.04),
-        ([0.82, 0.77], 360.0, 190.0, 0.03),
-    ] {
-        let at = ctx.view.project_normalized(position);
-        draw_ellipse(
-            at.x,
-            at.y,
-            width * zoom,
-            height * zoom,
-            0.0,
-            Color::new(0.55, 0.57, 0.35, shade),
-        );
-    }
-    true
-}
-
 pub(super) fn draw(ctx: &Context<'_>) {
     let Some(region) = active_city(ctx) else {
         return;

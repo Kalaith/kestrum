@@ -17,6 +17,7 @@ mod history;
 mod history_capture;
 mod kingdom;
 mod kingdom_capture;
+mod land;
 mod m02_capture;
 mod m03_capture;
 mod m03_expansion_capture;
@@ -69,6 +70,10 @@ pub struct Game {
     state: GameState,
     preferences: Preferences,
     assets: AssetManager,
+    ground: ui::GroundArt,
+    political_ink: ui::PoliticalInk,
+    /// Whose geography `ground` was last matched to; no campaign is the title.
+    ground_campaign: Option<kestrum::state::CampaignId>,
     portraits: portraits::PortraitCache,
     notifications: ui::NotificationSession,
     notification_projection: Option<kestrum::state::notifications::NotificationProjection>,
@@ -157,6 +162,10 @@ impl Game {
         for error in portraits.asset_errors() {
             warn!("Portrait asset unavailable: {error}");
         }
+        let ground = ui::GroundArt::new(
+            kestrum::landscape::LandscapeRules::load()?,
+            kestrum::landscape::LandPlan::from_layout(&data.current_layout()?),
+        );
         let setup = ui::SetupView {
             seed: data.production_layout.default_seed,
             factions: data.rules.default_factions,
@@ -208,6 +217,9 @@ impl Game {
             observer_return: None,
             data,
             assets,
+            ground,
+            political_ink: ui::PoliticalInk::default(),
+            ground_campaign: None,
             portraits,
             notifications: ui::NotificationSession::default(),
             notification_projection: None,
@@ -556,6 +568,7 @@ impl Game {
         }
         self.clamp_pages();
         self.kingdom_events();
+        self.progress_land(&viewport, pointer);
         let action = self.draw_frame(&viewport, pointer);
         end_virtual_ui_frame();
         if let Some(action) = action {

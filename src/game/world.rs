@@ -243,6 +243,7 @@ impl Game {
             return Some(UiAction::FocusMapGroup(group.focus, group.zoom));
         }
         let selected = self.navigation.selection();
+        let folded = self.navigation.folded(world, &self.view);
         let groups = self.navigation.place_groups(world, &self.view);
         self.navigation
             .targets(world, &self.view)
@@ -250,7 +251,7 @@ impl Game {
             .filter(|target| {
                 target.bounds().contains(origin)
                     && target.bounds().contains(release)
-                    && ui::important_target(self.overview.as_ref(), selected, target.selection)
+                    && !folded.contains(&target.selection)
                     && !panel.is_some_and(|panel| {
                         panel.contains(target.center) && selected != Some(target.selection)
                     })

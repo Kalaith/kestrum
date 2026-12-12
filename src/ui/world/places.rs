@@ -62,6 +62,7 @@ fn scene(ctx: &Context<'_>) -> Vec<(Vec2, Look)> {
         bounds.h + reach.h,
     );
     let world = &campaign.world;
+    let folded = ctx.navigation.folded(world, ctx.view);
     let selections: Vec<_> = match ctx.navigation.scope() {
         MapScope::World => world
             .markers
@@ -81,6 +82,7 @@ fn scene(ctx: &Context<'_>) -> Vec<(Vec2, Look)> {
         .into_iter()
         .filter_map(|(selection, at)| Some((selection, ctx.view.project_normalized(at?))))
         .filter(|(_, at)| sight.contains(*at))
+        .filter(|(selection, _)| !folded.contains(selection))
         .filter_map(|(selection, at)| Some((at, look(ctx, selection)?)))
         .collect()
 }
@@ -115,7 +117,7 @@ pub(super) fn look(ctx: &Context<'_>, selection: MapSelection) -> Option<Look> {
         Scale::Local => zoom,
         // Country buildings are symbols: they grow more slowly than the ground.
         Scale::Country if ctx.view.band() != MapScaleBand::Overview => zoom.powf(0.72),
-        Scale::Country if capital || place.stage >= Habitation::City => 0.62,
+        Scale::Country if capital || place.stage >= Habitation::Village => 0.62,
         Scale::Country => return None,
     };
     Some(Look { place, scale })

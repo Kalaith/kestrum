@@ -34,8 +34,11 @@ pub(super) fn draw_grounded(ctx: &Context<'_>, exploration: Option<&MapExplorati
     places::draw_fields(ctx);
     routes::draw_roads(ctx, exploration);
     if let Some(campaign) = ctx.campaign_view {
+        let folded = ctx.navigation.folded(&campaign.world, ctx.view);
         for target in ctx.navigation.targets(&campaign.world, ctx.view) {
-            symbols::ring(ctx, &target);
+            if !folded.contains(&target.selection) {
+                symbols::ground_mark(ctx, &target);
+            }
         }
     }
     places::draw(ctx);
@@ -55,6 +58,7 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
     let world = &campaign.world;
     let targets = ctx.navigation.targets(world, ctx.view);
     let groups = ctx.navigation.place_groups(world, ctx.view);
+    let folded = ctx.navigation.folded(world, ctx.view);
     let panel = if super::is_open_for_map(ctx) {
         super::notification_reserved_rects(
             ctx.view.bounds(),
@@ -82,42 +86,19 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
         }) {
             continue;
         }
-        if groups
-            .iter()
-            .any(|group| group.selections.contains(&target.selection))
-            && !important_target(ctx.overview, ctx.navigation.selection(), target.selection)
-        {
+        if folded.contains(&target.selection) {
             continue;
         }
         symbols::draw_target(ctx, target);
         movement_cost(ctx, target);
-        symbols::danger(ctx, target);
-    }
-    for group in &groups {
-        if panel.is_some_and(|panel| panel.overlaps(&group.bounds())) {
-            continue;
-        }
-        let at = group.center;
-        draw_circle(at.x, at.y, 15.0, INK);
-        draw_circle_lines(at.x, at.y, 18.0, 1.5, BRASS);
-        centered(
-            ctx,
-            &group.selections.len().to_string(),
-            at + vec2(0.0, 6.0),
-            17.0,
-            CREAM,
-        );
+        let group = groups.iter().find(|group| group.lead == target.selection);
+        symbols::danger(ctx, target, group);
     }
     armies::draw(ctx, panel);
     status::draw(ctx, &status);
     let label_targets: Vec<_> = targets
         .into_iter()
-        .filter(|target| {
-            important_target(ctx.overview, ctx.navigation.selection(), target.selection)
-                || !groups
-                    .iter()
-                    .any(|group| group.selections.contains(&target.selection))
-        })
+        .filter(|target| !folded.contains(&target.selection))
         .collect();
     labels::draw(
         ctx,
@@ -130,28 +111,6 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
 
 pub fn map_status_action(ctx: &Context<'_>) -> Option<UiAction> {
     status::action(ctx)
-}
-
-/// Capital, danger and selection stay visible inside a crowded place group.
-/// Input uses this same rule before focusing a group from its visible member.
-pub fn important_target(
-    overview: Option<&kestrum::engine::MapOverview>,
-    selected: Option<MapSelection>,
-    selection: MapSelection,
-) -> bool {
-    if selected == Some(selection) {
-        return true;
-    }
-    overview.is_some_and(|overview| match selection {
-        MapSelection::Marker(id) => overview
-            .markers
-            .get(&id)
-            .is_some_and(|summary| summary.capital || summary.danger.any()),
-        MapSelection::Site(id) => overview
-            .sites
-            .get(&id)
-            .is_some_and(|summary| summary.capital || summary.danger.any()),
-    })
 }
 
 fn movement_cost(ctx: &Context<'_>, target: &MapTarget) {

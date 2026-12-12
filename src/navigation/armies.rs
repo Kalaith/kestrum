@@ -76,10 +76,16 @@ impl MapNavigation {
         armies: &[Army],
     ) -> Vec<ArmyTarget> {
         let targets = self.targets(world, view);
+        let folded = self.folded(world, view);
+        let standards = targets
+            .iter()
+            .filter(|target| self.rank(world, target.selection).0);
+        // A capital flies its standard above it; folded places take no room.
         let occupied: Vec<_> = targets
             .iter()
+            .filter(|target| !folded.contains(&target.selection))
             .map(MapTarget::bounds)
-            .chain(self.place_groups(world, view).iter().map(MapGroup::bounds))
+            .chain(standards.map(MapTarget::standard_bounds))
             .collect();
         let mut groups: Vec<(Vec<ArmyId>, Vec<SiteId>, Vec2, usize)> = Vec::new();
         for target in &targets {

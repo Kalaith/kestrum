@@ -23,6 +23,13 @@ impl Game {
             if let Some(overview) = &mut self.overview {
                 engine::notifications::extend_attention(campaign, overview);
             }
+            if let Some(projection) = &self.projection {
+                let capitals = projection
+                    .factions
+                    .iter()
+                    .filter_map(|faction| faction.capital);
+                self.navigation.set_capitals(capitals);
+            }
             self.projection_revision = Some(revision);
         }
         if let (kestrum::navigation::MapScope::Region(region), Some(projection)) =

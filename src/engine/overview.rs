@@ -28,7 +28,7 @@ impl MapDanger {
         self.count() > 0
     }
 
-    fn include(&mut self, other: Self) {
+    pub fn include(&mut self, other: Self) {
         self.threats += other.threats;
         self.sieges += other.sieges;
         self.hostile_contacts += other.hostile_contacts;

@@ -3,6 +3,8 @@
 use super::*;
 use kestrum::{
     data::world::{MarkerId, MarkerLocation},
+    engine::MapDanger,
+    navigation::MapGroup,
     scenery::Crest,
 };
 
@@ -48,41 +50,29 @@ fn footing(ctx: &Context<'_>, selection: MapSelection) -> Vec2 {
     places::look(ctx, selection).map_or(DOT, |look| look.footing())
 }
 
-/// A ring on the ground in the owner's colour, beneath the buildings.
-pub(super) fn ring(ctx: &Context<'_>, target: &MapTarget) {
-    let Some(standing) = standing(ctx, target.selection) else {
+/// Beneath the buildings: the chosen place, and a dark plate in high contrast.
+/// Ownership is left to borders and standards, so the land stays uncluttered.
+pub(super) fn ground_mark(ctx: &Context<'_>, target: &MapTarget) {
+    let selected = ctx.navigation.selection() == Some(target.selection);
+    if !selected && !ctx.preferences.high_contrast {
         return;
-    };
+    }
     let Some(look) = places::look(ctx, target.selection) else {
         return;
     };
-    let bounds = ctx.view.bounds();
-    let footing = look.footing() + 3.0;
-    let oval = |grow: f32| -> Vec<Vec2> {
-        (0..=40)
-            .map(|step| {
-                let angle = std::f32::consts::TAU * step as f32 / 40.0;
-                target.center + vec2(angle.cos(), angle.sin()) * (footing + grow)
-            })
-            .collect()
-    };
+    let at = target.center;
+    let footing = look.footing() + 5.0;
     if ctx.preferences.high_contrast {
-        let size = footing + 2.0;
         let ink = Color::new(INK.r, INK.g, INK.b, 0.82);
-        draw_ellipse(target.center.x, target.center.y, size.x, size.y, 0.0, ink);
+        draw_ellipse(at.x, at.y, footing.x, footing.y, 0.0, ink);
     }
-    let color = faction_color(ctx, standing.owner);
-    let (width, alpha) = match standing.owner {
-        Some(_) => (3.2, 1.0),
-        None => (1.6, 0.55),
-    };
-    let ink = Color::new(INK.r, INK.g, INK.b, 0.72 * alpha);
-    routes::stroke(bounds, &oval(0.0), width + 2.6, ink);
-    let color = Color::new(color.r, color.g, color.b, alpha);
-    routes::stroke(bounds, &oval(0.0), width, color);
-    if ctx.navigation.selection() == Some(target.selection) {
-        routes::stroke(bounds, &oval(6.0), 5.0, INK);
-        routes::stroke(bounds, &oval(6.0), 2.6, CREAM);
+    if selected {
+        let oval: Vec<Vec2> = (0..=40)
+            .map(|step| std::f32::consts::TAU * step as f32 / 40.0)
+            .map(|angle| at + vec2(angle.cos(), angle.sin()) * footing)
+            .collect();
+        routes::stroke(ctx.view.bounds(), &oval, 5.0, INK);
+        routes::stroke(ctx.view.bounds(), &oval, 2.6, CREAM);
     }
 }
 
@@ -102,7 +92,7 @@ pub(super) fn draw_target(ctx: &Context<'_>, target: &MapTarget) {
     if let MapSelection::Marker(id) = target.selection {
         region_pips(ctx, at, id);
     }
-    if ctx.navigation.scope() != MapScope::World {
+    if ctx.navigation.scope() != MapScope::World && ctx.view.band() == MapScaleBand::Detail {
         site_role(ctx, target);
     }
     control_marks(ctx, target, &standing);
@@ -129,7 +119,7 @@ fn region_pips(ctx: &Context<'_>, at: Vec2, id: MarkerId) {
     {
         badge(ctx, at + vec2(-footing.x, footing.y), "?", MUTED);
     }
-    if ctx.view.band() == MapScaleBand::Overview {
+    if ctx.view.band() != MapScaleBand::Detail {
         return;
     }
     let owners = view
@@ -245,15 +235,21 @@ fn emblem(ctx: &Context<'_>, owner: Option<FactionId>) -> Option<Emblem> {
         .map(|faction| faction.emblem)
 }
 
-pub(super) fn danger(ctx: &Context<'_>, target: &MapTarget) {
+/// Known danger here, or anywhere in the vicinity this place stands for.
+pub(super) fn danger(ctx: &Context<'_>, target: &MapTarget, group: Option<&MapGroup>) {
     let Some(overview) = ctx.overview else {
         return;
     };
-    let danger = match target.selection {
-        MapSelection::Marker(id) => overview.markers.get(&id).map(|summary| summary.danger),
-        MapSelection::Site(id) => overview.sites.get(&id).map(|summary| summary.danger),
-    };
-    if let Some(danger) = danger.filter(|danger| danger.any()) {
+    let mut danger = MapDanger::default();
+    let alone = [target.selection];
+    for selection in group.map_or(&alone[..], |group| &group.selections) {
+        let known = match selection {
+            MapSelection::Marker(id) => overview.markers.get(id).map(|summary| summary.danger),
+            MapSelection::Site(id) => overview.sites.get(id).map(|summary| summary.danger),
+        };
+        danger.include(known.unwrap_or_default());
+    }
+    if danger.any() {
         let footing = footing(ctx, target.selection);
         let at = target.center + vec2(-footing.x - 4.0, -footing.y);
         if danger.sieges > 0 {

@@ -20,7 +20,7 @@ use crate::{
 use macroquad::prelude::{Rect, Vec2};
 
 use macroquad_toolkit::input::gestures::DRAG_THRESHOLD;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const WIDTH: f32 = 1920.0;
 pub const HEIGHT: f32 = 1080.0;
@@ -59,6 +59,11 @@ impl MapTarget {
             MAP_TAP_SIZE,
         )
     }
+
+    /// Room above a capital for the standard it flies.
+    pub fn standard_bounds(&self) -> Rect {
+        Rect::new(self.center.x - 18.0, self.center.y - 78.0, 36.0, 60.0)
+    }
 }
 
 /// Transient presentation state: scope changes never move a campaign entity.
@@ -68,6 +73,7 @@ pub struct MapNavigation {
     selection: Option<MapSelection>,
     world_view: MapView,
     region_views: BTreeMap<MarkerId, MapView>,
+    capitals: BTreeSet<SiteId>,
 }
 
 impl MapNavigation {
@@ -117,7 +123,9 @@ impl MapNavigation {
 
     pub fn reset(&mut self, view: &mut MapView) {
         let bounds = view.bounds();
+        let capitals = std::mem::take(&mut self.capitals);
         *self = Self::configured(&view.settings);
+        self.capitals = capitals;
         *view = self.world_view;
         view.resize(bounds);
     }

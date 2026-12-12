@@ -81,7 +81,7 @@ pub use siege::{SiegeExit, SiegeMode, SiegePanel, SIEGE_PAGE_SIZE};
 pub use threat::{ThreatPanel, ThreatStage, THREAT_PAGE_SIZE};
 pub use tutorial::{bounds as tutorial_bounds, draw as draw_tutorial};
 pub use typography::prepare_dynamic_text;
-pub use world::{banner_visible, important_target, map_subjects, PoliticalInk};
+pub use world::{banner_visible, map_subjects, PoliticalInk};
 pub use world::{
     map_control_contains as map_status_control_contains, map_receipt_group, map_status_layout,
     MapStatusInput,

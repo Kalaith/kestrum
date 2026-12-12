@@ -49,6 +49,16 @@ pub(super) fn draw(
             .into_iter()
             .map(|target| armies::display_bounds(ctx, &target)),
     );
+    let capital = |target: &&MapTarget| match target.selection {
+        MapSelection::Marker(id) => overview.markers.get(&id).is_some_and(|it| it.capital),
+        MapSelection::Site(id) => overview.sites.get(&id).is_some_and(|it| it.capital),
+    };
+    reserved.extend(
+        targets
+            .iter()
+            .filter(capital)
+            .map(MapTarget::standard_bounds),
+    );
     let placed = place_map_labels(
         candidates,
         targets,
@@ -203,9 +213,7 @@ fn candidates(
                 return None;
             }
             let eligible = match ctx.view.band() {
-                MapScaleBand::Overview => {
-                    selected || capital || danger || region || habitation >= Habitation::City
-                }
+                MapScaleBand::Overview => selected || capital || habitation >= Habitation::Village,
                 MapScaleBand::Campaign => {
                     selected
                         || capital
@@ -219,13 +227,7 @@ fn candidates(
             if !eligible {
                 return None;
             }
-            let identity = if capital {
-                format!("{} · {name}", ctx.data.map.text("capital"))
-            } else {
-                name.to_owned()
-            };
-            let fitted_identity =
-                truncate_text_to_width_ex(&identity, 216.0, ctx.body_font(), 18.0);
+            let fitted_identity = truncate_text_to_width_ex(name, 216.0, ctx.body_font(), 18.0);
             let width = measure_text(&fitted_identity, ctx.body_font(), 18, 1.0).width + 14.0;
             names.insert(target.selection, fitted_identity);
             let priority = if selected {

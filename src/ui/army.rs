@@ -154,7 +154,7 @@ impl ArmyView {
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     let campaign = ctx.campaign_view?;
     let site = ctx.army.site.and_then(|id| campaign.world.site(id));
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     let key = match ctx.army.mode {
         ArmyMode::Roster => "armies",
         ArmyMode::Orders => "army_orders",

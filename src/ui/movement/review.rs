@@ -58,14 +58,7 @@ pub(super) fn draw(ctx: &Context<'_>) -> Option<UiAction> {
             18.0,
             color,
         );
-        draw_line(
-            112.0,
-            y + 17.0,
-            1168.0,
-            y + 17.0,
-            1.0,
-            Color::new(0.21, 0.29, 0.25, 1.0),
-        );
+        draw_line(112.0, y + 17.0, 1168.0, y + 17.0, 1.0, CHOSEN);
     }
     review_controls(ctx, preview, page, page_count)
 }

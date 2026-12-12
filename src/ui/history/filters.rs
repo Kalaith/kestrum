@@ -125,7 +125,7 @@ pub(super) fn search(ctx: &Context<'_>) -> Option<UiAction> {
         18.0,
         MUTED,
     );
-    draw_rectangle(154.0, 199.0, 972.0, 62.0, Color::new(0.13, 0.20, 0.19, 1.0));
+    draw_rectangle(154.0, 199.0, 972.0, 62.0, CARD);
     let search = truncate_text_to_width_ex(&ctx.history.search, 930.0, ctx.body_font(), 23.0);
     body(ctx, &search, vec2(174.0, 238.0), 23.0, CREAM);
     match keyboard_keys(

@@ -12,6 +12,7 @@ use kestrum::{
     },
 };
 use macroquad::prelude::*;
+use macroquad_toolkit::colors::with_alpha;
 
 const CONTROL_Y: f32 = 658.0;
 
@@ -148,7 +149,7 @@ pub(super) fn draw(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn draw_header(ctx: &Context<'_>, resolution: &BattleResolution, frame: &BattlePresentationFrame) {
-    draw_rectangle(0.0, 0.0, 1280.0, 80.0, Color::new(0.05, 0.10, 0.11, 0.77));
+    draw_rectangle(0.0, 0.0, 1280.0, 80.0, with_alpha(components::INK, 0.80));
     let attackers: Vec<_> = resolution
         .opening
         .armies
@@ -228,7 +229,13 @@ fn side_summary(ctx: &Context<'_>, groups: &[BattlePresentationGroup], side: Bat
 }
 
 fn draw_round_plaque(ctx: &Context<'_>, round: u32) {
-    draw_rectangle(574.0, 16.0, 132.0, 48.0, Color::new(0.14, 0.19, 0.17, 0.90));
+    draw_rectangle(
+        574.0,
+        16.0,
+        132.0,
+        48.0,
+        with_alpha(components::RAISED, 0.92),
+    );
     draw_rectangle_lines(574.0, 16.0, 132.0, 48.0, 1.0, components::BRASS);
     let label = format!("{} {round}", ctx.text("round"));
     components::centered(ctx, &label, vec2(640.0, 47.0), 20.0, components::CREAM);
@@ -280,7 +287,7 @@ fn draw_unit_label(ctx: &Context<'_>, group: &BattlePresentationGroup, center: V
         rect.y,
         rect.w,
         rect.h,
-        Color::new(0.05, 0.09, 0.09, 0.76),
+        with_alpha(components::INK, 0.78),
     );
     let kind = group_label(ctx, group.kind);
     components::centered(
@@ -444,7 +451,7 @@ fn draw_selection_inspector(
         rect.y,
         rect.w,
         rect.h,
-        Color::new(0.05, 0.10, 0.10, 0.87),
+        with_alpha(components::INK, 0.88),
     );
     draw_line(
         rect.x,
@@ -502,7 +509,7 @@ fn draw_controls(ctx: &Context<'_>) -> Option<UiAction> {
         CONTROL_Y - 8.0,
         1280.0,
         70.0,
-        Color::new(0.04, 0.08, 0.09, 0.85),
+        with_alpha(components::INK, 0.88),
     );
     let resolution = ctx.battle_resolution.expect("draw requires a resolution");
     let finished = ctx.battlefield.event_cursor >= resolution.events.len();

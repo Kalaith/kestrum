@@ -92,7 +92,7 @@ impl HistoryRow {
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     let has_person_portrait = draw_person_portrait(ctx);
     let title = title(ctx);
     let title_x = if has_person_portrait { 164.0 } else { 112.0 };
@@ -275,14 +275,7 @@ fn draw_rows(ctx: &Context<'_>, rows: &[HistoryRow], offset: usize) -> Option<Ui
                 return Some(action);
             }
         }
-        draw_line(
-            112.0,
-            y + 56.0,
-            1168.0,
-            y + 56.0,
-            1.0,
-            Color::new(0.21, 0.29, 0.25, 1.0),
-        );
+        draw_line(112.0, y + 56.0, 1168.0, y + 56.0, 1.0, CHOSEN);
     }
     None
 }

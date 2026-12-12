@@ -46,7 +46,7 @@ pub struct SiegePanel {
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     heading(ctx);
     let action = if ctx.siege.view.is_some() {
         match ctx.siege.mode {

@@ -324,7 +324,7 @@ fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Col
                 ctx.text("map_place_supply_cutoff")
                     .replace("{count}", &count),
                 String::new(),
-                Color::new(0.96, 0.58, 0.43, 1.0),
+                LOSS,
             )
         }
         StatusContent::Receipt {

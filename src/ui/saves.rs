@@ -76,7 +76,7 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn sheet(ctx: &Context<'_>, title: &str) {
-    draw_rectangle(108.0, 44.0, 1064.0, 632.0, INK);
+    super::components::sheet(Rect::new(108.0, 44.0, 1064.0, 632.0));
     text(ctx, &ctx.text(title), vec2(144.0, 100.0), 30.0, CREAM);
     draw_line(144.0, 125.0, 1136.0, 125.0, 1.0, BRASS);
 }
@@ -110,13 +110,7 @@ fn browse(ctx: &Context<'_>) -> Option<UiAction> {
         let rect = Rect::new(144.0, 143.0 + index as f32 * 69.0, 992.0, 62.0);
         let selected = Some(row.id) == view.selected;
         if selected || ctx.pointer.hovering_over(rect) {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.17, 0.24, 0.22, 1.0),
-            );
+            draw_rectangle(rect.x, rect.y, rect.w, rect.h, RAISED);
         }
         body(
             ctx,
@@ -246,7 +240,7 @@ fn name(ctx: &Context<'_>, target: Option<u64>) -> Option<UiAction> {
         "save_name_help"
     };
     paragraph(ctx, &ctx.text(key), vec2(154.0, 163.0), 950.0);
-    draw_rectangle(154.0, 199.0, 972.0, 62.0, Color::new(0.13, 0.20, 0.19, 1.0));
+    draw_rectangle(154.0, 199.0, 972.0, 62.0, CARD);
     body(ctx, &ctx.saves.name, vec2(174.0, 238.0), 23.0, CREAM);
     match keyboard_keys(
         Rect::new(154.0, 280.0, 972.0, 290.0),

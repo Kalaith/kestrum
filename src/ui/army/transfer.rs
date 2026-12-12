@@ -121,13 +121,7 @@ fn recipients(ctx: &Context<'_>, campaign: &VisibleCampaign) -> Option<UiAction>
         .enumerate()
     {
         let rect = Rect::new(112.0, 232.0 + index as f32 * 58.0, 1056.0, 50.0);
-        draw_rectangle(
-            rect.x,
-            rect.y,
-            rect.w,
-            rect.h,
-            Color::new(0.10, 0.17, 0.16, 1.0),
-        );
+        draw_rectangle(rect.x, rect.y, rect.w, rect.h, CARD);
         let name = truncate_text_to_width_ex(&army.name, 795.0, ctx.body_font(), 20.0);
         body(ctx, &name, vec2(rect.x + 14.0, rect.y + 32.0), 20.0, CREAM);
         let filled = army.formation_ids().count();
@@ -194,11 +188,7 @@ fn slots(
             rect.y,
             rect.w,
             rect.h,
-            if selected {
-                Color::new(0.21, 0.29, 0.25, 1.0)
-            } else {
-                Color::new(0.10, 0.17, 0.16, 1.0)
-            },
+            if selected { CHOSEN } else { CARD },
         );
         if selected {
             draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, BRASS);

@@ -62,11 +62,7 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
         with_alpha(INK, 0.86),
     );
     let tapped = button(ctx, toggle, "", active && count > 0, false);
-    let color = if count > 0 {
-        Color::new(0.96, 0.58, 0.43, 1.0)
-    } else {
-        MUTED
-    };
+    let color = if count > 0 { LOSS } else { MUTED };
     let at = toggle.center();
     draw_triangle_lines(
         at + vec2(0.0, -20.0),

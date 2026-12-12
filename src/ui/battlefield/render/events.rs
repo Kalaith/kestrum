@@ -15,6 +15,7 @@ use kestrum::{
     },
 };
 use macroquad::prelude::*;
+use macroquad_toolkit::colors::with_alpha;
 
 pub(super) fn draw(
     ctx: &Context<'_>,
@@ -349,7 +350,7 @@ fn draw_result(ctx: &Context<'_>, outcome: BattleOutcome) {
         rect.y,
         rect.w,
         rect.h,
-        Color::new(0.09, 0.14, 0.13, 0.84),
+        with_alpha(components::INK, 0.86),
     );
     components::centered(ctx, &label, vec2(640.0, 208.0), 22.0, components::CREAM);
 }

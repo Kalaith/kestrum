@@ -358,6 +358,6 @@ fn draw_order(ctx: &Context<'_>, order: &ConstructionOrder, card: Rect) {
         limit,
         color,
     );
-    let fill = Color::new(0.45, 0.37, 0.20, 1.0);
+    let fill = Color::new(0.50, 0.39, 0.19, 1.0);
     dock::meter(ctx, card, order.progress, order.required_steps, fill);
 }

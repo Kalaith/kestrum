@@ -42,7 +42,7 @@ impl KingdomView {
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     text(ctx, &ctx.text("kingdom"), vec2(112.0, 82.0), 30.0, CREAM);
     lines(
         ctx,
@@ -96,13 +96,7 @@ fn list(ctx: &Context<'_>) -> Option<UiAction> {
         let y = 194.0 + index as f32 * 74.0;
         let rect = Rect::new(112.0, y, 430.0, 64.0);
         if ctx.kingdom.selected == Some(faction.id) {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.17, 0.24, 0.22, 1.0),
-            );
+            draw_rectangle(rect.x, rect.y, rect.w, rect.h, RAISED);
         }
         let name = truncate_text_to_width_ex(&faction.name, 402.0, ctx.body_font(), 20.0);
         body(ctx, &name, vec2(126.0, y + 25.0), 20.0, CREAM);

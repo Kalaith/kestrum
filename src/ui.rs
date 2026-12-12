@@ -16,6 +16,7 @@ mod movement;
 mod notifications;
 mod observer;
 mod overview;
+mod palette;
 pub(crate) mod portraits;
 mod saves;
 mod scenery;
@@ -51,7 +52,7 @@ pub use army::{
 };
 pub use battle::{BattleTab, BattleView};
 pub use battlefield::{BattlefieldAction, BattlefieldView, TacticEdit};
-pub use components::style_shared_menus;
+pub use components::{style_shared_menus, INK};
 pub use dock::panel_bounds as movement_panel_bounds;
 pub use ground::{region_window, GroundArt};
 pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCREEN};
@@ -504,7 +505,7 @@ fn centered_sheet(
     draw: impl FnOnce(&Context<'_>) -> Option<UiAction>,
 ) -> Option<UiAction> {
     let size = vec2(ctx.viewport.logical_width, ctx.viewport.logical_height);
-    draw_rectangle(0.0, 0.0, size.x, size.y, Color::new(0.02, 0.05, 0.05, 0.78));
+    draw_rectangle(0.0, 0.0, size.x, size.y, components::SCRIM);
     let offset = (size - SHEET_SIZE) * 0.5;
     let mut camera = ctx.viewport.camera();
     camera.target -= offset;
@@ -561,13 +562,7 @@ pub fn feedback_bounds(state: &GameState, bounds: Rect) -> Rect {
 pub fn feedback(ctx: &Context<'_>, message: &str) -> Option<UiAction> {
     use components::*;
     let bounds = feedback_bounds(ctx.state, ctx.view.bounds());
-    draw_rectangle(
-        bounds.x,
-        bounds.y,
-        bounds.w,
-        bounds.h,
-        Color::new(0.07, 0.12, 0.12, 0.98),
-    );
+    draw_rectangle(bounds.x, bounds.y, bounds.w, bounds.h, INK);
     paragraph(ctx, message, vec2(bounds.x + 18.0, bounds.y + 25.0), 650.0);
     if button(
         ctx,

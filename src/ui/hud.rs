@@ -21,8 +21,6 @@ const MARGIN: f32 = 12.0;
 const CLUSTER_WIDTH: f32 = 224.0;
 const ROW: f32 = 48.0;
 const GAP: f32 = 8.0;
-const LOSS: Color = Color::new(0.96, 0.58, 0.43, 1.0);
-const GAIN: Color = Color::new(0.66, 0.82, 0.58, 1.0);
 
 /// Small canvases trade some chrome for map.
 pub(super) fn is_compact(map: Rect) -> bool {

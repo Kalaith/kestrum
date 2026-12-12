@@ -114,7 +114,6 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
 
 /// Troops that earn a portrait even when the whole country is in view.
 const LARGE_FORCE: u32 = 400;
-const ALARM: Color = Color::new(0.97, 0.56, 0.42, 1.0);
 
 struct Host<'a> {
     owner: FactionId,

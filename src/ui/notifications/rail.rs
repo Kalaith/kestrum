@@ -4,7 +4,7 @@ use super::{
     icons::{draw_symbol, priority_color},
     *,
 };
-use crate::ui::components::{body, button, centered, CREAM, INK};
+use crate::ui::components::{body, button, centered, CREAM, INK, WELL};
 use kestrum::state::notifications::NotificationPriority;
 use macroquad::prelude::*;
 use macroquad_toolkit::colors::with_alpha;
@@ -64,7 +64,7 @@ pub(super) fn draw(
         if group.unread_count > 0 {
             let at = vec2(rect.right() - 8.0, rect.y + 8.0);
             draw_circle(at.x, at.y, 4.5, priority_color(group.priority));
-            draw_circle_lines(at.x, at.y, 4.5, 1.0, Color::new(0.04, 0.07, 0.07, 1.0));
+            draw_circle_lines(at.x, at.y, 4.5, 1.0, WELL);
         }
     }
     if overflow > 0

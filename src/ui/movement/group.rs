@@ -32,11 +32,7 @@ pub(super) fn draw(ctx: &Context<'_>) -> Option<UiAction> {
             rect.y,
             rect.w,
             rect.h,
-            if selected {
-                Color::new(0.21, 0.29, 0.25, 1.0)
-            } else {
-                Color::new(0.10, 0.17, 0.16, 1.0)
-            },
+            if selected { CHOSEN } else { CARD },
         );
         draw_rectangle_lines(rect.x + 14.0, rect.y + 15.0, 22.0, 22.0, 2.0, BRASS);
         if selected {

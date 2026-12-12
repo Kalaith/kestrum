@@ -1,13 +1,10 @@
 //! Restrained typography, heraldry, and toolkit plaque controls.
 
+pub use super::palette::*;
 use super::Context;
 use macroquad::prelude::*;
+use macroquad_toolkit::colors::with_alpha;
 use macroquad_toolkit::ui::{draw_plaque, PlaquePalette, PlaqueState, PlaqueStyle, SurfaceStyle};
-
-pub const INK: Color = Color::new(0.07, 0.12, 0.12, 1.0);
-pub const CREAM: Color = Color::new(0.95, 0.90, 0.76, 1.0);
-pub const BRASS: Color = Color::new(0.78, 0.66, 0.40, 1.0);
-pub const MUTED: Color = Color::new(0.65, 0.68, 0.62, 1.0);
 
 pub fn person_name(ctx: &Context<'_>, person: &kestrum::state::people::Person) -> String {
     if person.career.founding_lord {
@@ -93,14 +90,10 @@ fn button_font(
     let hovered = enabled && ctx.pointer.hovering_over(rect);
     let pressed = enabled && ctx.pointer.pressing(rect);
     let palette = PlaquePalette {
-        normal: if primary {
-            Color::new(0.17, 0.24, 0.22, 0.96)
-        } else {
-            Color::new(0.05, 0.10, 0.10, 0.0)
-        },
-        hovered: Color::new(0.32, 0.37, 0.28, 0.85),
-        pressed: Color::new(0.37, 0.40, 0.27, 0.96),
-        disabled: Color::new(0.0, 0.0, 0.0, 0.0),
+        normal: if primary { RAISED } else { BLANK },
+        hovered: HOVERED,
+        pressed: PRESSED,
+        disabled: BLANK,
         border: BRASS,
         text: CREAM,
     };
@@ -201,14 +194,23 @@ pub fn horizontal_rule(center: Vec2, half_width: f32) {
 /// The shared Settings window and pause menu wear Kestrum's palette and type.
 pub fn style_shared_menus(assets: &macroquad_toolkit::assets::AssetManager) {
     macroquad_toolkit::settings::set_menu_style(macroquad_toolkit::settings::MenuStyle {
-        background: Color::new(0.05, 0.09, 0.09, 1.0),
-        card: Color::new(0.06, 0.11, 0.11, 0.98),
-        control: Color::new(0.13, 0.19, 0.18, 1.0),
-        control_hover: Color::new(0.24, 0.30, 0.25, 1.0),
+        background: INK,
+        card: CARD,
+        control: RAISED,
+        control_hover: CHOSEN,
         edge: BRASS,
         accent: BRASS,
         text: CREAM,
         heading_font: assets.get_font("cinzel").cloned(),
         body_font: assets.get_font("body").cloned(),
     });
+}
+
+/// The face and gilded edge of a management sheet.
+pub fn sheet(rect: Rect) {
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, INK);
+    draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, BRASS);
+    let inner = Rect::new(rect.x + 5.0, rect.y + 5.0, rect.w - 10.0, rect.h - 10.0);
+    let faint = with_alpha(BRASS, 0.30);
+    draw_rectangle_lines(inner.x, inner.y, inner.w, inner.h, 1.0, faint);
 }

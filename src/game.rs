@@ -536,7 +536,7 @@ impl Game {
         macroquad_toolkit::menu::set_in_game(self.state.screen == Screen::Campaign);
         let viewport = ScreenFit::FULL_HD.viewport();
         let bounds = Rect::new(0.0, 0.0, viewport.logical_width, viewport.logical_height);
-        clear_background(Color::new(0.06, 0.10, 0.10, 1.0));
+        clear_background(ui::INK);
         viewport.begin();
         if !ui::viewport_is_usable(bounds) {
             self.viewport_scale = None;

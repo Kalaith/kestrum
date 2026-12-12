@@ -1,7 +1,7 @@
 //! One drawn sign per kind of event, shared by the left edge and the map.
 
 use super::*;
-use crate::ui::components::{BRASS, CREAM, INK, MUTED};
+use crate::ui::components::{ALARM, BRASS, CAUTION, CREAM, INK, MUTED};
 use kestrum::state::notifications::NotificationPriority;
 use macroquad::prelude::*;
 
@@ -145,8 +145,8 @@ fn draw_star_icon(center: Vec2, s: f32, color: Color) {
 
 pub(in crate::ui) fn priority_color(priority: NotificationPriority) -> Color {
     match priority {
-        NotificationPriority::Urgent => Color::new(0.91, 0.39, 0.28, 1.0),
-        NotificationPriority::Warning => Color::new(0.91, 0.66, 0.30, 1.0),
+        NotificationPriority::Urgent => ALARM,
+        NotificationPriority::Warning => CAUTION,
         NotificationPriority::Information => BRASS,
         NotificationPriority::History => MUTED,
     }

@@ -10,6 +10,7 @@ use kestrum::{
     state::{battle::simulation::BattleUnitId, military::FormationId, people::PersonAssignment},
 };
 use macroquad::prelude::*;
+use macroquad_toolkit::colors::with_alpha;
 
 pub(super) fn prepare_text(ctx: &Context<'_>) {
     let labels = [
@@ -98,7 +99,7 @@ pub(super) fn draw_pending_editor(ctx: &Context<'_>, id: BattleUnitId) -> Option
         rect.y,
         rect.w,
         rect.h,
-        Color::new(0.04, 0.08, 0.08, 0.94),
+        with_alpha(components::INK, 0.95),
     );
     draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, components::BRASS);
     let slot = army

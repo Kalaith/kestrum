@@ -51,8 +51,7 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn draw_sheet(ctx: &Context<'_>) {
-    draw_rectangle(64.0, 28.0, 1152.0, 664.0, INK);
-    draw_rectangle_lines(64.0, 28.0, 1152.0, 664.0, 1.0, BRASS);
+    sheet(Rect::new(64.0, 28.0, 1152.0, 664.0));
     text(
         ctx,
         &ctx.text("setup_title"),
@@ -78,7 +77,7 @@ fn draw_choices(ctx: &Context<'_>) -> Option<UiAction> {
         19.0,
         CREAM,
     );
-    draw_rectangle(120.0, 170.0, 540.0, 54.0, Color::new(0.13, 0.20, 0.19, 1.0));
+    draw_rectangle(120.0, 170.0, 540.0, 54.0, CARD);
     draw_rectangle_lines(120.0, 170.0, 540.0, 54.0, 1.0, BRASS);
     let name = macroquad_toolkit::ui::truncate_text_to_width_ex(
         &ctx.setup.kingdom_name,
@@ -168,7 +167,7 @@ fn draw_choices(ctx: &Context<'_>) -> Option<UiAction> {
         19.0,
         CREAM,
     );
-    draw_rectangle(120.0, 488.0, 640.0, 50.0, Color::new(0.13, 0.20, 0.19, 1.0));
+    draw_rectangle(120.0, 488.0, 640.0, 50.0, CARD);
     body(
         ctx,
         &ctx.setup.seed.to_string(),
@@ -231,13 +230,7 @@ fn draw_name_keyboard(ctx: &Context<'_>) -> Option<UiAction> {
         19.0,
         MUTED,
     );
-    draw_rectangle(
-        120.0,
-        190.0,
-        1048.0,
-        54.0,
-        Color::new(0.13, 0.20, 0.19, 1.0),
-    );
+    draw_rectangle(120.0, 190.0, 1048.0, 54.0, CARD);
     let name = macroquad_toolkit::ui::truncate_text_to_width_ex(
         &ctx.setup.kingdom_name,
         1010.0,

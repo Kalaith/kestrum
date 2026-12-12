@@ -1,6 +1,6 @@
 # Campaign redesign plan
 
-**Status, 2026-12-12: R0 to R4 are finished. R5, polish and acceptance, is next.**
+**Status, 2026-12-12: R0 to R4 are finished. R5, polish and acceptance, is under way.**
 
 The goal is a map-first campaign screen: a physical, generated world with one panel for
 whatever is selected. Rules, saves, routes and costs do not change.
@@ -12,7 +12,7 @@ whatever is selected. Rules, saves, routes and costs do not change.
 | R2 Physical places, roads and armies | Done |
 | [R3 One contextual panel](#r3-one-contextual-panel) | Done |
 | [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Done |
-| [R5 Polish and acceptance](#r5-polish-and-acceptance) | Not started |
+| [R5 Polish and acceptance](#r5-polish-and-acceptance) | In progress |
 
 ## What R0 to R2 settled
 
@@ -138,8 +138,15 @@ Done 2026-12-12, in two commits: the modes, then event levels and small map icon
 
 ### R5: Polish and acceptance
 
-- Apply the charcoal, gold and parchment palette across sheets. Add short panel and mode
-  transitions with a reduced-motion option. Consider a better body font than DejaVu Sans.
+Five commits:
+
+1. The charcoal, gold and parchment palette. Done 2026-12-12. Shared interface colours are in
+   `src/ui/palette.rs`; map and battlefield colours stay beside what they draw.
+2. Short panel and mode transitions, with a reduced-motion setting.
+3. A body font that suits the headings better than DejaVu Sans.
+4. Measurements, and review of high contrast and a close siege.
+5. Acceptance play.
+
 - Time the land build and measure memory in the browser on a quiet machine.
 - Play an early and a developed campaign at 1080p and 1440p, native and browser, and note
   what the player could and could not explain:

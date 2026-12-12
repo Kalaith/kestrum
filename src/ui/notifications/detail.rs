@@ -1,7 +1,9 @@
 //! Recent receipts preserve their dated copy while live actions remain guarded.
 
 use super::*;
-use crate::ui::components::{body, button, centered, text, BRASS, CREAM, MUTED};
+use crate::ui::components::{
+    body, button, centered, text, ALARM, BRASS, CAUTION, CREAM, INK, MUTED,
+};
 use kestrum::{
     data::world::SiteId,
     engine::VisibleCampaign,
@@ -36,13 +38,7 @@ pub(super) fn draw_card(
 }
 
 pub(super) fn draw_surface(card: Rect) {
-    draw_rectangle(
-        card.x,
-        card.y,
-        card.w,
-        card.h,
-        Color::new(0.035, 0.075, 0.075, 0.97),
-    );
+    draw_rectangle(card.x, card.y, card.w, card.h, INK);
     draw_rectangle_lines(card.x, card.y, card.w, card.h, 1.0, BRASS);
     draw_rectangle(card.x, card.y, card.w, 3.0, BRASS);
 }
@@ -751,8 +747,8 @@ fn priority_name<'a>(ctx: &'a Context<'_>, priority: NotificationPriority) -> &'
 pub(super) fn priority_color(priority: NotificationPriority) -> Color {
     use NotificationPriority::*;
     match priority {
-        Urgent => Color::new(0.91, 0.39, 0.28, 1.0),
-        Warning => Color::new(0.91, 0.66, 0.30, 1.0),
+        Urgent => ALARM,
+        Warning => CAUTION,
         Information => BRASS,
         History => MUTED,
     }

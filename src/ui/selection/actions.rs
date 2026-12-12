@@ -5,7 +5,7 @@ mod settlement;
 
 use super::Context;
 use crate::ui::{
-    components::{BRASS, CREAM, INK, MUTED},
+    components::{BRASS, CARD, CHOSEN, CREAM, INK, MUTED},
     ArmyMode, ArmyView, SettlementMode, SettlementView, UiAction,
 };
 use kestrum::{
@@ -95,11 +95,7 @@ pub(super) fn card_frame(rect: Rect, selected: bool) {
         rect.y,
         rect.w,
         rect.h,
-        if selected {
-            Color::new(0.20, 0.28, 0.24, 1.0)
-        } else {
-            Color::new(0.10, 0.17, 0.16, 1.0)
-        },
+        if selected { CHOSEN } else { CARD },
     );
     draw_rectangle_lines(
         rect.x,

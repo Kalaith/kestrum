@@ -11,8 +11,7 @@ use macroquad_toolkit::{
 };
 
 pub(super) const CARDS: usize = 6;
-pub(super) const CARD: Color = Color::new(0.10, 0.17, 0.16, 1.0);
-pub(super) const WARNING: Color = Color::new(0.96, 0.58, 0.43, 1.0);
+pub(super) use super::palette::LOSS as WARNING;
 const CARD_GAP: f32 = 6.0;
 const LINE: f32 = 52.0;
 const LINE_BUTTON: f32 = 130.0;
@@ -220,7 +219,7 @@ pub(super) fn fitted(ctx: &Context<'_>, label: &str, at: Vec2, width: f32, color
 pub(super) fn meter(ctx: &Context<'_>, card: Rect, value: u32, total: u32, fill: Color) {
     let bar = Rect::new(card.x + 6.0, card.bottom() - 19.0, card.w - 12.0, 14.0);
     let share = (value as f32 / total.max(1) as f32).clamp(0.0, 1.0);
-    let back = Color::new(0.04, 0.07, 0.07, 1.0);
+    let back = WELL;
     draw_rectangle(bar.x, bar.y, bar.w, bar.h, back);
     draw_rectangle(bar.x, bar.y, bar.w * share, bar.h, fill);
     let count = format!("{value}/{total}");

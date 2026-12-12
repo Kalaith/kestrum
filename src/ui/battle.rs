@@ -129,7 +129,7 @@ pub fn prepare_text(ctx: &Context<'_>) {
 }
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     text(
         ctx,
         &ctx.text("battle_reports"),
@@ -236,14 +236,7 @@ fn draw_rows(ctx: &Context<'_>, report: &BattleReport) -> Option<UiAction> {
                 ));
             }
         }
-        draw_line(
-            112.0,
-            y + 91.0,
-            1168.0,
-            y + 91.0,
-            1.0,
-            Color::new(0.21, 0.29, 0.25, 1.0),
-        );
+        draw_line(112.0, y + 91.0, 1168.0, y + 91.0, 1.0, CHOSEN);
     }
     None
 }

@@ -16,11 +16,7 @@ pub(super) fn draw(ctx: &Context<'_>, campaign: &VisibleCampaign, army: &Army) -
             rect.y,
             rect.w,
             rect.h,
-            if selected {
-                Color::new(0.21, 0.29, 0.25, 1.0)
-            } else {
-                Color::new(0.10, 0.17, 0.16, 1.0)
-            },
+            if selected { CHOSEN } else { CARD },
         );
         if selected {
             draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 1.0, BRASS);

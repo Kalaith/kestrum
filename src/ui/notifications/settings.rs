@@ -1,7 +1,7 @@
 //! Delivery controls inside the in-campaign notification card.
 
 use super::*;
-use crate::ui::components::{body, button, centered, BRASS, CREAM, MUTED};
+use crate::ui::components::{body, button, centered, BRASS, CARD, CHOSEN, CREAM, MUTED, RAISED};
 use kestrum::state::notifications::{NotificationDelivery, NotificationKind};
 use macroquad::prelude::*;
 use macroquad_toolkit::ui::truncate_text_to_width_ex;
@@ -160,11 +160,11 @@ fn compact_delivery_button(ctx: &Context<'_>, rect: Rect, label: &str, selected:
         rect.w,
         rect.h,
         if selected {
-            Color::new(0.22, 0.29, 0.25, 0.98)
+            CHOSEN
         } else if hovered {
-            Color::new(0.16, 0.22, 0.21, 0.94)
+            RAISED
         } else {
-            Color::new(0.05, 0.10, 0.10, 0.52)
+            CARD
         },
     );
     draw_rectangle_lines(

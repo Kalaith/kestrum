@@ -121,7 +121,7 @@ pub(super) fn destinations(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 pub(super) fn rename(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(154.0, 210.0, 972.0, 58.0, Color::new(0.13, 0.20, 0.19, 1.0));
+    draw_rectangle(154.0, 210.0, 972.0, 58.0, CARD);
     body(
         ctx,
         &truncate_text_to_width_ex(&ctx.settlement.name, 932.0, ctx.body_font(), 23.0),

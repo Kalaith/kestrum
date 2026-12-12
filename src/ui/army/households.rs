@@ -123,13 +123,7 @@ fn person_row(
     let selected =
         ctx.army.household_first == Some(person.id) || ctx.army.household_second == Some(person.id);
     if selected {
-        draw_rectangle(
-            112.0,
-            y - 24.0,
-            798.0,
-            48.0,
-            Color::new(0.16, 0.23, 0.21, 1.0),
-        );
+        draw_rectangle(112.0, y - 24.0, 798.0, 48.0, RAISED);
         draw_rectangle_lines(112.0, y - 24.0, 798.0, 48.0, 1.0, BRASS);
     }
     let age = person.age_years(campaign.completed_rounds);

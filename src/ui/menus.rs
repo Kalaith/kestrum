@@ -18,7 +18,7 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
             0.0,
             1.0,
             bounds.h,
-            Color::new(0.035, 0.08, 0.08, alpha),
+            Color::new(INK.r * 0.6, INK.g * 0.6, INK.b * 0.6, alpha),
         );
     }
     emblem(vec2(center, 258.0 + shift_y), 48.0);
@@ -136,22 +136,7 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
     } else {
         Rect::new(378.0, 104.0, 524.0, 512.0)
     };
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::new(0.06, 0.11, 0.11, 0.98),
-    );
-    draw_line(panel.x, panel.y, panel.right(), panel.y, 1.0, BRASS);
-    draw_line(
-        panel.x,
-        panel.bottom(),
-        panel.right(),
-        panel.bottom(),
-        1.0,
-        BRASS,
-    );
+    sheet(panel);
     let title_key = match ctx.state.overlay {
         Overlay::Menu => "menu",
         Overlay::Help => "help_title",

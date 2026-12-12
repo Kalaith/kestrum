@@ -6,7 +6,7 @@ use macroquad::prelude::*;
 
 pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     let ending = ctx.kingdom.data.as_ref()?.ending.as_ref()?;
-    draw_rectangle(80.0, 38.0, 1120.0, 650.0, INK);
+    sheet(Rect::new(80.0, 38.0, 1120.0, 650.0));
     text(
         ctx,
         &ctx.text("kingdom_milestone"),

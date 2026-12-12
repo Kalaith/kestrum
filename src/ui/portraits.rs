@@ -1,10 +1,11 @@
 //! Small portrait frames and neutral silhouettes for unavailable art.
 
+use super::palette::INK;
 use crate::game::portraits::{PortraitCache, PortraitDraw, PortraitFallback};
 use kestrum::data::portraits::AppearanceDescriptor;
 use macroquad::prelude::{draw_ellipse, draw_rectangle, draw_rectangle_lines, Color, Rect};
 
-const FRAME: Color = Color::new(0.07, 0.12, 0.12, 0.96);
+const FRAME: Color = INK;
 const BORDER: Color = Color::new(0.52, 0.46, 0.30, 0.85);
 const SILHOUETTE: Color = Color::new(0.42, 0.47, 0.43, 0.94);
 

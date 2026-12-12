@@ -296,13 +296,7 @@ fn observer_finished(ctx: &Context<'_>) -> bool {
 
 pub fn draw_log(ctx: &Context<'_>) -> Option<UiAction> {
     let rect = LOG_PANEL;
-    draw_rectangle(
-        rect.x,
-        rect.y,
-        rect.w,
-        rect.h,
-        Color::new(0.04, 0.08, 0.08, 0.99),
-    );
+    draw_rectangle(rect.x, rect.y, rect.w, rect.h, INK);
     draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, BRASS);
     text(
         ctx,
@@ -450,8 +444,7 @@ fn observer_status(ctx: &Context<'_>) -> String {
 }
 
 pub fn draw_setup(ctx: &Context<'_>) -> Option<UiAction> {
-    draw_rectangle(64.0, 28.0, 1152.0, 664.0, INK);
-    draw_rectangle_lines(64.0, 28.0, 1152.0, 664.0, 1.0, BRASS);
+    sheet(Rect::new(64.0, 28.0, 1152.0, 664.0));
     text(
         ctx,
         &ctx.text("observer_setup_title"),
@@ -581,13 +574,7 @@ fn setup_session_note(ctx: &Context<'_>) {
 }
 
 fn setup_explanation(ctx: &Context<'_>) {
-    draw_rectangle(
-        672.0,
-        162.0,
-        496.0,
-        386.0,
-        Color::new(0.10, 0.16, 0.16, 0.72),
-    );
+    draw_rectangle(672.0, 162.0, 496.0, 386.0, CARD);
     draw_line(672.0, 162.0, 1168.0, 162.0, 1.0, BRASS);
     text(
         ctx,
@@ -636,13 +623,7 @@ pub fn draw_kingdoms(ctx: &Context<'_>) -> Option<UiAction> {
         let active = faction.id == view.active_faction;
         let hover = ctx.pointer.hovering_over(rect);
         if active || hover {
-            draw_rectangle(
-                rect.x,
-                rect.y,
-                rect.w,
-                rect.h,
-                Color::new(0.17, 0.24, 0.22, 0.96),
-            );
+            draw_rectangle(rect.x, rect.y, rect.w, rect.h, RAISED);
         }
         draw_line(
             rect.x,

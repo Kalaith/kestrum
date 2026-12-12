@@ -99,6 +99,7 @@ generated at start; there are no sound files.
   wind; drums enter when armies meet and grow when the battle runs.
 
 Settings has separate volumes for music, effects, interface and ambience.
+**Mute in background** silences the game while another window or browser tab is in front.
 
 ## Opening guide
 

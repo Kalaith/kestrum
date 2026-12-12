@@ -119,6 +119,7 @@ async fn main() {
         while let Some(event) = macroquad_toolkit::menu::take_event() {
             game.handle_menu(event);
         }
+        game.watch_focus();
         let cpu = get_time() - started;
         analytics.update(
             !profile.enabled()

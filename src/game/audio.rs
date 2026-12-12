@@ -17,7 +17,10 @@ use kestrum::{
     },
 };
 use macroquad::audio::PlaySoundParams;
-use macroquad_toolkit::audio::{group_volume, AudioGroup, SoundManager};
+use macroquad_toolkit::{
+    analytics::GameAnalytics,
+    audio::{group_volume, AudioGroup, SoundManager},
+};
 
 /// The music sits under the cues.
 const MUSIC_GAIN: f32 = 0.55;
@@ -36,6 +39,8 @@ pub(super) struct Audio {
     levels: sound::Mix,
     /// Volumes last sent to the device.
     sent: sound::Mix,
+    /// Another window is in front, which the player may have chosen to mute.
+    is_away: bool,
     seconds: f32,
     round: Option<(CampaignId, u32)>,
     was_ended: bool,
@@ -76,7 +81,7 @@ impl Audio {
 
     pub(super) fn adopt_settings(&mut self) {
         self.sounds
-            .apply_settings(&macroquad_toolkit::menu::settings(), true);
+            .apply_settings(&macroquad_toolkit::menu::settings(), !self.is_away);
         self.send_levels();
     }
 
@@ -115,8 +120,8 @@ impl Audio {
 
     fn send_levels(&mut self) {
         let settings = macroquad_toolkit::menu::settings();
-        let music = group_volume(&settings, AudioGroup::Music, true) * MUSIC_GAIN;
-        let ambience = group_volume(&settings, AudioGroup::Ambience, true);
+        let music = group_volume(&settings, AudioGroup::Music, !self.is_away) * MUSIC_GAIN;
+        let ambience = group_volume(&settings, AudioGroup::Ambience, !self.is_away);
         for (index, stem) in Stem::ALL.into_iter().enumerate() {
             let group = if stem == Stem::Wind { ambience } else { music };
             let volume = self.levels[index] * group;
@@ -154,6 +159,15 @@ impl Game {
     fn order_mark(&self) -> Option<(CampaignId, u64)> {
         let campaign = self.state.campaign.as_ref()?.strategic()?;
         Some((campaign.campaign_id, campaign.accepted_sequence))
+    }
+
+    /// Called every frame, even while the shared menu holds the game.
+    pub fn watch_focus(&mut self) {
+        let is_away = !GameAnalytics::is_foreground();
+        if self.audio.is_away != is_away {
+            self.audio.is_away = is_away;
+            self.audio.adopt_settings();
+        }
     }
 
     pub(super) fn progress_audio(&mut self, dt: f32) {

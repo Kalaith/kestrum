@@ -8,6 +8,8 @@ pub struct MapLabelCandidate {
     pub center: Vec2,
     pub width: f32,
     pub priority: u8,
+    /// Extra room above and below the centre for a large drawn place.
+    pub clearance: f32,
     pub minimum_zoom: f32,
 }
 
@@ -38,14 +40,24 @@ pub fn place_map_labels(
         let right = (bounds.right() - width - 12.0).max(left);
         let x = (candidate.center.x - width * 0.5).clamp(left, right);
         let mut options = vec![
-            Rect::new(x, candidate.center.y + 44.0, width, 27.0),
-            Rect::new(x, candidate.center.y - 54.0, width, 27.0),
+            Rect::new(
+                x,
+                candidate.center.y + candidate.clearance + 44.0,
+                width,
+                27.0,
+            ),
+            Rect::new(
+                x,
+                candidate.center.y - candidate.clearance - 54.0,
+                width,
+                27.0,
+            ),
         ];
         if candidate.priority >= 80 {
-            options.extend(
-                [80.0, -99.0, 118.0, 156.0, 194.0]
-                    .map(|offset| Rect::new(x, candidate.center.y + offset, width, 27.0)),
-            );
+            options.extend([80.0, -99.0, 118.0, 156.0, 194.0].map(|offset: f32| {
+                let offset = offset + offset.signum() * candidate.clearance;
+                Rect::new(x, candidate.center.y + offset, width, 27.0)
+            }));
             for side in [-1.0, 1.0] {
                 let sideways = candidate.center.x + side * (width * 0.5 + 42.0);
                 options.push(Rect::new(

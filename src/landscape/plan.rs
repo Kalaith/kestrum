@@ -1,6 +1,6 @@
 //! The authored facts a landscape is drawn from, and the resumable job that draws it.
 
-use super::{Landscape, LandscapeRules, ASPECT};
+use super::{shape, winding, Landscape, LandscapeRules, ASPECT};
 use crate::{
     data::world::{
         AtlasPath, Geography, MajorMarker, MarkerLocation, Route, RouteId, Site, SiteTag,
@@ -156,7 +156,7 @@ fn roads(
         markers
             .iter()
             .find(|marker| marker.id == id)
-            .map(|marker| to_map(marker.position))
+            .map(|marker| marker.position)
     };
     routes
         .iter()
@@ -164,16 +164,21 @@ fn roads(
             let [from, to] = route.major_connection?;
             let path = paths.get(&route.id);
             let middle = path.into_iter().flat_map(|path| path.waypoints.iter());
+            let course: Vec<_> = std::iter::once(position(from)?)
+                .chain(middle.copied())
+                .chain(std::iter::once(position(to)?))
+                .collect();
+            let points: Vec<_> = winding(&course, 1.0).into_iter().map(to_map).collect();
+            // The winding road carries each authored crossing with it.
+            let crossings = path
+                .into_iter()
+                .flat_map(|path| path.bridges.iter().copied().map(to_map))
+                .map(|at| shape::nearest(at, &points).unwrap_or(at))
+                .collect();
             Some(Road {
                 route: route.id,
-                points: std::iter::once(position(from)?)
-                    .chain(middle.copied().map(to_map))
-                    .chain(std::iter::once(position(to)?))
-                    .collect(),
-                crossings: path
-                    .into_iter()
-                    .flat_map(|path| path.bridges.iter().copied().map(to_map))
-                    .collect(),
+                points,
+                crossings,
             })
         })
         .collect()

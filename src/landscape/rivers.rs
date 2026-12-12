@@ -26,6 +26,8 @@ const SETTLED_COST: u32 = 2_000;
 const COUNTRY_FALL: f32 = 0.5;
 /// Cost of making water rise by the full height range.
 const RISE_COST: f32 = 9_000.0;
+/// Enough for the longest chain of tributaries in any layout.
+const CARVING_PASSES: usize = 5;
 const NEIGHBORS: [(i32, i32); 8] = [
     (1, 0),
     (-1, 0),
@@ -127,8 +129,17 @@ pub(super) async fn water_distance(rivers: &[River], place: &Field) -> Field {
 
 /// Cut each river a valley whose bed never rises on the way to its mouth.
 pub(super) async fn carve(height: &mut Field, rivers: &[River]) {
-    // A tributary may deepen a river already cut, so the second pass levels both.
-    for river in rivers.iter().chain(rivers) {
+    // A tributary may deepen a river already cut, so keep levelling until none climbs.
+    for _ in 0..CARVING_PASSES {
+        carve_once(height, rivers).await;
+        if uphill(height, rivers) == 0 {
+            break;
+        }
+    }
+}
+
+async fn carve_once(height: &mut Field, rivers: &[River]) {
+    for river in rivers {
         let Some(mut from) = river.points.first().copied() else {
             continue;
         };

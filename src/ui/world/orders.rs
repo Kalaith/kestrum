@@ -156,35 +156,11 @@ fn planned_route_points(
 ) -> Option<Vec<Vec2>> {
     let campaign = ctx.campaign_view?;
     let route = campaign.world.route(route_id)?;
-    let (start, end) = routes::endpoints(ctx, &campaign.world, route)?;
-    let mut waypoints: Vec<_> = if ctx.navigation.scope() == MapScope::World {
-        campaign
-            .world
-            .atlas_paths
-            .get(&route.id)
-            .map(|path| path.waypoints.clone())
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
+    let mut points = routes::projected_points(ctx, &campaign.world, route)?;
     if from == route.to && to == route.from {
-        waypoints.reverse();
-        Some(
-            std::iter::once(end)
-                .chain(waypoints)
-                .chain(std::iter::once(start))
-                .map(|point| ctx.view.project_normalized(point))
-                .collect(),
-        )
-    } else {
-        Some(
-            std::iter::once(start)
-                .chain(waypoints)
-                .chain(std::iter::once(end))
-                .map(|point| ctx.view.project_normalized(point))
-                .collect(),
-        )
+        points.reverse();
     }
+    Some(points)
 }
 
 fn direction_arrow(segment: Option<&[Vec2]>, color: Color) {

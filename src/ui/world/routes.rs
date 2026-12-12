@@ -2,7 +2,10 @@
 //! where the generated land puts water under a road.
 use super::*;
 use kestrum::{
-    data::world::Route, landscape::Bridge, navigation::MapView, state::world::CampaignWorld,
+    data::world::Route,
+    landscape::Bridge,
+    navigation::{road_line, MapView},
+    state::world::CampaignWorld,
 };
 
 pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
@@ -10,24 +13,77 @@ pub(super) fn draw_roads(ctx: &Context<'_>, exploration: Option<&MapExploration>
         return;
     };
     let world = &campaign.world;
-    let bounds = ctx.view.bounds();
+    let local = ctx.navigation.scope() != MapScope::World;
     if let Some(area) = exploration {
         for points in &area.connection_hints {
             frontier(ctx, area, points);
             frontier_bridges(ctx, world, area, points);
         }
     }
-    for route in &world.routes {
+    // Lanes first, so made roads run over them where they meet.
+    let mut routes: Vec<_> = world.routes.iter().collect();
+    routes.sort_by_key(|route| (route.road.improved, route.id));
+    for route in routes {
         let Some(points) = projected_points(ctx, world, route) else {
             continue;
         };
-        let detail = ctx.view.band() == MapScaleBand::Detail;
-        stroke(bounds, &points, if detail { 4.0 } else { 3.0 }, INK);
-        stroke(bounds, &points, if detail { 1.5 } else { 1.0 }, BRASS);
+        let make = Make::of(ctx, Some(route));
+        road(ctx.view.bounds(), &points, make, |_| 1.0);
         for span in projected_bridges(ctx, world, route) {
-            bridge(bounds, span);
+            bridge(ctx.view.bounds(), &points, span, make.width, local);
         }
     }
+}
+
+const VERGE: Color = Color::new(0.16, 0.14, 0.10, 0.62);
+const LANE: Color = Color::new(0.66, 0.55, 0.37, 1.0);
+const PAVED: Color = Color::new(0.83, 0.77, 0.62, 1.0);
+const BROKEN: Color = Color::new(0.45, 0.36, 0.26, 1.0);
+
+/// How a road was made, and how wide it is on screen.
+#[derive(Clone, Copy)]
+struct Make {
+    width: f32,
+    paved: bool,
+    damaged: bool,
+}
+
+impl Make {
+    /// An unexplored road is drawn as a lane; its state is not yet known.
+    fn of(ctx: &Context<'_>, route: Option<&Route>) -> Self {
+        let zoom = ctx.view.camera.zoom();
+        let paved = route.is_some_and(|route| route.road.improved);
+        let width = match ctx.navigation.scope() {
+            MapScope::World => 3.2 * zoom.powf(0.6),
+            MapScope::Region(_) => 9.0 * zoom,
+        };
+        Self {
+            width: if paved { width * 1.45 } else { width }.max(1.6),
+            paved,
+            damaged: route.is_some_and(|route| route.road.damage > 0),
+        }
+    }
+}
+
+fn road(bounds: Rect, points: &[Vec2], make: Make, cover: impl Fn(usize) -> f32) {
+    let verge = make.width + 2.4;
+    ribbon(bounds, points, verge, |index| fade(VERGE, cover(index)));
+    let surface = if make.paved { PAVED } else { LANE };
+    ribbon(bounds, points, make.width, |index| {
+        let broken = make.damaged && index % 4 < 2;
+        fade(if broken { BROKEN } else { surface }, cover(index))
+    });
+    if make.width > 7.0 {
+        // Wheels wear a lane hollow; a made road keeps a crown.
+        let worn = if make.paved { 1.06 } else { 0.84 };
+        let color = Color::new(surface.r * worn, surface.g * worn, surface.b * worn, 0.8);
+        let width = make.width * 0.4;
+        ribbon(bounds, points, width, |index| fade(color, cover(index)));
+    }
+}
+
+fn fade(color: Color, alpha: f32) -> Color {
+    Color::new(color.r, color.g, color.b, color.a * alpha)
 }
 
 pub(super) fn draw_preview(ctx: &Context<'_>) {
@@ -59,60 +115,12 @@ pub(super) fn projected_polyline(
     scope: MapScope,
     view: &MapView,
 ) -> Option<Vec<Vec2>> {
-    let (from, to) = match scope {
-        MapScope::World => route.major_connection.and_then(|[from, to]| {
-            world
-                .marker(from)
-                .zip(world.marker(to))
-                .map(|(from, to)| (from.position, to.position))
-        })?,
-        MapScope::Region(region) if world.layout_revision >= 5 => {
-            endpoints_for_region(world, region, route)?
-        }
-        MapScope::Region(region) => world
-            .region_site_position(region, route.from)
-            .zip(world.region_site_position(region, route.to))?,
-    };
-    let geometry = world.atlas_paths.get(&route.id);
-    let waypoints = match scope {
-        MapScope::World => geometry
-            .into_iter()
-            .flat_map(|path| path.waypoints.iter().copied())
-            .collect::<Vec<_>>(),
-        MapScope::Region(region) if world.layout_revision >= 5 => geometry
-            .into_iter()
-            .flat_map(|path| path.waypoints.iter().copied())
-            .filter_map(|point| world.region_position(region, point))
-            .collect(),
-        MapScope::Region(_) => Vec::new(),
-    };
     Some(
-        std::iter::once(from)
-            .chain(waypoints)
-            .chain(std::iter::once(to))
+        road_line(world, route, scope)?
+            .into_iter()
             .map(|point| view.project_normalized(point))
             .collect(),
     )
-}
-
-fn endpoints_for_region(
-    world: &CampaignWorld,
-    region: kestrum::data::world::MarkerId,
-    route: &Route,
-) -> Option<([f32; 2], [f32; 2])> {
-    let touches_vicinity = world.region_site_position(region, route.from).is_some()
-        || world.region_site_position(region, route.to).is_some();
-    if !touches_vicinity {
-        return None;
-    }
-    world
-        .site(route.from)
-        .and_then(|site| world.region_position(region, site.position))
-        .zip(
-            world
-                .site(route.to)
-                .and_then(|site| world.region_position(region, site.position)),
-        )
 }
 
 /// Both ends of every bridge on this road, on screen.
@@ -158,84 +166,81 @@ fn frontier_bridges(
         })
     };
     let seen = |end: &Vec2| exploration.opacity(*end) < 0.5;
+    let local = ctx.navigation.scope() != MapScope::World;
+    let width = Make::of(ctx, None).width;
+    let road: Vec<_> = points.iter().map(|at| ctx.view.project(*at)).collect();
     for span in land
         .all_bridges()
         .filter_map(|bridge| span_on_map(ctx, world, bridge))
         .filter(|span| span.iter().all(|end| seen(end) && on_road(end)))
     {
-        bridge(ctx.view.bounds(), span.map(|end| ctx.view.project(end)));
+        let span = span.map(|end| ctx.view.project(end));
+        bridge(ctx.view.bounds(), &road, span, width, local);
     }
 }
 
 fn frontier(ctx: &Context<'_>, exploration: &MapExploration, points: &[Vec2]) {
-    // Sample authored bends in atlas space and fade the road into the same cover
-    // as the terrain. Unknown endpoints and entirely hidden roads stay concealed.
-    let bounds = ctx.view.bounds();
-    for segment in points.windows(2) {
-        let steps = (segment[0].distance(segment[1]) / 6.0).ceil().max(1.0) as u32;
-        for step in 0..steps {
-            let start = segment[0].lerp(segment[1], step as f32 / steps as f32);
-            let end = segment[0].lerp(segment[1], (step + 1) as f32 / steps as f32);
-            let alpha = 1.0 - exploration.opacity((start + end) * 0.5);
-            if alpha <= 0.0 {
-                continue;
-            }
-            let projected = [ctx.view.project(start), ctx.view.project(end)];
-            stroke(
-                bounds,
-                &projected,
-                3.0,
-                Color::new(INK.r, INK.g, INK.b, alpha),
-            );
-            stroke(
-                bounds,
-                &projected,
-                1.0,
-                Color::new(BRASS.r, BRASS.g, BRASS.b, alpha),
-            );
-        }
+    // Fade the road into the same cover as the terrain. Unknown ends and entirely
+    // hidden roads stay concealed.
+    let seen: Vec<f32> = points
+        .iter()
+        .map(|at| 1.0 - exploration.opacity(*at))
+        .collect();
+    if seen.iter().all(|alpha| *alpha <= 0.0) {
+        return;
     }
+    let projected: Vec<_> = points.iter().map(|at| ctx.view.project(*at)).collect();
+    let make = Make::of(ctx, None);
+    road(ctx.view.bounds(), &projected, make, |index| seen[index]);
 }
 
-pub(super) fn endpoints(
-    ctx: &Context<'_>,
-    world: &CampaignWorld,
-    route: &Route,
-) -> Option<([f32; 2], [f32; 2])> {
-    match ctx.navigation.scope() {
-        MapScope::World => route.major_connection.and_then(|[from, to]| {
-            world
-                .marker(from)
-                .zip(world.marker(to))
-                .map(|(a, b)| (a.position, b.position))
-        }),
-        MapScope::Region(region) if world.layout_revision >= 5 => {
-            endpoints_for_region(world, region, route)
-        }
-        MapScope::Region(region) => world
-            .region_site_position(region, route.from)
-            .zip(world.region_site_position(region, route.to)),
+/// A continuous soft-edged band. Colours are asked for point by point.
+fn ribbon(bounds: Rect, points: &[Vec2], width: f32, color: impl Fn(usize) -> Color) {
+    const SOFT: f32 = 0.9;
+    // Cull the line's extent, never its ends: long roads can cross the view while
+    // both places are outside it.
+    let low = points.iter().copied().fold(Vec2::INFINITY, Vec2::min) - width;
+    let high = points.iter().copied().fold(Vec2::NEG_INFINITY, Vec2::max) + width;
+    if points.len() < 2
+        || !Rect::new(low.x, low.y, high.x - low.x, high.y - low.y).overlaps(&bounds)
+    {
+        return;
     }
+    let inner = (width * 0.5 - SOFT * 0.5).max(0.0);
+    let mut mesh = Mesh {
+        vertices: Vec::with_capacity(points.len() * 4),
+        indices: Vec::with_capacity(points.len() * 18),
+        texture: None,
+    };
+    for (index, at) in points.iter().enumerate() {
+        let before = points[index.saturating_sub(1)];
+        let after = points[(index + 1).min(points.len() - 1)];
+        let side = (after - before).normalize_or_zero().perp();
+        let full = color(index);
+        let clear = fade(full, 0.0);
+        for (offset, color) in [
+            (-inner - SOFT, clear),
+            (-inner, full),
+            (inner, full),
+            (inner + SOFT, clear),
+        ] {
+            let at = *at + side * offset;
+            mesh.vertices
+                .push(Vertex::new(at.x, at.y, 0.0, 0.0, 0.0, color));
+        }
+        if index > 0 {
+            let start = (index as u16 - 1) * 4;
+            for lane in start..start + 3 {
+                mesh.indices
+                    .extend([lane, lane + 1, lane + 5, lane, lane + 5, lane + 4]);
+            }
+        }
+    }
+    draw_mesh(&mesh);
 }
 
 pub(super) fn stroke(bounds: Rect, points: &[Vec2], width: f32, color: Color) {
-    for segment in points.windows(2) {
-        // Cull the segment's extent, never its endpoints: long roads can cross
-        // the viewport while both places are outside it. The renderer clips.
-        let min = segment[0].min(segment[1]) - Vec2::splat(width);
-        let max = segment[0].max(segment[1]) + Vec2::splat(width);
-        if !Rect::new(min.x, min.y, max.x - min.x, max.y - min.y).overlaps(&bounds) {
-            continue;
-        }
-        draw_line(
-            segment[0].x,
-            segment[0].y,
-            segment[1].x,
-            segment[1].y,
-            width,
-            color,
-        );
-    }
+    ribbon(bounds, points, width, |_| color);
 }
 
 fn selected_route(ctx: &Context<'_>, route: &Route, points: &[Vec2]) {
@@ -288,28 +293,83 @@ pub(super) fn midpoint(points: &[Vec2]) -> Vec2 {
     points[0]
 }
 
-fn bridge(bounds: Rect, [from, to]: [Vec2; 2]) {
-    let center = (from + to) * 0.5;
-    if !bounds.contains(center) {
+/// A timber or stone deck following the road from bank to bank.
+fn bridge(bounds: Rect, road: &[Vec2], [from, to]: [Vec2; 2], width: f32, local: bool) {
+    if !bounds.contains((from + to) * 0.5) {
         return;
     }
     let direction = (to - from).try_normalize().unwrap_or(Vec2::X);
     // Reach onto both banks; a brook still gets a bridge large enough to see.
-    let half = (from.distance(to) * 0.5 + 4.0).max(7.0);
-    let side = vec2(-direction.y, direction.x) * 4.0;
-    let start = center - direction * half;
-    let end = center + direction * half;
-    draw_line(start.x, start.y, end.x, end.y, 12.0, INK);
-    for offset in [-1.0, 1.0] {
-        let a = start + side * offset;
-        let b = end + side * offset;
-        draw_line(a.x, a.y, b.x, b.y, 1.5, CREAM);
+    let overlap = (width * 0.8).max(3.0);
+    let deck = section(road, from - direction * overlap, to + direction * overlap);
+    if deck.len() < 2 {
+        return;
     }
-    let planks = (half * 2.0 / 5.0) as i32;
-    for plank in 1..planks {
-        let center = start.lerp(end, plank as f32 / planks as f32);
-        let a = center - side;
-        let b = center + side;
-        draw_line(a.x, a.y, b.x, b.y, 1.5, BRASS);
+    let width = width + if local { 5.0 } else { 3.6 };
+    let drop = vec2(width * 0.30, width * 0.42);
+    let shadow: Vec<_> = deck.iter().map(|at| *at + drop).collect();
+    stroke(bounds, &shadow, width, Color::new(0.05, 0.10, 0.12, 0.5));
+    stroke(bounds, &deck, width, Color::new(0.20, 0.16, 0.12, 1.0));
+    stroke(
+        bounds,
+        &deck,
+        width - 2.0,
+        Color::new(0.74, 0.66, 0.52, 1.0),
+    );
+    let step = (width * 0.34).max(2.6);
+    let joint = Color::new(0.36, 0.28, 0.20, 0.75);
+    for pair in deck.windows(2) {
+        let along = pair[1] - pair[0];
+        let side = along.normalize_or_zero().perp() * (width * 0.5 - 1.4);
+        let planks = (along.length() / step).round().max(1.0) as usize;
+        for plank in 0..planks {
+            let at = pair[0] + along * (plank as f32 / planks as f32);
+            let (a, b) = (at - side, at + side);
+            draw_line(a.x, a.y, b.x, b.y, 0.9, joint);
+        }
     }
+    let rail = (width * 0.16).clamp(1.2, 3.2);
+    for edge in [-1.0, 1.0] {
+        let parapet: Vec<_> = deck
+            .iter()
+            .enumerate()
+            .map(|(index, at)| {
+                let before = deck[index.saturating_sub(1)];
+                let after = deck[(index + 1).min(deck.len() - 1)];
+                let side = (after - before).normalize_or_zero().perp();
+                *at + side * edge * (width * 0.5 - rail * 0.4)
+            })
+            .collect();
+        stroke(bounds, &parapet, rail, Color::new(0.88, 0.83, 0.71, 1.0));
+    }
+}
+
+/// The part of a line between the points on it nearest to two others.
+fn section(line: &[Vec2], from: Vec2, to: Vec2) -> Vec<Vec2> {
+    let locate = |target: Vec2| {
+        line.windows(2)
+            .enumerate()
+            .map(|(index, pair)| {
+                let along = pair[1] - pair[0];
+                let length = along.length_squared().max(f32::EPSILON);
+                let t = ((target - pair[0]).dot(along) / length).clamp(0.0, 1.0);
+                (index, pair[0] + along * t)
+            })
+            .min_by(|a, b| {
+                a.1.distance_squared(target)
+                    .total_cmp(&b.1.distance_squared(target))
+            })
+    };
+    let (Some(start), Some(end)) = (locate(from), locate(to)) else {
+        return Vec::new();
+    };
+    let (start, end) = if start.0 <= end.0 {
+        (start, end)
+    } else {
+        (end, start)
+    };
+    std::iter::once(start.1)
+        .chain(line[start.0 + 1..=end.0].iter().copied())
+        .chain(std::iter::once(end.1))
+        .collect()
 }

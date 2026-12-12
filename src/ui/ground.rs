@@ -2,7 +2,9 @@
 
 use super::{components::*, Context};
 use kestrum::{
-    landscape::{map_window, GroundPainter, LandBuilder, LandPlan, Landscape, LandscapeRules},
+    landscape::{
+        map_window, GroundPainter, Growth, LandBuilder, LandPlan, Landscape, LandscapeRules,
+    },
     navigation::MapScope,
     state::Screen,
 };
@@ -37,9 +39,17 @@ impl Picture {
     }
 }
 
-enum Region {
+enum Close {
     Painting(GroundPainter),
     Painted(Picture),
+}
+
+/// One opened region: its nearer ground and what grows there.
+struct Region {
+    /// Normalized country window.
+    window: Rect,
+    ground: Close,
+    growth: Vec<Growth>,
 }
 
 /// Owns everything derived from one [`LandPlan`]; a different plan starts again.
@@ -50,8 +60,8 @@ pub struct GroundArt {
     land: Option<Landscape>,
     painter: Option<GroundPainter>,
     country: Option<Picture>,
-    /// Most recently opened last, keyed by normalized country window.
-    regions: Vec<(Rect, Region)>,
+    /// Most recently opened last.
+    regions: Vec<Region>,
     /// Counts completed landscapes, so cached ink knows when the shore changed.
     edition: u32,
 }
@@ -91,9 +101,9 @@ impl GroundArt {
             let pictures = self
                 .regions
                 .iter_mut()
-                .filter_map(|(_, region)| match region {
-                    Region::Painted(picture) => Some(picture),
-                    Region::Painting(_) => None,
+                .filter_map(|region| match &mut region.ground {
+                    Close::Painted(picture) => Some(picture),
+                    Close::Painting(_) => None,
                 });
             for picture in self.country.iter_mut().chain(pictures) {
                 picture.shown_at = f64::NEG_INFINITY;
@@ -125,29 +135,33 @@ impl GroundArt {
         let Some(window) = region else {
             return false;
         };
-        let Some(index) = self.regions.iter().position(|(known, _)| *known == window) else {
+        let Some(index) = self.regions.iter().position(|known| known.window == window) else {
             if self.regions.len() >= KEPT_REGIONS {
                 self.regions.remove(0);
             }
             let painter = GroundPainter::new(map_window(window), REGION.0, REGION.1);
-            self.regions.push((window, Region::Painting(painter)));
+            self.regions.push(Region {
+                window,
+                ground: Close::Painting(painter),
+                growth: land.growth(map_window(window)),
+            });
             return true;
         };
-        let (_, mut entry) = self.regions.remove(index);
+        let mut region = self.regions.remove(index);
         let mut working = false;
-        if let Region::Painting(mut painter) = entry {
+        if let Close::Painting(mut painter) = region.ground {
             working = true;
             painter.paint_rows(land, 1);
-            entry = if painter.is_finished() {
+            region.ground = if painter.is_finished() {
                 match Picture::finish(painter) {
-                    Some(picture) => Region::Painted(picture),
+                    Some(picture) => Close::Painted(picture),
                     None => return false,
                 }
             } else {
-                Region::Painting(painter)
+                Close::Painting(painter)
             };
         }
-        self.regions.push((window, entry));
+        self.regions.push(region);
         working
     }
 
@@ -157,6 +171,13 @@ impl GroundArt {
 
     pub fn land(&self) -> Option<&Landscape> {
         self.land.as_ref()
+    }
+
+    /// Trees and rocks of the open region, north first.
+    pub fn growth(&self, ctx: &Context<'_>) -> &[Growth] {
+        region_window(ctx)
+            .and_then(|window| self.regions.iter().find(|region| region.window == window))
+            .map_or(&[], |region| region.growth.as_slice())
     }
 
     /// Before the land is shaped nothing is confirmed, so nothing is claimed.
@@ -205,8 +226,8 @@ pub(super) fn draw(ctx: &Context<'_>) {
         .ground
         .regions
         .iter()
-        .find_map(|(known, region)| match region {
-            Region::Painted(picture) if *known == window => Some(picture),
+        .find_map(|region| match &region.ground {
+            Close::Painted(picture) if region.window == window => Some(picture),
             _ => None,
         });
     let opacity = region.map_or(0.0, Picture::opacity);

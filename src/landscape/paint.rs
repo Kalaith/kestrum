@@ -85,7 +85,7 @@ impl GroundPainter {
                 let surface = relief(land, at, &ground, self.close);
                 let height = surface.height;
                 let slope = vec2(height - left, height - self.above[column]) / step;
-                let color = color(land, at, &ground, &surface, slope);
+                let color = color(land, at, &ground, &surface, slope, self.close);
                 self.pixels
                     .extend(color.map(|value| (value.clamp(0.0, 1.0) * 255.0 + 0.5) as u8));
                 self.pixels.push(255);
@@ -140,8 +140,9 @@ fn relief(land: &Landscape, at: Vec2, ground: &Ground, close: bool) -> Surface {
     }
     // Ground meets the sea gently, so shorelines cast no false cliffs.
     height *= smoothstep(0.0, 0.0060, ground.shore);
-    if ground.forest > 0.01 {
-        (surface.crown, surface.tone) = canopy(land, at, close);
+    // Close views grow standing trees instead of painting crowns.
+    if ground.forest > 0.01 && !close {
+        (surface.crown, surface.tone) = canopy(land, at);
         height += surface.crown * 0.0010;
     }
     surface.height = height;
@@ -170,16 +171,9 @@ fn crags(seed: u32, at: Vec2, mountain: f32) -> f32 {
 
 /// Rounded crowns on a jittered lattice: height and a per-tree tone. Each tree
 /// stands or not by the cover at its trunk, so wood edges never slice a crown.
-fn canopy(land: &Landscape, at: Vec2, close: bool) -> (f32, f32) {
+fn canopy(land: &Landscape, at: Vec2) -> (f32, f32) {
     const SPACING: f32 = 0.00125;
-    let mut grid = at / SPACING;
-    if close {
-        // Uneven crowns: boughs break the outline before leaves break the light.
-        grid += vec2(
-            seeded_gradient(land.seed ^ 703, grid.x * 2.3, grid.y * 2.3),
-            seeded_gradient(land.seed ^ 705, grid.x * 2.3, grid.y * 2.3),
-        ) * 0.24;
-    }
+    let grid = at / SPACING;
     let (cx, cy) = (grid.x.floor() as i32, grid.y.floor() as i32);
     let mut best = (0.0_f32, 0.5_f32);
     for y in cy - 1..=cy + 1 {
@@ -200,14 +194,17 @@ fn canopy(land: &Landscape, at: Vec2, close: bool) -> (f32, f32) {
             }
         }
     }
-    if close && best.0 > 0.0 {
-        let leaves = seeded_fractal(land.seed ^ 707, grid.x * 4.5, grid.y * 4.5, 2);
-        best.0 = (best.0 * (0.96 + 0.24 * leaves)).max(0.05);
-    }
     best
 }
 
-fn color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, slope: Vec2) -> Rgb {
+fn color(
+    land: &Landscape,
+    at: Vec2,
+    ground: &Ground,
+    surface: &Surface,
+    slope: Vec2,
+    close: bool,
+) -> Rgb {
     let seed = land.seed;
     let mottle = seeded_fractal(seed ^ 801, at.x * 55.0, at.y * 55.0, 4);
     if ground.shore <= 0.0 {
@@ -217,7 +214,7 @@ fn color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, slope: 
         let depth = smoothstep(0.0, 0.0022, -ground.fresh);
         return mix(FOAM, RIVER, 0.55 + 0.45 * depth).map(|value| value * (1.0 + mottle * 0.06));
     }
-    let base = cover_color(land, at, ground, surface, mottle);
+    let base = cover_color(land, at, ground, surface, mottle, close);
     // Low north-west light, as on a relief model lying on a table.
     let rise = (slope.x * 0.62 + slope.y * 0.78) / (1.0 + slope.length_squared()).sqrt();
     let light = (1.0 + rise * if rise > 0.0 { 0.48 } else { 0.62 }).clamp(0.42, 1.45);
@@ -231,7 +228,14 @@ fn color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, slope: 
 }
 
 /// Unlit ground colour.
-fn cover_color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, mottle: f32) -> Rgb {
+fn cover_color(
+    land: &Landscape,
+    at: Vec2,
+    ground: &Ground,
+    surface: &Surface,
+    mottle: f32,
+    close: bool,
+) -> Rgb {
     let seed = land.seed;
     let broad = land.dryness.near(at);
     let mut base = mix(MEADOW, DRY, smoothstep(-0.35, 0.45, broad + mottle * 0.5));
@@ -260,9 +264,12 @@ fn cover_color(land: &Landscape, at: Vec2, ground: &Ground, surface: &Surface, m
     if ground.forest > 0.01 {
         base = if surface.crown > 0.0 {
             mix(WOOD, WOOD_LIGHT, surface.tone * 0.6 + surface.crown * 0.4)
+        } else if close {
+            let litter = smoothstep(0.1, 0.5, ground.forest + mottle * 0.2);
+            mix(base, WOOD, litter * 0.72)
         } else {
             // Undergrowth, darker where a crown to the north-west shades it.
-            let shade = canopy(land, at - vec2(0.00045, 0.00055), false).0.min(0.5);
+            let shade = canopy(land, at - vec2(0.00045, 0.00055)).0.min(0.5);
             mix(
                 base,
                 WOOD,

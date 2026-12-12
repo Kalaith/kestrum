@@ -16,6 +16,7 @@ mod observer;
 mod overview;
 pub(crate) mod portraits;
 mod saves;
+mod scenery;
 mod selection;
 mod settlement;
 mod setup;
@@ -68,6 +69,7 @@ pub use observer::ObserverEventLog;
 pub use overview::attention_bounds;
 pub use overview::{controls_contain as overview_controls_contain, OverviewView};
 pub use saves::{SaveMode, SaveRow, SaveView};
+pub use scenery::SceneryArt;
 pub use selection::bounds as selection_bounds;
 pub(crate) use selection::map_context_page_size;
 pub use settlement::{
@@ -79,7 +81,7 @@ pub use siege::{SiegeExit, SiegeMode, SiegePanel, SIEGE_PAGE_SIZE};
 pub use threat::{ThreatPanel, ThreatStage, THREAT_PAGE_SIZE};
 pub use tutorial::{bounds as tutorial_bounds, draw as draw_tutorial};
 pub use typography::prepare_dynamic_text;
-pub use world::{banner_visible, important_target, PoliticalInk};
+pub use world::{banner_visible, important_target, map_subjects, PoliticalInk};
 pub use world::{
     map_control_contains as map_status_control_contains, map_receipt_group, map_status_layout,
     MapStatusInput,
@@ -364,6 +366,7 @@ impl UiAction {
 pub struct Context<'a> {
     pub ground: &'a GroundArt,
     pub political_ink: &'a PoliticalInk,
+    pub scenery: &'a SceneryArt,
     pub viewport: &'a macroquad_toolkit::ui::VirtualUi,
     pub portraits: &'a crate::game::portraits::PortraitCache,
     pub notifications: &'a NotificationSession,

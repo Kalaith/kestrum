@@ -72,6 +72,7 @@ pub struct Game {
     assets: AssetManager,
     ground: ui::GroundArt,
     political_ink: ui::PoliticalInk,
+    scenery: ui::SceneryArt,
     /// Whose geography `ground` was last matched to; no campaign is the title.
     ground_campaign: Option<kestrum::state::CampaignId>,
     portraits: portraits::PortraitCache,
@@ -219,6 +220,7 @@ impl Game {
             assets,
             ground,
             political_ink: ui::PoliticalInk::default(),
+            scenery: ui::SceneryArt::default(),
             ground_campaign: None,
             portraits,
             notifications: ui::NotificationSession::default(),

@@ -4,6 +4,7 @@ use super::*;
 use kestrum::{
     engine::{ArmyMapStatus, VisibleCampaign},
     navigation::{ArmyGrouping, ArmyTarget},
+    scenery::Crest,
     state::military::{Army, ArmyId},
 };
 
@@ -62,10 +63,6 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
         };
         let at = target.bounds.center();
         let representative = representative_army(campaign, &target.armies);
-        let owner_color = super::faction_color(
-            ctx,
-            Some(representative.map_or(first.faction, |army| army.faction)),
-        );
         let factions = if campaign.observer_mode {
             observer_factions(ctx, &target.armies)
         } else {
@@ -82,39 +79,22 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
                 target.bounds,
             );
         }
-        draw_circle(at.x, at.y, 15.0, INK);
-        if selected {
-            draw_circle_lines(at.x, at.y, 20.0, 2.0, CREAM);
-        }
-        let status_color = if armies
-            .iter()
-            .any(|army| army.status == ArmyMapStatus::Siege || !army.supplied)
-        {
-            Color::new(0.96, 0.64, 0.49, 1.0)
-        } else {
-            BRASS
+        let troops: u32 = armies.iter().map(|army| army.troops).sum();
+        let host = Host {
+            owner: representative.map_or(first.faction, |army| army.faction),
+            commander: representative,
+            count: armies.len(),
+            // Overview keeps portraits for the forces that decide a war.
+            is_large: ctx.view.band() != MapScaleBand::Overview
+                || armies.len() > 1
+                || troops >= LARGE_FORCE,
+            selected,
         };
-        if !draw_commander_portrait(ctx, campaign, representative, at) {
-            draw_line(
-                at.x - 8.0,
-                at.y - 11.0,
-                at.x - 8.0,
-                at.y + 12.0,
-                2.0,
-                owner_color,
-            );
-            draw_triangle(
-                at + vec2(-7.0, -10.0),
-                at + vec2(10.0, -6.0),
-                at + vec2(-7.0, 2.0),
-                owner_color,
-            );
-        }
-        draw_circle_lines(at.x, at.y, 17.0, 2.0, owner_color);
-        if campaign.observer_mode {
+        draw_host(ctx, campaign, at, &host);
+        if factions.len() > 1 {
             faction_ticks(ctx, at, &factions);
         }
-        draw_status_and_count(ctx, &target, &armies, at, status_color);
+        draw_status_and_count(ctx, &target, &armies, at);
         if ctx.view.band() != MapScaleBand::Overview
             && banner_visible(display_bounds(ctx, &target), panel, attention)
         {
@@ -123,35 +103,91 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
     }
 }
 
+/// Troops that earn a portrait even when the whole country is in view.
+const LARGE_FORCE: u32 = 400;
+const ALARM: Color = Color::new(0.97, 0.56, 0.42, 1.0);
+
+struct Host<'a> {
+    owner: FactionId,
+    commander: Option<&'a Army>,
+    count: usize,
+    is_large: bool,
+    selected: bool,
+}
+
+/// A war banner with its commander's portrait set at the foot of the cloth.
+fn draw_host(ctx: &Context<'_>, campaign: &VisibleCampaign, at: Vec2, host: &Host<'_>) {
+    let foot = at + vec2(0.0, 24.0);
+    draw_ellipse(
+        foot.x + 3.0,
+        foot.y,
+        15.0,
+        4.5,
+        0.0,
+        Color::new(0.0, 0.0, 0.0, 0.35),
+    );
+    if !host.is_large {
+        symbols::standard(ctx, foot, Some(host.owner), 26.0);
+        if host.selected {
+            draw_circle_lines(at.x, at.y, 23.0, 2.4, CREAM);
+        }
+        return;
+    }
+    // Further cloths behind show that several armies march together.
+    for rank in (1..host.count.min(3)).rev() {
+        let behind = foot + vec2(9.0, -4.0) * rank as f32;
+        symbols::standard(ctx, behind, Some(host.owner), 30.0);
+    }
+    symbols::standard(ctx, foot + vec2(0.0, -10.0), Some(host.owner), 34.0);
+    let frame = Rect::new(at.x - 15.0, at.y - 4.0, 30.0, 30.0);
+    let border = |grow: f32, color: Color| {
+        draw_rectangle(
+            frame.x - grow,
+            frame.y - grow,
+            frame.w + grow * 2.0,
+            frame.h + grow * 2.0,
+            color,
+        );
+    };
+    if host.selected {
+        border(6.0, INK);
+        border(4.5, CREAM);
+    }
+    border(3.0, INK);
+    border(2.0, super::faction_color(ctx, Some(host.owner)));
+    draw_rectangle(frame.x, frame.y, frame.w, frame.h, INK);
+    draw_commander_portrait(ctx, campaign, host.commander, frame);
+}
+
 fn draw_status_and_count(
     ctx: &Context<'_>,
     target: &ArmyTarget,
     armies: &[&kestrum::engine::ArmyOverview],
     center: Vec2,
-    color: Color,
 ) {
-    let status = if armies
-        .iter()
-        .any(|army| army.status == ArmyMapStatus::Siege || !army.supplied)
-    {
-        "!"
-    } else if armies
-        .iter()
-        .any(|army| army.status == ArmyMapStatus::Queued)
-    {
-        ">"
-    } else {
-        "·"
-    };
+    let any = |status: ArmyMapStatus| armies.iter().any(|army| army.status == status);
+    let mut marks = Vec::new();
+    if any(ArmyMapStatus::Siege) {
+        marks.push((Crest::Swords, ALARM));
+    }
+    if armies.iter().any(|army| !army.supplied) {
+        marks.push((Crest::Broken, ALARM));
+    }
+    if any(ArmyMapStatus::Queued) {
+        marks.push((Crest::Marching, BRASS));
+    }
+    for (index, (kind, color)) in marks.into_iter().enumerate() {
+        let at = center + vec2(28.0, 16.0 - 23.0 * index as f32);
+        symbols::mark(ctx, at, kind, color);
+    }
     if armies.len() > 1 || target.grouping == ArmyGrouping::Region {
         let count = match target.grouping {
             ArmyGrouping::Region => format!("R{}", armies.len()),
             ArmyGrouping::Nearby => format!("+{}", armies.len()),
             ArmyGrouping::Site => armies.len().to_string(),
         };
-        short_label(ctx, &count, center + vec2(19.0, -10.0), color);
+        short_label(ctx, &count, center + vec2(-26.0, -16.0), CREAM);
     }
-    short_label(ctx, status, center + vec2(17.0, 11.0), color);
 }
 
 fn draw_identity_label(
@@ -180,7 +216,7 @@ fn draw_identity_label(
     };
     let width = if campaign.observer_mode { 168.0 } else { 106.0 };
     let label = truncate_text_to_width_ex(&identity, width, ctx.body_font(), 16.0);
-    short_label(ctx, &label, target.bounds.center() + vec2(0.0, 28.0), CREAM);
+    short_label(ctx, &label, target.bounds.center() + vec2(0.0, 42.0), CREAM);
 }
 
 fn representative_army<'a>(campaign: &'a VisibleCampaign, ids: &[ArmyId]) -> Option<&'a Army> {
@@ -197,22 +233,21 @@ fn draw_commander_portrait(
     ctx: &Context<'_>,
     campaign: &VisibleCampaign,
     army: Option<&Army>,
-    center: Vec2,
-) -> bool {
+    frame: Rect,
+) {
     let Some(commander) = army
         .and_then(|army| army.commander)
         .and_then(|id| campaign.people.iter().find(|person| person.id == id))
     else {
-        return false;
+        return;
     };
     crate::ui::portraits::draw(
         ctx.portraits,
         Some(&commander.appearance),
         Some(commander.age_years(campaign.completed_rounds)),
         ctx.household_rules.service_minimum_age_years,
-        Rect::new(center.x - 11.0, center.y - 11.0, 22.0, 22.0),
+        frame,
     );
-    true
 }
 
 fn observer_factions(

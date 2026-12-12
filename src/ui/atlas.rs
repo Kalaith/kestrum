@@ -92,8 +92,8 @@ pub fn draw_landscape(ctx: &Context<'_>) {
         {
             geography(ctx);
         }
-        world::draw_local_terrain(ctx);
         let exploration = world::map_exploration(ctx);
+        world::draw_grounded(ctx, exploration.as_ref());
         if let Some(area) = &exploration {
             world::draw_fog(ctx, area);
         }

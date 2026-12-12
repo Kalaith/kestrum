@@ -246,6 +246,8 @@ fn candidates(
                 center: target.center,
                 width,
                 priority,
+                clearance: places::look(ctx, target.selection)
+                    .map_or(0.0, |look| (look.footing().y - 34.0).max(0.0)),
                 minimum_zoom: 0.0,
             })
         })

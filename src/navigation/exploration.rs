@@ -1,9 +1,8 @@
 //! Terrain discovery and non-interactive road hints on the irregular atlas.
 
-use super::{MapScope, MapView};
+use super::{road_line, MapScope, MapView};
 use crate::state::world::CampaignWorld;
 use macroquad::prelude::Vec2;
-use std::collections::BTreeSet;
 
 /// Presentation geometry only: hidden sites never become selection or move targets.
 #[derive(Debug, Clone, PartialEq)]
@@ -83,76 +82,24 @@ fn connection_hints(
     scope: MapScope,
     view: &MapView,
 ) -> Vec<Vec<Vec2>> {
-    let mut hints = Vec::new();
-    let local_sites: BTreeSet<_> = match scope {
-        MapScope::World => BTreeSet::new(),
-        MapScope::Region(region) => world.region_sites(region).into_iter().collect(),
-    };
-    for route in &world.routes {
-        if visible.routes.iter().any(|known| known.id == route.id) {
-            continue;
-        }
-        let endpoints = match scope {
-            MapScope::World => route.major_connection.and_then(|[from, to]| {
-                world
-                    .marker(from)
-                    .zip(world.marker(to))
-                    .filter(|_| visible.marker(from).is_some() || visible.marker(to).is_some())
-                    .map(|(a, b)| (a.position, b.position))
-            }),
-            MapScope::Region(region) => {
-                if world.layout_revision >= 5 {
-                    let from_inside = world.region_site_position(region, route.from).is_some();
-                    let to_inside = world.region_site_position(region, route.to).is_some();
-                    if !from_inside && !to_inside {
-                        continue;
-                    }
-                    world
-                        .site(route.from)
-                        .and_then(|site| world.region_position(region, site.position))
-                        .zip(
-                            world
-                                .site(route.to)
-                                .and_then(|site| world.region_position(region, site.position)),
-                        )
-                        .filter(|_| {
-                            visible.site(route.from).is_some() || visible.site(route.to).is_some()
-                        })
-                } else if local_sites.contains(&route.from) && local_sites.contains(&route.to) {
-                    world
-                        .region_site_position(region, route.from)
-                        .zip(world.region_site_position(region, route.to))
-                        .filter(|_| {
-                            visible.site(route.from).is_some() || visible.site(route.to).is_some()
-                        })
-                } else {
-                    None
-                }
+    world
+        .routes
+        .iter()
+        .filter(|route| !visible.routes.iter().any(|known| known.id == route.id))
+        .filter(|route| match (scope, route.major_connection) {
+            (MapScope::World, Some([from, to])) => {
+                visible.marker(from).is_some() || visible.marker(to).is_some()
             }
-        };
-        let Some((from, to)) = endpoints else {
-            continue;
-        };
-        let geometry = world.atlas_paths.get(&route.id);
-        let waypoints = match scope {
-            MapScope::World => geometry
-                .into_iter()
-                .flat_map(|path| path.waypoints.iter().copied())
-                .collect::<Vec<_>>(),
-            MapScope::Region(region) if world.layout_revision >= 5 => geometry
-                .into_iter()
-                .flat_map(|path| path.waypoints.iter().copied())
-                .filter_map(|point| world.region_position(region, point))
-                .collect(),
-            MapScope::Region(_) => Vec::new(),
-        };
-        hints.push(
-            std::iter::once(from)
-                .chain(waypoints)
-                .chain(std::iter::once(to))
-                .map(|point| view.normalized_world(point))
-                .collect(),
-        );
-    }
-    hints
+            (MapScope::World, None) => false,
+            (MapScope::Region(_), _) => {
+                visible.site(route.from).is_some() || visible.site(route.to).is_some()
+            }
+        })
+        .filter_map(|route| road_line(world, route, scope))
+        .map(|line| {
+            line.into_iter()
+                .map(|at| view.normalized_world(at))
+                .collect()
+        })
+        .collect()
 }

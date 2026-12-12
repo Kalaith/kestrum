@@ -6,9 +6,11 @@
 
 mod bridges;
 mod field;
+mod growth;
 mod paint;
 mod plan;
 mod rivers;
+mod roads;
 mod shape;
 
 use crate::data::world::{Geography, RouteId, SiteTag, TerrainFeature, TerrainFeatureKind};
@@ -19,8 +21,10 @@ use plan::{pause, to_map, Node, Road};
 use serde::Deserialize;
 
 pub use bridges::Bridge;
+pub use growth::Growth;
 pub use paint::GroundPainter;
 pub use plan::{LandBuilder, LandPlan};
+pub use roads::winding;
 
 /// Map units keep distances isotropic: x spans 0..1 and y spans 0..ASPECT.
 pub const ASPECT: f32 = 9.0 / 16.0;
@@ -126,7 +130,7 @@ impl Landscape {
         let features = features.as_slice();
         let seed = rules.seed;
         let place = Field::distance(nodes.iter().map(|node| vec![node.at]), REACH).await;
-        let road = Field::distance(roads.iter().map(|road| road.points.clone()), REACH).await;
+        let road = road_distance(&roads, REACH).await;
         let used = |at| place.near(at).min(road.near(at));
 
         let mut shore = shape::shoreline(seed, &rules.coast).await;
@@ -313,6 +317,28 @@ impl Landscape {
         }
         audit
     }
+}
+
+/// Exact near each road, where clearings and fords need it; a simplified line
+/// serves farther out, because wide stamps are costly.
+async fn road_distance(roads: &[Road], reach: f32) -> Field {
+    const NEAR: f32 = 0.013;
+    let mut field = Field::distance(
+        roads
+            .iter()
+            .map(|road| shape::simplify(&road.points, 0.0007)),
+        reach,
+    )
+    .await;
+    field
+        .apply(|_, value| if value < NEAR { NEAR } else { value })
+        .await;
+    for road in roads {
+        field
+            .stamp(&road.points, NEAR, |_, distance, value| value.min(distance))
+            .await;
+    }
+    field
 }
 
 /// What grows or rises where the layout says so, before wilderness is added.

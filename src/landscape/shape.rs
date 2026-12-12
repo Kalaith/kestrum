@@ -40,6 +40,27 @@ pub(super) fn resample(line: &[Vec2], spacing: f32) -> Vec<Vec2> {
     points
 }
 
+/// Fewer points that stay within `slack` of the line.
+pub(super) fn simplify(line: &[Vec2], slack: f32) -> Vec<Vec2> {
+    let (Some(first), Some(last)) = (line.first(), line.last()) else {
+        return Vec::new();
+    };
+    let farthest = line
+        .iter()
+        .enumerate()
+        .map(|(index, at)| (index, segment_distance(*at, *first, *last)))
+        .max_by(|a, b| a.1.total_cmp(&b.1));
+    match farthest {
+        Some((index, away)) if away > slack => {
+            let mut kept = simplify(&line[..=index], slack);
+            kept.pop();
+            kept.extend(simplify(&line[index..], slack));
+            kept
+        }
+        _ => vec![*first, *last],
+    }
+}
+
 /// Chaikin corner cutting; the ends stay fixed.
 pub(super) fn smooth(line: &[Vec2], passes: usize) -> Vec<Vec2> {
     let mut line = line.to_vec();

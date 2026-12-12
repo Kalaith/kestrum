@@ -1,270 +1,248 @@
-//! Silhouettes express places; separate marks express control and known danger.
+//! Marks around the drawn places: whose they are, what rank, and known danger.
 
 use super::*;
-use kestrum::data::{
-    economy::Habitation,
-    world::{MarkerLocation, MilitaryLayer, Site, SiteTag},
+use kestrum::{
+    data::world::{MarkerId, MarkerLocation},
+    scenery::Crest,
 };
 
+/// Screen size of a place's footprint where only a dot is drawn.
+const DOT: Vec2 = vec2(9.0, 9.0);
+
+/// What every kind of target shows, whether it is one place or a whole region.
+struct Standing {
+    owner: Option<FactionId>,
+    capital: bool,
+    occupied: bool,
+    contested: bool,
+}
+
+fn standing(ctx: &Context<'_>, selection: MapSelection) -> Option<Standing> {
+    let overview = ctx.overview?;
+    let world = &ctx.campaign_view?.world;
+    let site = match selection {
+        MapSelection::Site(id) => id,
+        MapSelection::Marker(id) => match &world.marker(id)?.location {
+            MarkerLocation::Site { site } => *site,
+            MarkerLocation::Region { .. } => {
+                let summary = overview.markers.get(&id)?;
+                return Some(Standing {
+                    owner: summary.political_owner,
+                    capital: summary.capital,
+                    occupied: summary.occupied,
+                    contested: summary.contested,
+                });
+            }
+        },
+    };
+    let summary = overview.sites.get(&site)?;
+    Some(Standing {
+        owner: world.site(site)?.controller,
+        capital: summary.capital,
+        occupied: summary.occupied,
+        contested: summary.contested,
+    })
+}
+
+fn footing(ctx: &Context<'_>, selection: MapSelection) -> Vec2 {
+    places::look(ctx, selection).map_or(DOT, |look| look.footing())
+}
+
+/// A ring on the ground in the owner's colour, beneath the buildings.
+pub(super) fn ring(ctx: &Context<'_>, target: &MapTarget) {
+    let Some(standing) = standing(ctx, target.selection) else {
+        return;
+    };
+    let Some(look) = places::look(ctx, target.selection) else {
+        return;
+    };
+    let bounds = ctx.view.bounds();
+    let footing = look.footing() + 3.0;
+    let oval = |grow: f32| -> Vec<Vec2> {
+        (0..=40)
+            .map(|step| {
+                let angle = std::f32::consts::TAU * step as f32 / 40.0;
+                target.center + vec2(angle.cos(), angle.sin()) * (footing + grow)
+            })
+            .collect()
+    };
+    if ctx.preferences.high_contrast {
+        let size = footing + 2.0;
+        let ink = Color::new(INK.r, INK.g, INK.b, 0.82);
+        draw_ellipse(target.center.x, target.center.y, size.x, size.y, 0.0, ink);
+    }
+    let color = faction_color(ctx, standing.owner);
+    let (width, alpha) = match standing.owner {
+        Some(_) => (3.2, 1.0),
+        None => (1.6, 0.55),
+    };
+    let ink = Color::new(INK.r, INK.g, INK.b, 0.72 * alpha);
+    routes::stroke(bounds, &oval(0.0), width + 2.6, ink);
+    let color = Color::new(color.r, color.g, color.b, alpha);
+    routes::stroke(bounds, &oval(0.0), width, color);
+    if ctx.navigation.selection() == Some(target.selection) {
+        routes::stroke(bounds, &oval(6.0), 5.0, INK);
+        routes::stroke(bounds, &oval(6.0), 2.6, CREAM);
+    }
+}
+
 pub(super) fn draw_target(ctx: &Context<'_>, target: &MapTarget) {
+    let Some(standing) = standing(ctx, target.selection) else {
+        return;
+    };
+    let at = target.center;
+    if places::look(ctx, target.selection).is_none() {
+        let selected = ctx.navigation.selection() == Some(target.selection);
+        if selected {
+            draw_circle_lines(at.x, at.y, 12.0, 2.0, CREAM);
+        }
+        draw_circle(at.x, at.y, 5.5, INK);
+        draw_circle(at.x, at.y, 3.5, faction_color(ctx, standing.owner));
+    }
+    if let MapSelection::Marker(id) = target.selection {
+        region_pips(ctx, at, id);
+    }
+    if ctx.navigation.scope() != MapScope::World {
+        site_role(ctx, target);
+    }
+    control_marks(ctx, target, &standing);
+    if ctx.view.band() == MapScaleBand::Detail {
+        caption(ctx, target);
+    }
+}
+
+/// Who holds each known place inside a region that is one marker here.
+fn region_pips(ctx: &Context<'_>, at: Vec2, id: MarkerId) {
     let (Some(view), Some(overview)) = (ctx.campaign_view, ctx.overview) else {
         return;
     };
-    match target.selection {
-        MapSelection::Marker(id) => {
-            let Some(marker) = view.world.marker(id) else {
-                return;
-            };
-            match &marker.location {
-                MarkerLocation::Site { site } => {
-                    if let Some(site) = view.world.site(*site) {
-                        draw_site(ctx, target, site);
-                    }
-                }
-                MarkerLocation::Region { sites, .. } => {
-                    let Some(summary) = overview.markers.get(&id) else {
-                        return;
-                    };
-                    base(ctx, target, summary.political_owner);
-                    draw_poly_lines(target.center.x, target.center.y, 4, 17.0, 0.0, 1.5, BRASS);
-                    silhouette(target.center, summary.habitation);
-                    if !summary.political_known {
-                        badge(ctx, target.center + vec2(-17.0, 15.0), "?", MUTED);
-                    }
-                    let mut index = 0;
-                    for (owner, count) in view
-                        .world
-                        .controller_counts(id)
-                        .into_iter()
-                        .filter(|_| ctx.view.band() != MapScaleBand::Overview)
-                    {
-                        for _ in 0..count {
-                            let angle =
-                                std::f32::consts::TAU * index as f32 / sites.len().max(1) as f32;
-                            let direction = vec2(angle.cos(), angle.sin());
-                            let from = target.center + direction * 17.0;
-                            let to = target.center + direction * 21.0;
-                            draw_line(from.x, from.y, to.x, to.y, 3.0, faction_color(ctx, owner));
-                            index += 1;
-                        }
-                    }
-                    control_marks(
-                        ctx,
-                        target.center,
-                        summary.capital,
-                        summary.occupied,
-                        summary.contested,
-                    );
-                }
-            }
-        }
-        MapSelection::Site(id) => {
-            if let Some(site) = view.world.site(id) {
-                draw_site(ctx, target, site);
-            }
-        }
-    }
-}
-
-fn base(ctx: &Context<'_>, target: &MapTarget, owner: Option<FactionId>) {
-    let at = target.center;
-    if ctx.navigation.selection() == Some(target.selection) {
-        draw_circle_lines(at.x, at.y, 21.0, 2.0, CREAM);
-    }
-    draw_circle(at.x, at.y, 14.0, INK);
-    draw_circle_lines(at.x, at.y, 12.5, 2.0, faction_color(ctx, owner));
-}
-
-fn draw_site(ctx: &Context<'_>, target: &MapTarget, site: &Site) {
-    let Some(view) = ctx.campaign_view else {
-        return;
-    };
-    let Some(summary) = ctx
-        .overview
-        .and_then(|overview| overview.sites.get(&site.id))
+    let Some(MarkerLocation::Region { sites, .. }) =
+        view.world.marker(id).map(|marker| &marker.location)
     else {
         return;
     };
-    let quiet = ctx.view.band() == MapScaleBand::Overview
-        && !summary.capital
-        && !summary.danger.any()
-        && ctx.navigation.selection() != Some(target.selection)
-        && site.habitation < Habitation::Town;
-    if quiet {
-        draw_circle(target.center.x, target.center.y, 5.5, INK);
-        draw_circle(
-            target.center.x,
-            target.center.y,
-            3.5,
-            faction_color(ctx, site.controller),
-        );
-        control_marks(
-            ctx,
-            target.center,
-            summary.capital,
-            summary.occupied,
-            summary.contested,
-        );
+    let footing = footing(ctx, MapSelection::Marker(id)) + 7.0;
+    if overview
+        .markers
+        .get(&id)
+        .is_some_and(|summary| !summary.political_known)
+    {
+        badge(ctx, at + vec2(-footing.x, footing.y), "?", MUTED);
+    }
+    if ctx.view.band() == MapScaleBand::Overview {
         return;
     }
-    base(ctx, target, site.controller);
-    silhouette(target.center, site.habitation);
-    if site.military == MilitaryLayer::Fort {
-        for offset in [-8.0, -1.0, 6.0] {
-            draw_rectangle(
-                target.center.x + offset,
-                target.center.y - 16.0,
-                4.0,
-                4.0,
-                CREAM,
-            );
-        }
-    }
-    if ctx.navigation.scope() != MapScope::World {
-        if let Some(MarkerLocation::Region {
-            entrances, anchors, ..
-        }) = view
-            .world
-            .marker(site.marker)
-            .map(|marker| &marker.location)
-        {
-            if entrances.iter().any(|entry| entry.site == site.id) {
-                draw_rectangle_lines(
-                    target.center.x - 18.0,
-                    target.center.y - 16.0,
-                    36.0,
-                    36.0,
-                    2.0,
-                    BRASS,
-                );
-            }
-            if is_anchor(anchors, site.id) {
-                draw_circle_lines(target.center.x, target.center.y, 20.0, 1.5, CREAM);
-            }
-        }
-    }
-    control_marks(
-        ctx,
-        target.center,
-        summary.capital,
-        summary.occupied,
-        summary.contested,
-    );
-    if ctx.view.band() == MapScaleBand::Detail {
-        let key = if view.construction.iter().any(|order| {
-            order.is_open() && matches!(order.target, kestrum::state::construction::ConstructionTarget::Site(id) if id == site.id)
-        }) { Some("work") }
-        else if view.world.structural_damage(site.id) > 0 { Some("damage") }
-        else if site.tags.contains(&SiteTag::WoodSource) { Some("wood") }
-        else if site.tags.contains(&SiteTag::StoneSource) { Some("stone") }
-        else { None };
-        if let Some(key) = key {
-            let label = ctx.data.map.text(key);
-            let width = measure_text(label, ctx.body_font(), 16, 1.0).width;
-            let at = target.center + vec2(-width * 0.5, 11.0);
-            draw_rectangle(at.x - 3.0, at.y + 8.0, width + 6.0, 23.0, INK);
-            body(ctx, label, at + vec2(0.0, 25.0), 16.0, BRASS);
-        }
+    let owners = view
+        .world
+        .controller_counts(id)
+        .into_iter()
+        .flat_map(|(owner, count)| (0..count).map(move |_| owner));
+    for (index, owner) in owners.enumerate() {
+        let angle = std::f32::consts::TAU * index as f32 / sites.len().max(1) as f32;
+        let pip = at + vec2(angle.cos(), angle.sin()) * footing;
+        draw_circle(pip.x, pip.y, 3.6, INK);
+        draw_circle(pip.x, pip.y, 2.4, faction_color(ctx, owner));
     }
 }
 
-fn silhouette(at: Vec2, habitation: Habitation) {
-    match habitation {
-        Habitation::Unsettled => {
-            draw_circle(at.x, at.y, 1.65, MUTED);
-        }
-        Habitation::Camp => {
-            draw_triangle(
-                at + vec2(-6.6, 5.5),
-                at + vec2(0.0, -6.05),
-                at + vec2(6.6, 5.5),
-                CREAM,
-            );
-            draw_triangle(
-                at + vec2(-2.2, 5.5),
-                at + vec2(0.0, -1.0),
-                at + vec2(2.2, 5.5),
-                INK,
-            );
-        }
-        Habitation::Outpost => {
-            draw_rectangle(at.x - 3.3, at.y - 4.95, 6.6, 11.55, CREAM);
-            draw_rectangle(at.x - 5.5, at.y - 7.15, 11.0, 3.3, CREAM);
-            draw_rectangle(at.x - 1.1, at.y + 1.1, 2.2, 5.5, INK);
-        }
-        Habitation::Hamlet => house(at, 0.55),
-        Habitation::Village => {
-            house(at + vec2(-3.85, 2.2), 0.36);
-            house(at + vec2(3.85, -2.2), 0.36);
-        }
-        Habitation::Town => {
-            house(at + vec2(-4.95, 2.2), 0.33);
-            house(at + vec2(4.95, 2.2), 0.33);
-            house(at + vec2(0.0, -2.75), 0.41);
-        }
-        Habitation::City | Habitation::MajorCity => {
-            draw_rectangle(at.x - 7.7, at.y - 1.65, 15.4, 8.25, CREAM);
-            for offset in [-7.15, 0.0, 7.15] {
-                let height = if offset == 0.0 { 13.75 } else { 10.45 };
-                draw_rectangle(
-                    at.x + offset - 1.65,
-                    at.y + 6.6 - height,
-                    3.3,
-                    height,
-                    CREAM,
-                );
-            }
-            draw_rectangle(at.x - 1.65, at.y + 1.65, 3.3, 4.95, INK);
-            if habitation == Habitation::MajorCity {
-                draw_line(at.x - 9.35, at.y + 8.8, at.x + 9.35, at.y + 8.8, 1.1, CREAM);
-            }
-        }
+/// Entrances and strongholds that decide an older region's control.
+fn site_role(ctx: &Context<'_>, target: &MapTarget) {
+    let Some(world) = ctx.campaign_view.map(|view| &view.world) else {
+        return;
+    };
+    let MapSelection::Site(id) = target.selection else {
+        return;
+    };
+    let Some(MarkerLocation::Region {
+        entrances, anchors, ..
+    }) = world
+        .site(id)
+        .and_then(|site| world.marker(site.marker))
+        .map(|marker| &marker.location)
+    else {
+        return;
+    };
+    let footing = footing(ctx, target.selection) + 8.0;
+    let at = target.center;
+    if entrances.iter().any(|entry| entry.site == id) {
+        let size = footing * 2.0;
+        let corner = at - footing;
+        draw_rectangle_lines(corner.x, corner.y, size.x, size.y, 2.0, BRASS);
+    }
+    if is_anchor(anchors, id) {
+        draw_ellipse_lines(at.x, at.y, footing.x, footing.y, 0.0, 1.5, CREAM);
     }
 }
 
-fn house(at: Vec2, scale: f32) {
-    draw_rectangle(
-        at.x - 9.0 * scale,
-        at.y - 2.0 * scale,
-        18.0 * scale,
-        14.0 * scale,
-        CREAM,
-    );
-    draw_triangle(
-        at + vec2(-12.0, -2.0) * scale,
-        at + vec2(0.0, -14.0) * scale,
-        at + vec2(12.0, -2.0) * scale,
-        CREAM,
-    );
-    draw_rectangle(
-        at.x - 2.0 * scale,
-        at.y + 4.0 * scale,
-        4.0 * scale,
-        8.0 * scale,
-        INK,
-    );
+/// Work, damage and resources are named only where there is room to read them.
+fn caption(ctx: &Context<'_>, target: &MapTarget) {
+    let Some(look) = places::look(ctx, target.selection) else {
+        return;
+    };
+    let key = if look.place.building {
+        "work"
+    } else if look.place.damaged {
+        "damage"
+    } else if look.place.wood {
+        "wood"
+    } else if look.place.stone {
+        "stone"
+    } else {
+        return;
+    };
+    let label = ctx.data.map.text(key);
+    let width = measure_text(label, ctx.body_font(), 16, 1.0).width;
+    let at = target.center + vec2(-width * 0.5, look.footing().y - 4.0);
+    draw_rectangle(at.x - 4.0, at.y, width + 8.0, 22.0, INK);
+    body(ctx, label, at + vec2(0.0, 16.0), 16.0, BRASS);
 }
 
-fn control_marks(ctx: &Context<'_>, center: Vec2, capital: bool, occupied: bool, contested: bool) {
-    if capital {
-        let at = center + vec2(0.0, -25.0);
-        draw_rectangle(at.x - 11.0, at.y - 8.0, 22.0, 17.0, INK);
-        for offset in [-6.0, 0.0, 6.0] {
-            draw_triangle(
-                at + vec2(offset - 3.0, 4.0),
-                at + vec2(offset, -5.0),
-                at + vec2(offset + 3.0, 4.0),
-                CREAM,
-            );
-        }
-        draw_rectangle(at.x - 9.0, at.y + 3.0, 18.0, 3.0, CREAM);
+fn control_marks(ctx: &Context<'_>, target: &MapTarget, standing: &Standing) {
+    let center = target.center;
+    let footing = footing(ctx, target.selection);
+    if standing.capital {
+        // A crowned standard flies over the back of the place it rules.
+        let foot = center + vec2(0.0, -footing.y - 8.0);
+        standard(ctx, foot, standing.owner, 24.0);
+        let crown = Rect::new(foot.x - 10.0, foot.y - 48.0, 20.0, 16.0);
+        let shade = Rect::new(crown.x - 1.5, crown.y - 1.5, 23.0, 19.0);
+        ctx.scenery.crest(Crest::Crown, shade, INK);
+        let gold = Color::new(0.98, 0.82, 0.42, 1.0);
+        ctx.scenery.crest(Crest::Crown, crown, gold);
     }
-    if occupied {
-        badge(ctx, center + vec2(17.0, 16.0), "/", BRASS);
+    if standing.occupied {
+        badge(ctx, center + vec2(footing.x + 6.0, 14.0), "/", BRASS);
     }
-    if contested {
-        badge(ctx, center + vec2(17.0, -16.0), "X", CREAM);
+    if standing.contested {
+        badge(ctx, center + vec2(footing.x + 6.0, -14.0), "X", CREAM);
     }
+}
+
+/// A cloth in the owner's colour with its emblem, hanging above `foot`.
+pub(super) fn standard(ctx: &Context<'_>, foot: Vec2, owner: Option<FactionId>, width: f32) {
+    let height = width * 1.25;
+    let cloth = Rect::new(foot.x - width * 0.5, foot.y - height - 4.0, width, height);
+    draw_line(foot.x, foot.y, foot.x, cloth.y - 3.0, 3.6, INK);
+    draw_line(foot.x, foot.y, foot.x, cloth.y - 3.0, 1.6, BRASS);
+    let shade = Rect::new(cloth.x - 1.5, cloth.y - 1.5, width + 3.0, height + 3.0);
+    ctx.scenery.crest(Crest::Banner, shade, INK);
+    ctx.scenery
+        .crest(Crest::Banner, cloth, faction_color(ctx, owner));
+    if let Some(emblem) = emblem(ctx, owner) {
+        let size = width * 0.66;
+        let charge = Rect::new(foot.x - size * 0.5, cloth.y + height * 0.10, size, size);
+        ctx.scenery.crest(Crest::Emblem(emblem), charge, INK);
+    }
+    draw_line(cloth.x, cloth.y, cloth.right(), cloth.y, 2.4, BRASS);
+}
+
+fn emblem(ctx: &Context<'_>, owner: Option<FactionId>) -> Option<Emblem> {
+    let owner = owner?;
+    let factions = &ctx.campaign_view?.factions;
+    factions
+        .iter()
+        .find(|faction| faction.id == owner)
+        .map(|faction| faction.emblem)
 }
 
 pub(super) fn danger(ctx: &Context<'_>, target: &MapTarget) {
@@ -276,7 +254,12 @@ pub(super) fn danger(ctx: &Context<'_>, target: &MapTarget) {
         MapSelection::Site(id) => overview.sites.get(&id).map(|summary| summary.danger),
     };
     if let Some(danger) = danger.filter(|danger| danger.any()) {
-        let at = target.center + vec2(-20.0, -18.0);
+        let footing = footing(ctx, target.selection);
+        let at = target.center + vec2(-footing.x - 4.0, -footing.y);
+        if danger.sieges > 0 {
+            let red = Color::new(0.97, 0.50, 0.38, 1.0);
+            mark(ctx, at + vec2(0.0, -24.0), Crest::Swords, red);
+        }
         // The number counts known conditions, never armies or enemy strength.
         let label = if danger.count() > 1 {
             format!("!{}", danger.count())
@@ -285,6 +268,14 @@ pub(super) fn danger(ctx: &Context<'_>, target: &MapTarget) {
         };
         badge(ctx, at, &label, Color::new(0.96, 0.64, 0.49, 1.0));
     }
+}
+
+/// One small drawn sign on a dark tile.
+pub(super) fn mark(ctx: &Context<'_>, at: Vec2, kind: Crest, color: Color) {
+    draw_rectangle(at.x - 11.0, at.y - 11.0, 22.0, 22.0, INK);
+    draw_rectangle_lines(at.x - 11.0, at.y - 11.0, 22.0, 22.0, 1.5, color);
+    let sign = Rect::new(at.x - 8.0, at.y - 8.0, 16.0, 16.0);
+    ctx.scenery.crest(kind, sign, color);
 }
 
 fn badge(ctx: &Context<'_>, at: Vec2, label: &str, color: Color) {

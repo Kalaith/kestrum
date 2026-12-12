@@ -27,5 +27,7 @@ impl Game {
         let mut ink = std::mem::take(&mut self.political_ink);
         ink.refresh(&self.ui_context(viewport, pointer, None));
         self.political_ink = ink;
+        let wanted = ui::map_subjects(&self.ui_context(viewport, pointer, None));
+        self.scenery.progress(&wanted, self.capture);
     }
 }

@@ -10,6 +10,8 @@ mod exploration;
 pub use exploration::MapExploration;
 mod labels;
 pub use labels::{place_map_labels, MapLabelCandidate, PlacedMapLabel};
+mod roads;
+pub use roads::road_line;
 
 use crate::{
     data::world::{MarkerId, MarkerLocation, SiteId},

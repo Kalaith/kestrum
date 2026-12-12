@@ -272,7 +272,7 @@ painted on first visit and the last three are kept. Nothing is saved between lau
 | --- | --- |
 | Places and ordinary roads in water, all seven layouts | 0 |
 | Bridges without water | 1 of 18 in the current layout, otherwise 0 |
-| Browser time from start to finished country, three runs | 2.5 to 2.6 s |
+| Browser time from start to finished country, three runs | 2.3 s after the river rework below |
 | Longest land step in one frame, in the real browser game | under 16 ms; redrawing borders took 18 ms once |
 | Browser download, gzip of the WASM | 0.2 MB larger from the faster build level; the 3.3 MB painting is gone |
 
@@ -283,6 +283,12 @@ and 0.5 s when opening setup. They are not land work and were not investigated.
 Captures: title, production_world, m03_early_fog, m03_country, m03_riverfold,
 m03_westmere, gameplay and region (Rosemarch), and landscape_older_layout. No real
 older save was available, so that layout was checked only in the review example.
+
+Rivers were reworked after review. One drainage network, worked out from the open
+sea inland over the generated heights, carries every river downhill. Rivers merge
+where they meet, start on higher ground where they can, and cut a valley whose bed
+never climbs. The audit reports 0 uphill beds in all seven layouts. A river still
+narrows to a dry causeway where an unbridged road crosses it.
 
 Left for R2: the small flat buildings, fields and trees in region views, which now
 look out of place, and straight roads.

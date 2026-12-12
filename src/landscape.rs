@@ -81,6 +81,8 @@ pub struct Landscape {
     dryness: Field,
     nodes: Vec<Vec2>,
     roads: Vec<Road>,
+    rivers: usize,
+    rivers_uphill: usize,
 }
 
 /// Contradictions between the generated land and the authored graph.
@@ -92,6 +94,9 @@ pub struct LandscapeAudit {
     pub road_samples_in_water: usize,
     pub bridges: usize,
     pub bridges_without_water: usize,
+    pub rivers: usize,
+    /// Rivers whose bed climbs on the way to the sea.
+    pub rivers_uphill: usize,
 }
 
 impl LandscapeAudit {
@@ -190,7 +195,7 @@ impl Landscape {
         let dryness =
             Field::build(|at| seeded_fractal(seed ^ 811, at.x * 9.0, at.y * 9.0, 3)).await;
 
-        let traced = rivers::trace(seed, &height, &shore, &road, &roads, features).await;
+        let traced = rivers::trace(seed, &height, &shore, &road, &place, &roads, features).await;
         let guarded = rivers::dry_stretches(&roads).into_iter();
         let firm = Field::distance(nodes.iter().map(|node| vec![node.at]), 0.008).await;
         let fresh = {
@@ -198,8 +203,9 @@ impl Landscape {
                 road: Field::distance(guarded, 0.008).await,
                 place: firm,
             };
-            rivers::water_distance(seed, &traced, &banks, &roads).await
+            rivers::water_distance(&traced, &banks, &roads).await
         };
+        rivers::carve(&mut height, &traced).await;
         height
             .apply(|at, value| {
                 if value <= 0.0 {
@@ -215,7 +221,6 @@ impl Landscape {
             seed,
             shore,
             fresh,
-            height,
             mountain,
             forest,
             marsh,
@@ -223,6 +228,9 @@ impl Landscape {
             dryness,
             nodes: nodes.into_iter().map(|node| node.at).collect(),
             roads,
+            rivers: traced.len(),
+            rivers_uphill: rivers::uphill(&height, &traced),
+            height,
         }
     }
 
@@ -259,6 +267,8 @@ impl Landscape {
                 .iter()
                 .filter(|at| !self.ground(**at).is_land())
                 .count(),
+            rivers: self.rivers,
+            rivers_uphill: self.rivers_uphill,
             ..Default::default()
         };
         for road in &self.roads {

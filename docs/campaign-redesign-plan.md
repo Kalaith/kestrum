@@ -1,6 +1,7 @@
 # Campaign redesign plan: procedural map, contextual interface
 
-Written 2026-12-12. **Status: planned; nothing here is implemented.**
+Written 2026-12-12. **Status: R0 is built and awaits the
+user's review; normal play still uses the painting. R1 onward is not started.**
 
 Source brief: `docs/kestrum-ui-report.html` ("Grand Strategy UI Design Report").
 That report says it was written without reading the source or any screenshots.
@@ -226,6 +227,31 @@ write no new tests. Files stay under 800 lines; several UI files are already clo
 place without symbols or labels. Proposed budget: under 3 seconds in the browser
 with no frozen frame. If the look falls short, adjust the art direction here,
 before other slices rely on it.
+
+#### R0 results (2026-12-12)
+
+Captures: `docs/verification/ui_landscape_{country,campaign,campaign_coast,region,region_river}.png`,
+from `examples/landscape_review.rs`.
+
+| Check | Result |
+| --- | --- |
+| Places in water, all seven layouts | 0 |
+| Non-bridge road samples in water, all seven layouts | 0 |
+| Bridges without water | 2 of 23 in layout 2/5, 1 of 18 in the current 3/5, otherwise 0 |
+| Browser time, headless Chrome on one desktop, four runs | **3.2 to 3.5 s; misses the 3 s budget** |
+| Longest frame while shaping | **0.65 to 0.87 s, one blocked frame; misses "no frozen frame"** |
+| Longest frame while painting | 12 to 13 ms, with one run at 43 ms |
+| Native release, one run | 0.5 s shaping, 1.2 s painting |
+| Browser WASM heap | 26.5 MB, excluding the uploaded texture (about 10 MB) |
+
+Times cover generation only, for a 2112x1188 country texture. The first attempt
+used 2640x1485; the smaller one is softer at campaign zoom. Region views paint
+separately, about 0.8 to 0.9 s each in a native development build.
+
+Open before R1 ships: make shaping resumable like painting, and bring the total
+under budget. Known flaws in the look: the river in the `landscape_region`
+capture breaks where roads crowd it, some confluences are blunt or overshoot,
+and trees and hills look smooth and rounded in region views.
 
 ### R1: The generated land replaces the painting
 

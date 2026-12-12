@@ -1,7 +1,6 @@
 # Campaign redesign plan
 
-**Status, 2026-12-12: the generated map (R0 to R2) and the contextual panel (R3) are
-finished. R4, map modes, is next.**
+**Status, 2026-12-12: R0 to R4 are finished. R5, polish and acceptance, is next.**
 
 The goal is a map-first campaign screen: a physical, generated world with one panel for
 whatever is selected. Rules, saves, routes and costs do not change.
@@ -12,7 +11,7 @@ whatever is selected. Rules, saves, routes and costs do not change.
 | R1 Generated land replaces the painting | Done |
 | R2 Physical places, roads and armies | Done |
 | [R3 One contextual panel](#r3-one-contextual-panel) | Done |
-| [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Not started |
+| [R4 Map modes and priorities](#r4-map-modes-and-priorities) | Done |
 | [R5 Polish and acceptance](#r5-polish-and-acceptance) | Not started |
 
 ## What R0 to R2 settled
@@ -35,7 +34,6 @@ Recorded, not being pursued unless a slice touches them.
 
 | Issue | Where it belongs |
 | --- | --- |
-| Alert boxes such as "Supply cutoff" cover settlements. | R4 |
 | Kingdom names rarely fit in Overview on the Terrain map; the Political map names them. | Open |
 | A unit with no officer shows only its troop's initial on its card, as do buildings; they need art. | Open |
 | Very long names are still cut short in the bottom panel; the full sheets show them. | Open |
@@ -46,6 +44,7 @@ Recorded, not being pursued unless a slice touches them.
 | Two places are both named "Westmere Green" in the layout data. | Open |
 | Sectors laid out as grids may still read as grids. Fixing that needs a new layout revision. | Open |
 | The browser land build is close to its 3-second limit (2.4 s measured in R1) and passes it on a busy machine. | R5 |
+| Urgent cards and minor events are new in R4; whether the levels feel right needs play. | R5 |
 | Browser memory is about 524 MB. | R5 |
 | High contrast, and a close region view of a siege, are built but not reviewed. | R5 |
 | Battle screen issues are listed under [Armies and combat](armies-and-combat.md#known-issues). | Open |
@@ -127,6 +126,8 @@ Three commits:
 - Exercise every row of the input table, except middle-drag and double-click by touch.
 
 ### R4: Map modes and priorities
+
+Done 2026-12-12, in two commits: the modes, then event levels and small map icons.
 
 - Terrain is the clean default with subtle borders. Add **Political** (including diplomacy
   colours), **Supply** and **Military**, one at a time, each with a short legend.

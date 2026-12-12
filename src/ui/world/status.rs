@@ -4,13 +4,14 @@ use super::*;
 use kestrum::{
     engine::VisibleCampaign,
     navigation::{MapNavigation, MapScope, MapSelection, MapView},
+    scenery::Crest,
     state::{notifications::NotificationProjection, GameState, Screen},
 };
 
 const MARKER: f32 = 48.0;
+/// The drawn tile; its touch target is larger.
+const TILE: f32 = 30.0;
 const LABEL_WIDTH: f32 = 216.0;
-const LABEL_HEIGHT: f32 = 64.0;
-const VISUAL_WIDTH: f32 = MARKER + LABEL_WIDTH;
 
 #[derive(Clone, Copy)]
 pub struct MapStatusInput<'a> {
@@ -63,6 +64,7 @@ pub enum StatusContent {
     Receipt {
         ids: Vec<kestrum::state::notifications::NotificationId>,
         title: String,
+        kind: kestrum::state::notifications::NotificationKind,
         category: kestrum::state::notifications::NotificationCategory,
         priority: kestrum::state::notifications::NotificationPriority,
         active: bool,
@@ -81,6 +83,7 @@ pub struct StatusMarker {
     pub anchor_point: Vec2,
     pub bounds: Rect,
     pub target: Rect,
+    is_captioned: bool,
     pub content: StatusContent,
     pub intent: StatusIntent,
 }
@@ -113,7 +116,10 @@ impl MapStatusLayout {
             .collect();
         candidates.sort_by_key(StatusCandidate::priority);
         for candidate in candidates {
-            let Some((bounds, target)) = place(candidate.at, &reserved, input.view.bounds()) else {
+            let is_captioned = candidate.content.is_captioned(input.view, input.reading);
+            let width = MARKER + if is_captioned { LABEL_WIDTH } else { 0.0 };
+            let Some((bounds, target)) = place(candidate.at, width, &reserved, input.view.bounds())
+            else {
                 continue;
             };
             reserved.push(bounds);
@@ -121,6 +127,7 @@ impl MapStatusLayout {
                 anchor_point: candidate.at,
                 bounds,
                 target,
+                is_captioned,
                 content: candidate.content,
                 intent: candidate.intent,
             });
@@ -194,23 +201,19 @@ pub fn action(ctx: &Context<'_>) -> Option<UiAction> {
 
 pub(super) fn draw(ctx: &Context<'_>, layout: &MapStatusLayout) {
     for marker in &layout.markers {
-        let (glyph, first, second, color) = marker_text(ctx, marker);
+        let (first, second, color) = marker_text(ctx, marker);
+        let at = marker.target.center();
+        let tile = Rect::new(at.x - TILE * 0.5, at.y - TILE * 0.5, TILE, TILE);
         let edge = vec2(
-            marker
-                .anchor_point
-                .x
-                .clamp(marker.bounds.x, marker.bounds.right()),
-            marker
-                .anchor_point
-                .y
-                .clamp(marker.bounds.y, marker.bounds.bottom()),
+            marker.anchor_point.x.clamp(tile.x, tile.right()),
+            marker.anchor_point.y.clamp(tile.y, tile.bottom()),
         );
         draw_line(
             marker.anchor_point.x,
             marker.anchor_point.y,
             edge.x,
             edge.y,
-            2.0,
+            2.6,
             INK,
         );
         draw_line(
@@ -218,62 +221,68 @@ pub(super) fn draw(ctx: &Context<'_>, layout: &MapStatusLayout) {
             marker.anchor_point.y,
             edge.x,
             edge.y,
-            1.0,
+            1.2,
             color,
         );
-        draw_rectangle(
-            marker.bounds.x,
-            marker.bounds.y,
-            marker.bounds.w,
-            marker.bounds.h,
-            INK,
-        );
-        draw_rectangle_lines(
-            marker.bounds.x,
-            marker.bounds.y,
-            marker.bounds.w,
-            marker.bounds.h,
-            2.0,
-            color,
-        );
-        centered(
-            ctx,
-            &glyph,
-            vec2(
-                marker.target.x + marker.target.w * 0.5,
-                marker.target.y + 31.0,
-            ),
-            24.0,
-            color,
-        );
-        let label_x = if marker.target.x <= marker.bounds.x + 1.0 {
-            marker.target.right() + 6.0
-        } else {
-            marker.bounds.x + 6.0
+        if marker.is_captioned {
+            caption(ctx, marker, &first, &second, color);
+        }
+        draw_rectangle(tile.x, tile.y, tile.w, tile.h, INK);
+        draw_rectangle_lines(tile.x, tile.y, tile.w, tile.h, 2.0, color);
+        let sign = Rect::new(at.x - 10.0, at.y - 10.0, 20.0, 20.0);
+        let count = match &marker.content {
+            StatusContent::Work { count, .. } => {
+                ctx.scenery.crest(Crest::Hammer, sign, color);
+                *count
+            }
+            StatusContent::Supply { count } => {
+                ctx.scenery.crest(Crest::Broken, sign, color);
+                *count
+            }
+            StatusContent::Receipt {
+                ids,
+                kind,
+                category,
+                priority,
+                ..
+            } => {
+                crate::ui::notifications::draw_symbol(at, 0.55, *category, *kind, *priority);
+                ids.len()
+            }
         };
-        let first = truncate_text_to_width_ex(&first, LABEL_WIDTH - 12.0, ctx.body_font(), 16.0);
-        body(
-            ctx,
-            &first,
-            vec2(label_x, marker.bounds.y + 24.0),
-            16.0,
-            CREAM,
-        );
-        if !second.is_empty() {
-            let second =
-                truncate_text_to_width_ex(&second, LABEL_WIDTH - 12.0, ctx.body_font(), 16.0);
-            body(
-                ctx,
-                &second,
-                vec2(label_x, marker.bounds.y + 48.0),
-                16.0,
-                color,
-            );
+        if count > 1 {
+            let badge = vec2(tile.right(), tile.y + 2.0);
+            draw_circle(badge.x, badge.y, 9.0, INK);
+            centered(ctx, &count.to_string(), badge + vec2(0.0, 5.0), 14.0, CREAM);
         }
     }
 }
 
-fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, String, Color) {
+/// Words beside the tile, where the map has room for them.
+fn caption(ctx: &Context<'_>, marker: &StatusMarker, first: &str, second: &str, color: Color) {
+    let fit = |text: &str| {
+        let text = truncate_text_to_width_ex(text, LABEL_WIDTH - 24.0, ctx.body_font(), 16.0);
+        let width = measure_text(&text, ctx.body_font(), 16, 1.0).width;
+        (text, width)
+    };
+    let (first, second) = (fit(first), fit(second));
+    let width = first.1.max(second.1) + 14.0;
+    let height = if second.0.is_empty() { 26.0 } else { 44.0 };
+    let at = marker.target.center();
+    let x = if marker.target.x <= marker.bounds.x + 1.0 {
+        at.x + TILE * 0.5
+    } else {
+        at.x - TILE * 0.5 - width
+    };
+    let y = at.y - height * 0.5;
+    draw_rectangle(x, y, width, height, INK);
+    body(ctx, &first.0, vec2(x + 7.0, y + 18.0), 16.0, CREAM);
+    if !second.0.is_empty() {
+        body(ctx, &second.0, vec2(x + 7.0, y + 37.0), 16.0, color);
+    }
+}
+
+fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Color) {
     match &marker.content {
         StatusContent::Work { order, count } => {
             let order = ctx
@@ -282,7 +291,7 @@ fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Str
                 .flat_map(|view| &view.construction)
                 .find(|candidate| candidate.id == *order);
             let Some(order) = order else {
-                return ("W".into(), String::new(), String::new(), BRASS);
+                return (String::new(), String::new(), BRASS);
             };
             let work = ctx.text(work_key(order.kind));
             let count = if *count > 1 {
@@ -303,12 +312,7 @@ fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Str
                 }
                 _ => String::new(),
             };
-            (
-                "W".into(),
-                progress,
-                paused,
-                Color::new(0.96, 0.75, 0.41, 1.0),
-            )
+            (progress, paused, Color::new(0.96, 0.75, 0.41, 1.0))
         }
         StatusContent::Supply { count } => {
             let count = if *count > 1 {
@@ -317,7 +321,6 @@ fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Str
                 String::new()
             };
             (
-                "!".into(),
                 ctx.text("map_place_supply_cutoff")
                     .replace("{count}", &count),
                 String::new(),
@@ -327,49 +330,16 @@ fn marker_text(ctx: &Context<'_>, marker: &StatusMarker) -> (String, String, Str
         StatusContent::Receipt {
             ids,
             title,
-            category,
             priority,
-            active,
+            ..
         } => {
-            let category_key = match category {
-                kestrum::state::notifications::NotificationCategory::People => {
-                    "map_category_people"
-                }
-                kestrum::state::notifications::NotificationCategory::Places => {
-                    "map_category_places"
-                }
-                kestrum::state::notifications::NotificationCategory::Security => {
-                    "map_category_security"
-                }
-                kestrum::state::notifications::NotificationCategory::Orders => {
-                    "map_category_orders"
-                }
-                kestrum::state::notifications::NotificationCategory::Military => {
-                    "map_category_military"
-                }
-                kestrum::state::notifications::NotificationCategory::EconomyDiplomacy => {
-                    "map_category_economy"
-                }
-                kestrum::state::notifications::NotificationCategory::Remembrance => {
-                    "map_category_remembrance"
-                }
-            };
-            let summary = if ctx.view.band() == MapScaleBand::Overview {
-                format!("{} ×{}", ctx.text(category_key), ids.len())
+            let count = if ids.len() > 1 {
+                format!(" +{}", ids.len() - 1)
             } else {
-                format!("{} ×{}", title, ids.len())
+                String::new()
             };
-            let color = if *active
-                || matches!(
-                    priority,
-                    kestrum::state::notifications::NotificationPriority::Urgent
-                        | kestrum::state::notifications::NotificationPriority::Warning
-                ) {
-                Color::new(0.96, 0.58, 0.43, 1.0)
-            } else {
-                BRASS
-            };
-            ("•".into(), summary, String::new(), color)
+            let color = crate::ui::notifications::priority_color(*priority);
+            (format!("{title}{count}"), String::new(), color)
         }
     }
 }
@@ -451,6 +421,22 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
             .iter()
             .map(MapTarget::bounds),
     );
+    let is_capital = |target: &&MapTarget| {
+        input
+            .overview
+            .is_some_and(|overview| match target.selection {
+                MapSelection::Marker(id) => overview.markers.get(&id).is_some_and(|it| it.capital),
+                MapSelection::Site(id) => overview.sites.get(&id).is_some_and(|it| it.capital),
+            })
+    };
+    reserved.extend(
+        input
+            .navigation
+            .targets(world, input.view)
+            .iter()
+            .filter(is_capital)
+            .map(MapTarget::standard_bounds),
+    );
     reserved.extend(
         input
             .navigation
@@ -468,28 +454,36 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
     reserved
 }
 
-fn place(anchor: Vec2, reserved: &[Rect], map_bounds: Rect) -> Option<(Rect, Rect)> {
+fn place(anchor: Vec2, width: f32, reserved: &[Rect], map_bounds: Rect) -> Option<(Rect, Rect)> {
     if !map_bounds.contains(anchor) {
         return None;
     }
-    let candidates = [
-        (vec2(anchor.x + 26.0, anchor.y - LABEL_HEIGHT * 0.5), false),
-        (
-            vec2(
-                anchor.x - 26.0 - VISUAL_WIDTH,
-                anchor.y - LABEL_HEIGHT * 0.5,
-            ),
-            true,
-        ),
-        (vec2(anchor.x - 24.0, anchor.y + 26.0), false),
-        (vec2(anchor.x - 24.0, anchor.y - 26.0 - LABEL_HEIGHT), false),
+    // Beside the place first, then further out; a line leads back to it.
+    let directions = [
+        vec2(1.0, 0.0),
+        vec2(-1.0, 0.0),
+        vec2(0.0, 1.0),
+        vec2(0.0, -1.0),
+        vec2(0.8, -0.8),
+        vec2(-0.8, -0.8),
+        vec2(0.8, 0.8),
+        vec2(-0.8, 0.8),
     ];
-    candidates.into_iter().find_map(|(at, reversed)| {
-        let bounds = Rect::new(at.x, at.y, VISUAL_WIDTH, LABEL_HEIGHT);
-        let target = if reversed {
-            Rect::new(bounds.right() - MARKER, bounds.y + 8.0, MARKER, MARKER)
+    let spots = [50.0, 80.0, 112.0]
+        .into_iter()
+        .flat_map(|reach| directions.map(|direction| (direction * reach, direction.x < 0.0)));
+    spots.into_iter().find_map(|(offset, reversed)| {
+        let corner = anchor + offset - MARKER * 0.5;
+        let x = if reversed {
+            corner.x + MARKER - width
         } else {
-            Rect::new(bounds.x, bounds.y + 8.0, MARKER, MARKER)
+            corner.x
+        };
+        let bounds = Rect::new(x, corner.y, width, MARKER);
+        let target = if reversed {
+            Rect::new(bounds.right() - MARKER, bounds.y, MARKER, MARKER)
+        } else {
+            Rect::new(bounds.x, bounds.y, MARKER, MARKER)
         };
         (bounds.x >= 8.0
             && bounds.right() <= map_bounds.w - 8.0
@@ -498,6 +492,19 @@ fn place(anchor: Vec2, reserved: &[Rect], map_bounds: Rect) -> Option<(Rect, Rec
             && !reserved.iter().any(|rect| rect.overlaps(&bounds)))
         .then_some((bounds, target))
     })
+}
+
+impl StatusContent {
+    /// Tiles stay bare until the player looks closely or asks about supply.
+    fn is_captioned(&self, view: &MapView, reading: MapReading) -> bool {
+        match view.band() {
+            MapScaleBand::Detail => true,
+            MapScaleBand::Campaign => {
+                matches!(self, Self::Supply { .. }) && reading.mode == MapMode::Supply
+            }
+            MapScaleBand::Overview => false,
+        }
+    }
 }
 
 impl StatusCandidate {

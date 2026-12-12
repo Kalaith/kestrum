@@ -1,6 +1,7 @@
 //! Compact, map-local notification rail and dated receipt card.
 
 mod detail;
+mod icons;
 mod rail;
 mod settings;
 
@@ -11,6 +12,7 @@ use kestrum::state::notifications::{
 };
 use macroquad::prelude::{Rect, Vec2};
 
+pub(super) use icons::{draw_symbol, priority_color};
 pub use kestrum::state::notifications::{NotificationSettingsCategory, NotificationTab};
 
 const RAIL_BUTTON: f32 = super::hud::EDGE;

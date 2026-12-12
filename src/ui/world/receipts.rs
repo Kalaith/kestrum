@@ -62,6 +62,7 @@ pub(super) fn candidates(input: &MapStatusInput<'_>) -> Vec<StatusCandidate> {
                 content: StatusContent::Receipt {
                     ids: items.iter().map(|item| item.id).collect(),
                     title: latest.title.clone(),
+                    kind: latest.kind,
                     category: latest.category,
                     priority: latest.priority,
                     active: latest.is_active,

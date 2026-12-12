@@ -112,6 +112,8 @@ pub struct Game {
     overview: Option<engine::MapOverview>,
     overview_ui: ui::OverviewView,
     map_mode: ui::MapMode,
+    /// The player season and event that urgent cards have covered.
+    critical_seen: Option<(Option<u32>, kestrum::state::notifications::NotificationId)>,
     projection_revision: Option<(kestrum::state::CampaignId, u64)>,
     history_return: Overlay,
     history_from_records: bool,
@@ -207,6 +209,7 @@ impl Game {
             overview: None,
             overview_ui: ui::OverviewView::default(),
             map_mode: Default::default(),
+            critical_seen: None,
             projection_revision: None,
             history_return: Overlay::None,
             history_from_records: false,

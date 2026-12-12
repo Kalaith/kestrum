@@ -62,7 +62,18 @@ while the Attention list is open. Observer always uses Political, without a lege
 - **Attention:** the triangle at the right edge. It lists conditions
   that are true now, such as sieges and cut-off armies.
 - **Notifications:** dated events, under the bell at the left edge. Tapping one
-  opens a small card and never moves the camera; Show on Map does. Each event type can be turned off in Settings.
+  opens a small card and never moves the camera; Show on Map does. Events have three levels:
+
+  | Level | Examples | Shown as |
+  | --- | --- | --- |
+  | Urgent | Holding lost, siege, army destroyed, vacant command, unpaid upkeep, ruin risk | A card at the start of your next season, and an icon |
+  | Important | Battles, blocked routes or work, deaths, finished work, diplomacy | An icon at the edge and beside the place |
+  | Minor | Threats cleared, supply restored, work resumed, recognitions | The bell's list, and Records where it is history |
+
+  Settings can move any event type to the list only, or turn it off; that also stops its card.
+  Levels are in [notifications.json](../assets/data/notifications.json).
+- **Beside places:** small tiles for work, lost supply and events. They gain words when you
+  zoom in, and lost supply also does in Supply mode.
 
 ## Other screens
 

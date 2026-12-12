@@ -14,11 +14,18 @@ use kestrum::{
 };
 use macroquad::prelude::{vec2, Vec2};
 
-const GROUP_PREVIOUS: Vec2 = Vec2::new(96.0, 617.0);
-const GROUP_NEXT: Vec2 = Vec2::new(432.0, 617.0);
-const DETAIL_DISMISS: Vec2 = Vec2::new(147.0, 732.0);
+const GROUP_PREVIOUS: Vec2 = Vec2::new(136.0, 593.0);
+const GROUP_NEXT: Vec2 = Vec2::new(472.0, 593.0);
+const DETAIL_DISMISS: Vec2 = Vec2::new(187.0, 708.0);
 
 impl Game {
+    pub(in crate::game::m02_capture) fn capture_m02_receipts_ready(&mut self) -> bool {
+        let ready = self.capture_overview("overview_urgent");
+        self.prepare_map_receipts();
+        self.overview_ui.expanded = false;
+        ready
+    }
+
     pub(in crate::game::m02_capture) fn capture_m02_receipts_map(&mut self) -> bool {
         assert!(self.capture_overview("overview_urgent"));
         let (urgent, information, separate) = self.prepare_map_receipts();
@@ -138,7 +145,7 @@ impl Game {
         for kind in [
             NotificationKind::ControlLost,
             NotificationKind::HabitationChanged,
-            NotificationKind::SiteReclaimed,
+            NotificationKind::SiegeLifted,
         ] {
             assert_eq!(
                 self.data.notifications.kind(kind).unwrap().default_delivery,
@@ -206,7 +213,7 @@ impl Game {
                 data,
                 other,
                 MapReceiptSample {
-                    kind: NotificationKind::SiteReclaimed,
+                    kind: NotificationKind::SiegeLifted,
                     ordinal: 3,
                     before: "ruined",
                     after: "reclaimed",
@@ -263,7 +270,7 @@ impl Game {
         let visible = self.shown_status_input();
         assert!(ui::map_status_control_contains(center, visible));
         self.apply(UiAction::Notification(NotificationAction::SetDelivery(
-            NotificationKind::SiteReclaimed,
+            NotificationKind::SiegeLifted,
             NotificationDelivery::HistoryOnly,
         )));
         let input = self.shown_status_input();
@@ -289,7 +296,7 @@ impl Game {
         assert!(ui::map_receipt_group(&self.shown_status_input(), id).is_empty());
 
         self.apply(UiAction::Notification(NotificationAction::SetDelivery(
-            NotificationKind::SiteReclaimed,
+            NotificationKind::SiegeLifted,
             NotificationDelivery::Off,
         )));
         let input = self.shown_status_input();

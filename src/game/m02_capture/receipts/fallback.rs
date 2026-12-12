@@ -18,9 +18,9 @@ use kestrum::{
 };
 use macroquad::prelude::Vec2;
 
-const DETAIL_SHOW_MAP: Vec2 = Vec2::new(147.0, 674.0);
-const GROUP_PREVIOUS: Vec2 = Vec2::new(96.0, 617.0);
-const GROUP_NEXT: Vec2 = Vec2::new(432.0, 617.0);
+const DETAIL_SHOW_MAP: Vec2 = Vec2::new(187.0, 650.0);
+const GROUP_PREVIOUS: Vec2 = Vec2::new(136.0, 593.0);
+const GROUP_NEXT: Vec2 = Vec2::new(472.0, 593.0);
 
 impl Game {
     pub(in crate::game::m02_capture) fn capture_m02_receipt_fallback(&mut self) -> bool {

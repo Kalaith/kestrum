@@ -9,8 +9,8 @@ use kestrum::{
         construction::ConstructionTarget,
         history::HistorySubject,
         notifications::{
-            NotificationDelivery, NotificationId, NotificationKind, NotificationSubjectSnapshot,
-            RenderedNotification,
+            NotificationDelivery, NotificationId, NotificationKind, NotificationPriority,
+            NotificationSubjectSnapshot, RenderedNotification,
         },
         people::{PersonAssignment, PersonId},
     },
@@ -21,6 +21,7 @@ impl Game {
     pub(super) fn reset_notifications(&mut self) {
         self.notifications.reset();
         self.notification_projection = None;
+        self.critical_seen = None;
     }
 
     /// Start a fresh UI session after the caller has accepted a campaign.
@@ -101,6 +102,50 @@ impl Game {
         }
         if self.notifications.pointer_captured || self.notifications.release_pending {
             self.map_gesture = false;
+        }
+        if !pointer.down && !self.was_down {
+            self.open_critical_events();
+        }
+    }
+
+    /// Each new player season opens one card for urgent events since the last one.
+    /// Events during the player's own turn follow an order they just gave, so they
+    /// only add an icon. Delivery settings decide what reaches the map at all.
+    pub(super) fn open_critical_events(&mut self) {
+        let Some(campaign) = self.state.campaign.as_ref().and_then(Campaign::strategic) else {
+            return;
+        };
+        let newest = NotificationId(campaign.notifications.next_id.saturating_sub(1));
+        let round = campaign.completed_rounds;
+        let is_player_turn = campaign.phase == kestrum::state::CampaignPhase::PlayerTurn;
+        let Some((seen_round, seen)) = self.critical_seen else {
+            self.critical_seen = Some((is_player_turn.then_some(round), newest));
+            return;
+        };
+        if !is_player_turn {
+            return;
+        }
+        self.critical_seen = Some((Some(round), newest));
+        if seen_round == Some(round) || self.notifications.is_open {
+            return;
+        }
+        let Some(projection) = &self.notification_projection else {
+            return;
+        };
+        let ids: Vec<_> = projection
+            .recent
+            .iter()
+            .filter(|item| {
+                item.id > seen
+                    && item.priority == NotificationPriority::Urgent
+                    && !item.is_read
+                    && projection.map_receipt_ids.contains(&item.id)
+            })
+            .map(|item| item.id)
+            .collect();
+        if let Some(first) = ids.first().copied() {
+            self.open_notification_set(first, ids);
+            self.refresh_notification_projection();
         }
     }
 
@@ -242,9 +287,13 @@ impl Game {
             return;
         };
         let ids = ui::map_receipt_group(&self.map_status_input(campaign), id);
-        if ids.is_empty() {
-            return;
+        if !ids.is_empty() {
+            self.open_notification_set(id, ids);
         }
+    }
+
+    /// Opens one event with its companions behind the card's page buttons.
+    fn open_notification_set(&mut self, id: NotificationId, ids: Vec<NotificationId>) {
         let Some(projection) = self.notification_projection.as_ref() else {
             return;
         };

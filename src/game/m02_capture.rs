@@ -19,8 +19,19 @@ impl Game {
             "m02_receipts_map" => self.capture_m02_receipts_map(),
             "m02_receipt_fallback" => self.capture_m02_receipt_fallback(),
             "m02_map_key" => self.capture_m02_map_key(),
+            "busy_season" => self.capture_busy_season(),
             _ => false,
         }
+    }
+
+    /// A season ending in trouble: the urgent card opens by the ordinary path.
+    fn capture_busy_season(&mut self) -> bool {
+        assert!(self.capture_m02_receipts_ready());
+        self.critical_seen = Some((None, kestrum::state::notifications::NotificationId(0)));
+        self.open_critical_events();
+        assert!(self.notifications.is_open);
+        self.notice = None;
+        true
     }
 
     fn capture_m02_map_key(&mut self) -> bool {

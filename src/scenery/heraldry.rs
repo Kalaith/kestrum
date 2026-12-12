@@ -16,6 +16,8 @@ pub enum Crest {
     /// A whole chain: supply holds.
     Linked,
     Marching,
+    /// Work under way.
+    Hammer,
 }
 
 enum Shape {
@@ -211,6 +213,10 @@ fn charge(crest: Crest) -> Charge {
                 charge.cut_circle(vec2(x, 0.0), 0.24);
             }
             charge.line(vec2(-0.40, 0.0), vec2(0.40, 0.0), 0.18);
+        }
+        Crest::Hammer => {
+            charge.line(vec2(-0.70, 0.80), vec2(0.18, -0.12), 0.26);
+            charge.line(vec2(-0.22, -0.62), vec2(0.66, 0.26), 0.50);
         }
         Crest::Marching => {
             for x in [-0.55, 0.20] {

@@ -135,7 +135,7 @@
     "ui_view_person": "View person",
     "ui_manage_place": "Manage place",
     "ui_records": "Records",
-    "ui_top_bar_and_history": "Top bar + history",
+    "ui_top_bar_and_history": "Map + history",
     "ui_history_only": "History only",
     "ui_off": "Off",
     "ui_close": "Close",
@@ -189,7 +189,7 @@
       "label": "Career completed", "title": "Career training completed", "body": "{person} completed training as {class} at {place}."
     },
     "person_recognized": {
-      "category": "people", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "people", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Recognition", "title": "A hero is recognized", "body": "{person} earned recognition for {reason}."
     },
     "person_arrived": {
@@ -197,7 +197,7 @@
       "label": "Person arrived", "title": "A new person arrives", "body": "{person} arrived at {place}. {reason}"
     },
     "person_retired": {
-      "category": "people", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "people", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Retirement", "title": "Service concluded", "body": "{person} retired at {place}."
     },
     "person_died": {
@@ -217,7 +217,7 @@
       "label": "Vacant command", "title": "A command is vacant", "body": "{predecessor} left {army} without a successor. Assign a commander."
     },
     "growth_approaching": {
-      "category": "places", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "places", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Growth approaching", "title": "Growth expected next season", "body": "{place}: {before} to {after}, expected in {when} if conditions hold. {conditions}"
     },
     "decline_risk": {
@@ -237,15 +237,15 @@
       "label": "Place ruined", "title": "A settlement has fallen into ruin", "body": "{place} was ruined. {reason}"
     },
     "site_reclaimed": {
-      "category": "places", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "places", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Ruins reclaimed", "title": "A place has been reclaimed", "body": "{place} is inhabited again."
     },
     "capital_relocated": {
-      "category": "places", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": false,
+      "category": "places", "default_priority": "history", "default_delivery": "history_only", "group": false,
       "label": "Capital moved", "title": "Capital relocated", "body": "The capital moved from {before} to {after}."
     },
     "headquarters_relocated": {
-      "category": "places", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": false,
+      "category": "places", "default_priority": "history", "default_delivery": "history_only", "group": false,
       "label": "Headquarters moved", "title": "Headquarters relocated", "body": "Headquarters moved from {before} to {after}."
     },
     "fort_status_changed": {
@@ -257,7 +257,7 @@
       "label": "Facility status", "title": "Facility status changed", "body": "{facility} at {place} is now {after}."
     },
     "control_gained": {
-      "category": "security", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "security", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Holding gained", "title": "Control gained", "body": "Your faction took control of {place}."
     },
     "control_lost": {
@@ -269,7 +269,7 @@
       "label": "Contested", "title": "A place is contested", "body": "{place} is contested."
     },
     "contest_cleared": {
-      "category": "security", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "security", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Contest cleared", "title": "Contestation ended", "body": "Contestation ended at {place}."
     },
     "local_threat_started": {
@@ -277,7 +277,7 @@
       "label": "Local threat", "title": "A local threat is in view", "body": "{threat} is active at {place}."
     },
     "local_threat_cleared": {
-      "category": "security", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "security", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Threat cleared", "title": "A local threat is cleared", "body": "{threat} at {place} was cleared."
     },
     "occupation_started": {
@@ -285,7 +285,7 @@
       "label": "Occupation", "title": "Occupation pressure began", "body": "{place} has entered an occupied state."
     },
     "occupation_cleared": {
-      "category": "security", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "security", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Occupation cleared", "title": "Occupation pressure cleared", "body": "Occupation pressure at {place} has cleared."
     },
     "siege_started": {
@@ -309,7 +309,7 @@
       "label": "Supply lost", "title": "An army lost supply", "body": "{army} at {place} is no longer supplied."
     },
     "supply_recovered": {
-      "category": "orders", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "orders", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Supply recovered", "title": "Supply recovered", "body": "{army} at {place} has a friendly supply route again."
     },
     "army_retreated": {
@@ -329,7 +329,7 @@
       "label": "Work completed", "title": "Construction completed", "body": "{work} at {place} is complete."
     },
     "construction_expected": {
-      "category": "orders", "default_priority": "warning", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "orders", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Work expected", "title": "Construction expected next season", "body": "{work} at {place} may finish in {when} if conditions hold."
     },
     "construction_blocked": {
@@ -337,7 +337,7 @@
       "label": "Work blocked", "title": "Construction was interrupted", "body": "{work} at {place} paused. {reason}"
     },
     "construction_resumed": {
-      "category": "orders", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": true,
+      "category": "orders", "default_priority": "history", "default_delivery": "history_only", "group": true,
       "label": "Work resumed", "title": "Construction resumed", "body": "{work} at {place} is active again."
     },
     "construction_lost": {
@@ -349,7 +349,7 @@
       "label": "Unpaid upkeep", "title": "Upkeep is unpaid", "body": "Your force upkeep has a shortfall of {amount} gold. Review the seasonal account."
     },
     "unpaid_upkeep_cleared": {
-      "category": "economy_diplomacy", "default_priority": "information", "default_delivery": "top_bar_and_history", "group": false,
+      "category": "economy_diplomacy", "default_priority": "history", "default_delivery": "history_only", "group": false,
       "label": "Upkeep paid", "title": "Upkeep is fully paid", "body": "Your faction has cleared its upkeep shortfall."
     },
     "diplomacy_outcome": {

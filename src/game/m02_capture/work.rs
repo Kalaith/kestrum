@@ -115,7 +115,7 @@ impl Game {
             .expect("paused site remains selectable on the world map");
         self.audit_paused_work_group_target(work_id);
 
-        let input = self.map_status_input();
+        let input = self.shown_status_input();
         let mut expected = vec![SiteId(10)];
         expected.extend(supply_representatives(input.campaign));
         expected.sort_unstable();
@@ -280,7 +280,7 @@ impl Game {
             kestrum::navigation::MapScaleBand::Overview,
             "map-only group audit uses overview aggregation"
         );
-        let targets = ui::map_status_layout(self.map_status_input())
+        let targets = ui::map_status_layout(self.shown_status_input())
             .control_targets()
             .collect::<Vec<_>>();
         assert_eq!(targets.len(), 1, "isolated work group has one map target");

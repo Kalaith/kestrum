@@ -126,7 +126,9 @@ pub(super) fn draw_saved_routes(ctx: &Context<'_>) {
     };
     for plan in &campaign.movement_plans {
         let emphasized = selected(plan);
-        if ctx.view.band() == MapScaleBand::Overview && !emphasized {
+        let is_listed =
+            ctx.view.band() != MapScaleBand::Overview || ctx.reading.mode == MapMode::Military;
+        if !is_listed && !emphasized {
             continue;
         }
         for pair in plan.path.windows(2) {

@@ -30,7 +30,7 @@ pub(super) fn draw(
         reserved.push(tutorial);
     }
     if !campaign.observer_mode && ctx.state.overlay == Overlay::None {
-        reserved.extend(super::super::hud::reserved(bounds));
+        reserved.extend(super::super::hud::reserved(bounds, ctx.reading));
         reserved.extend(super::super::notification_reserved_rects(
             bounds,
             ctx.notifications,
@@ -59,6 +59,12 @@ pub(super) fn draw(
             .filter(capital)
             .map(MapTarget::standard_bounds),
     );
+    let political = ctx.reading.mode == MapMode::Political
+        && !campaign.observer_mode
+        && ctx.view.band() == MapScaleBand::Overview;
+    if political {
+        kingdoms(ctx, targets, &mut reserved, exploration);
+    }
     let placed = place_map_labels(
         candidates,
         targets,
@@ -67,7 +73,9 @@ pub(super) fn draw(
         bounds,
     );
     reserved.extend(placed.iter().map(|label| label.bounds));
-    kingdoms(ctx, targets, &mut reserved, exploration);
+    if !political {
+        kingdoms(ctx, targets, &mut reserved, exploration);
+    }
     for label in placed {
         let rect = label.bounds;
         if let Some(target) = targets
@@ -213,7 +221,18 @@ fn candidates(
                 return None;
             }
             let eligible = match ctx.view.band() {
-                MapScaleBand::Overview => selected || capital || habitation >= Habitation::Village,
+                // From afar the political map names kingdoms, not places.
+                MapScaleBand::Overview
+                    if ctx.reading.mode == MapMode::Political && !campaign.observer_mode =>
+                {
+                    selected
+                }
+                MapScaleBand::Overview => {
+                    let is_plain = campaign.observer_mode || ctx.reading.mode == MapMode::Terrain;
+                    selected
+                        || capital
+                        || habitation >= Habitation::Village && (is_plain || owned || danger)
+                }
                 MapScaleBand::Campaign => {
                     selected
                         || capital

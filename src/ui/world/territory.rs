@@ -11,7 +11,11 @@ struct Claim {
     at: Vec2,
     owner: Option<FactionId>,
     color: Color,
+    /// What the map mode lays over this land.
+    tint: Option<Color>,
     known: bool,
+    is_own: bool,
+    is_enemy: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -21,16 +25,21 @@ struct Border {
     /// On the `left` side of start to end, then the other.
     left: Color,
     right: Color,
+    /// Between the player and a kingdom at war with them.
+    is_front: bool,
 }
 
 /// World-space distance between sampled corners; crossings are solved, not snapped.
 const STEP: f32 = 18.0;
 const TINT_WIDTH: u16 = 800;
-const TINT_ALPHA: f32 = 0.19;
 const BORDER_SHADOW_WIDTH: f32 = 6.5;
 const BORDER_RAIL_OFFSET: f32 = 1.6;
 const BORDER_RAIL_WIDTH: f32 = 2.0;
 const BORDER_SHADOW_ALPHA: f32 = 0.94;
+/// Outside the political map borders only hint at who holds what.
+const QUIET_BORDER_WIDTH: f32 = 3.0;
+const QUIET_BORDER_ALPHA: f32 = 0.62;
+const FRONT_WIDTH: f32 = 10.0;
 const MAX_BORDER_QUADS: usize = 512;
 
 /// Everything the ink depends on. Pan and zoom are deliberately absent.
@@ -68,7 +77,8 @@ impl PoliticalInk {
         if !facts.claims.is_empty() && ctx.ground.land().is_some() {
             let survey = Survey::new(ctx, &facts);
             self.borders = survey.borders();
-            self.tint = Some(survey.tint());
+            let is_tinted = facts.claims.iter().any(|claim| claim.tint.is_some());
+            self.tint = is_tinted.then(|| survey.tint());
         }
         self.facts = Some(facts);
     }
@@ -104,6 +114,22 @@ pub(super) fn draw(ctx: &Context<'_>) {
             low.x < sight.w && low.y < sight.h && high.x > 0.0 && high.y > 0.0
         })
         .collect();
+    if ctx.reading.mode != MapMode::Political && !ctx.preferences.high_contrast {
+        let width = QUIET_BORDER_WIDTH * 0.5;
+        for (side, offset) in [(false, width * 0.5), (true, -width * 0.5)] {
+            strokes(&visible, offset, width, |border| {
+                let color = if side { border.right } else { border.left };
+                with_alpha(color, QUIET_BORDER_ALPHA)
+            });
+        }
+        return;
+    }
+    let fronts: Vec<Border> = visible
+        .iter()
+        .filter(|border| border.is_front)
+        .copied()
+        .collect();
+    strokes(&fronts, 0.0, FRONT_WIDTH, |_| modes::ENEMY);
     let shadow = with_alpha(INK, BORDER_SHADOW_ALPHA);
     strokes(&visible, 0.0, BORDER_SHADOW_WIDTH, |_| shadow);
     strokes(&visible, BORDER_RAIL_OFFSET, BORDER_RAIL_WIDTH, |border| {
@@ -246,14 +272,13 @@ impl<'a> Survey<'a> {
                         )
                     })
                     .collect();
-                let color = |claim: usize| self.facts.claims[claim].color;
                 if let [(start, from, to), (end, ..)] = crossings[..] {
-                    self.add(&mut borders, start, end, color(to), color(from));
+                    self.add(&mut borders, start, end, to, from);
                 } else {
                     let middle =
                         crossings.iter().map(|(at, ..)| *at).sum::<Vec2>() / crossings.len() as f32;
                     for (start, from, to) in crossings {
-                        self.add(&mut borders, start, middle, color(to), color(from));
+                        self.add(&mut borders, start, middle, to, from);
                     }
                 }
             }
@@ -273,18 +298,20 @@ impl<'a> Survey<'a> {
         start.lerp(end, share.clamp(0.0, 1.0))
     }
 
-    fn add(&self, borders: &mut Vec<Border>, start: Vec2, end: Vec2, left: Color, right: Color) {
+    fn add(&self, borders: &mut Vec<Border>, start: Vec2, end: Vec2, left: usize, right: usize) {
+        let [left, right] = [left, right].map(|claim| self.facts.claims[claim]);
         if start.distance_squared(end) > 0.01 && self.is_land((start + end) * 0.5) {
             borders.push(Border {
                 start,
                 end,
-                left,
-                right,
+                left: left.color,
+                right: right.color,
+                is_front: (left.is_own && right.is_enemy) || (right.is_own && left.is_enemy),
             });
         }
     }
 
-    /// Faint owner colour over land, as one picture stretched across the map.
+    /// The mode's faint colour over land, as one picture stretched across the map.
     fn tint(&self) -> Texture2D {
         let height = (f32::from(TINT_WIDTH) * self.facts.extent.y / self.facts.extent.x) as u16;
         let scale = self.facts.extent.x / f32::from(TINT_WIDTH);
@@ -308,8 +335,11 @@ impl<'a> Survey<'a> {
             let Some(claim) = claim else {
                 continue;
             };
-            if self.owner(claim).is_some() && self.is_land(point) {
-                *pixel = with_alpha(self.facts.claims[claim].color, TINT_ALPHA).into();
+            if let Some(tint) = self.facts.claims[claim]
+                .tint
+                .filter(|_| self.is_land(point))
+            {
+                *pixel = tint.into();
             }
         }
         let texture = Texture2D::from_image(&image);
@@ -340,11 +370,14 @@ fn claims(ctx: &Context<'_>) -> Vec<Claim> {
     let (Some(view), Some(overview)) = (ctx.campaign_view, ctx.overview) else {
         return Vec::new();
     };
-    let claim = |position, owner, known| Claim {
+    let claim = |selection, position, owner, known| Claim {
         at: ctx.view.normalized_world(position),
         owner,
         color: faction_color(ctx, owner),
+        tint: modes::land_tint(ctx, selection, owner),
         known,
+        is_own: owner == Some(view.observer),
+        is_enemy: modes::is_enemy(ctx, owner),
     };
     match ctx.navigation.scope() {
         MapScope::World => view
@@ -354,6 +387,7 @@ fn claims(ctx: &Context<'_>) -> Vec<Claim> {
             .filter_map(|marker| {
                 let summary = overview.markers.get(&marker.id)?;
                 Some(claim(
+                    MapSelection::Marker(marker.id),
                     marker.position,
                     summary.political_owner,
                     summary.political_known,
@@ -368,6 +402,7 @@ fn claims(ctx: &Context<'_>) -> Vec<Claim> {
                 let summary = overview.sites.get(&site)?;
                 let position = view.world.region_site_position(region, site)?;
                 Some(claim(
+                    MapSelection::Site(site),
                     position,
                     summary.controller,
                     view.known_sites.contains(&site),

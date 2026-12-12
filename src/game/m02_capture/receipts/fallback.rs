@@ -105,7 +105,7 @@ impl Game {
         self.invalidate_projection();
         self.refresh_projection();
         self.refresh_notification_projection();
-        assert!(ui::map_receipt_group(&self.map_status_input(), unknown).is_empty());
+        assert!(ui::map_receipt_group(&self.shown_status_input(), unknown).is_empty());
         self.apply(UiAction::Notification(NotificationAction::Open(unknown)));
         assert_eq!(self.notifications.selected_id, Some(unknown));
         let view = self.view;

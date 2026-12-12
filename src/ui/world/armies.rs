@@ -3,13 +3,18 @@
 use super::*;
 use kestrum::{
     engine::{ArmyMapStatus, VisibleCampaign},
-    navigation::{ArmyGrouping, ArmyTarget},
+    navigation::{ArmyGrouping, ArmyTarget, MapView},
     scenery::Crest,
     state::military::{Army, ArmyId},
 };
 
+/// From afar only the military map labels forces.
+pub(super) fn is_named(view: &MapView, reading: MapReading) -> bool {
+    view.band() != MapScaleBand::Overview || reading.mode == MapMode::Military
+}
+
 pub(super) fn display_bounds(ctx: &Context<'_>, target: &ArmyTarget) -> Rect {
-    if ctx.view.band() == MapScaleBand::Overview {
+    if !is_named(ctx.view, ctx.reading) {
         return target.bounds;
     }
     let at = target.bounds.center();
@@ -94,10 +99,15 @@ pub(super) fn draw(ctx: &Context<'_>, panel: Option<Rect>) {
             faction_ticks(ctx, at, &factions);
         }
         draw_status_and_count(ctx, &target, &armies, at);
-        if ctx.view.band() != MapScaleBand::Overview
+        if is_named(ctx.view, ctx.reading)
             && banner_visible(display_bounds(ctx, &target), panel, attention)
         {
-            draw_identity_label(ctx, campaign, &target, first, &factions, armies.len());
+            if ctx.reading.mode == MapMode::Military {
+                let at = target.bounds.center() + vec2(0.0, 42.0);
+                short_label(ctx, &troops.to_string(), at, CREAM);
+            } else {
+                draw_identity_label(ctx, campaign, &target, first, &factions, armies.len());
+            }
         }
     }
 }

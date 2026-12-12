@@ -111,6 +111,7 @@ pub struct Game {
     projection: Option<engine::VisibleCampaign>,
     overview: Option<engine::MapOverview>,
     overview_ui: ui::OverviewView,
+    map_mode: ui::MapMode,
     projection_revision: Option<(kestrum::state::CampaignId, u64)>,
     history_return: Overlay,
     history_from_records: bool,
@@ -205,6 +206,7 @@ impl Game {
             projection: None,
             overview: None,
             overview_ui: ui::OverviewView::default(),
+            map_mode: Default::default(),
             projection_revision: None,
             history_return: Overlay::None,
             history_from_records: false,
@@ -475,6 +477,7 @@ impl Game {
         self.reset_history();
         self.invalidate_projection();
         self.overview_ui = ui::OverviewView::default();
+        self.map_mode = Default::default();
         self.army = ui::ArmyView::default();
         self.help_page = 0;
         self.help_return_overlay = Overlay::None;

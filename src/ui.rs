@@ -82,7 +82,9 @@ pub use siege::{SiegeExit, SiegeMode, SiegePanel, SIEGE_PAGE_SIZE};
 pub use threat::{ThreatPanel, ThreatStage, THREAT_PAGE_SIZE};
 pub use tutorial::{bounds as tutorial_bounds, draw as draw_tutorial};
 pub use typography::prepare_dynamic_text;
-pub use world::{banner_visible, map_subjects, PoliticalInk};
+pub use world::{
+    banner_visible, legend_bounds, listed_kingdoms, map_subjects, MapMode, MapReading, PoliticalInk,
+};
 pub use world::{
     map_control_contains as map_status_control_contains, map_receipt_group, map_status_layout,
     MapStatusInput,
@@ -275,6 +277,7 @@ pub enum UiAction {
     Zoom(f32),
     Overview,
     MapKey,
+    SetMapMode(MapMode),
     FocusMapGroup([f32; 2], f32),
     Recenter,
     DismissFeedback,
@@ -374,6 +377,7 @@ impl UiAction {
 pub struct Context<'a> {
     pub ground: &'a GroundArt,
     pub political_ink: &'a PoliticalInk,
+    pub reading: MapReading,
     pub scenery: &'a SceneryArt,
     pub viewport: &'a macroquad_toolkit::ui::VirtualUi,
     pub portraits: &'a crate::game::portraits::PortraitCache,

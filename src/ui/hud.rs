@@ -2,9 +2,14 @@
 //!
 //! Every rectangle here is used for both drawing and hit-testing.
 
-use super::{components::*, world, Context, UiAction};
+use super::{
+    components::*,
+    world::{self, MapMode, MapReading},
+    Context, UiAction,
+};
 use kestrum::{
     navigation::MapScope,
+    scenery::Crest,
     state::{Campaign, Overlay},
 };
 use macroquad::prelude::*;
@@ -52,7 +57,7 @@ pub(super) fn dock_bounds(map: Rect) -> Rect {
 }
 
 pub(super) fn cluster_bounds(map: Rect) -> Rect {
-    let height = EDGE + (ROW + GAP) * 2.0;
+    let height = EDGE + (ROW + GAP) * 3.0;
     Rect::new(
         map.w - CLUSTER_WIDTH - MARGIN,
         map.h - height - MARGIN,
@@ -61,23 +66,28 @@ pub(super) fn cluster_bounds(map: Rect) -> Rect {
     )
 }
 
-fn overview_bounds(map: Rect) -> Rect {
-    let cluster = cluster_bounds(map);
-    Rect::new(cluster.x, cluster.y, cluster.w, ROW)
-}
-
-/// Zoom out, zoom in, recenter and map key.
-fn view_bounds(map: Rect) -> [Rect; 4] {
+/// One cell of a row of four; rows count down from the top of the cluster.
+fn cells(map: Rect, row: usize) -> [Rect; 4] {
     let cluster = cluster_bounds(map);
     let width = (cluster.w - GAP * 3.0) / 4.0;
     std::array::from_fn(|index| {
         Rect::new(
             cluster.x + index as f32 * (width + GAP),
-            cluster.y + ROW + GAP,
+            cluster.y + row as f32 * (ROW + GAP),
             width,
             ROW,
         )
     })
+}
+
+fn overview_bounds(map: Rect) -> Rect {
+    let cluster = cluster_bounds(map);
+    Rect::new(cluster.x, cluster.y + ROW + GAP, cluster.w, ROW)
+}
+
+/// Zoom out, zoom in, recenter and map key.
+fn view_bounds(map: Rect) -> [Rect; 4] {
+    cells(map, 2)
 }
 
 fn end_turn_bounds(map: Rect) -> Rect {
@@ -95,12 +105,16 @@ fn rival_bounds(map: Rect) -> [Rect; 2] {
 }
 
 /// Areas the map must not label, mark or pick through.
-pub(super) fn reserved(map: Rect) -> [Rect; 2] {
-    [bar_bounds(map), cluster_bounds(map)]
+pub(super) fn reserved(map: Rect, reading: MapReading) -> Vec<Rect> {
+    let mut areas = vec![bar_bounds(map), cluster_bounds(map)];
+    areas.extend(world::legend_bounds(map, reading));
+    areas
 }
 
-pub(super) fn contains(point: Vec2, map: Rect) -> bool {
-    reserved(map).iter().any(|rect| rect.contains(point))
+fn contains(point: Vec2, map: Rect) -> bool {
+    [bar_bounds(map), cluster_bounds(map)]
+        .iter()
+        .any(|rect| rect.contains(point))
 }
 
 pub(super) fn draw(ctx: &Context<'_>) -> Option<UiAction> {
@@ -260,6 +274,10 @@ fn cluster(ctx: &Context<'_>) -> Option<UiAction> {
         back.h + 12.0,
         with_alpha(INK, 0.86),
     );
+    world::draw_legend(ctx);
+    if let Some(action) = modes(ctx, map, active) {
+        return Some(action);
+    }
     let overview = ctx.text(if ctx.view.overview_active() {
         "map_return_view"
     } else {
@@ -294,6 +312,37 @@ fn cluster(ctx: &Context<'_>) -> Option<UiAction> {
         draw_line(from.x, from.y, to.x, to.y, 2.0, CREAM);
     }
     phase(ctx, map, active)
+}
+
+/// Terrain, Political, Supply and Military; the chosen one is outlined.
+fn modes(ctx: &Context<'_>, map: Rect, active: bool) -> Option<UiAction> {
+    for (rect, mode) in cells(map, 0).into_iter().zip(MapMode::ALL) {
+        let tapped = button(ctx, rect, "", active, ctx.reading.mode == mode);
+        let at = rect.center();
+        let crest = match mode {
+            MapMode::Terrain => None,
+            MapMode::Political => Some(Crest::Banner),
+            MapMode::Supply => Some(Crest::Linked),
+            MapMode::Military => Some(Crest::Swords),
+        };
+        if let Some(crest) = crest {
+            let half = if mode == MapMode::Supply { 18.0 } else { 13.0 };
+            let sign = Rect::new(at.x - half, at.y - half, half * 2.0, half * 2.0);
+            ctx.scenery.crest(crest, sign, CREAM);
+        } else {
+            let peak = |x: f32, height: f32, half: f32, color: Color| {
+                let foot = at + vec2(x, 11.0);
+                let top = foot - vec2(0.0, height);
+                draw_triangle(top, foot - vec2(half, 0.0), foot + vec2(half, 0.0), color);
+            };
+            peak(6.0, 15.0, 10.0, MUTED);
+            peak(-4.0, 22.0, 12.0, CREAM);
+        }
+        if tapped {
+            return Some(UiAction::SetMapMode(mode));
+        }
+    }
+    None
 }
 
 fn phase(ctx: &Context<'_>, map: Rect, active: bool) -> Option<UiAction> {

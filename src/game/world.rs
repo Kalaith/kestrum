@@ -51,6 +51,11 @@ impl Game {
         if self.is_observer() && ui::observer_controls_contain(point, self.view.bounds()) {
             return true;
         }
+        if ui::legend_bounds(self.view.bounds(), self.map_reading())
+            .is_some_and(|rect| rect.contains(point))
+        {
+            return true;
+        }
         let notifications = self.notification_map_visible();
         let card_open = notifications && self.notifications.is_open;
         if notifications
@@ -76,18 +81,7 @@ impl Game {
             return true;
         }
         if let Some(campaign) = self.projection.as_ref() {
-            let input = ui::MapStatusInput {
-                campaign,
-                projection: self.notification_projection.as_ref(),
-                notifications: &self.notifications,
-                navigation: &self.navigation,
-                view: &self.view,
-                movement: &self.movement,
-                overview: self.overview.as_ref(),
-                overview_ui: &self.overview_ui,
-                state: &self.state,
-                is_choosing: self.is_choosing(),
-            };
+            let input = self.map_status_input(campaign);
             if ui::map_status_control_contains(point, input) {
                 return true;
             }
@@ -101,6 +95,46 @@ impl Game {
             card_open,
             self.is_side_card(),
         )
+    }
+
+    pub(super) fn map_status_input<'a>(
+        &'a self,
+        campaign: &'a engine::VisibleCampaign,
+    ) -> ui::MapStatusInput<'a> {
+        ui::MapStatusInput {
+            campaign,
+            projection: self.notification_projection.as_ref(),
+            notifications: &self.notifications,
+            navigation: &self.navigation,
+            view: &self.view,
+            movement: &self.movement,
+            overview: self.overview.as_ref(),
+            overview_ui: &self.overview_ui,
+            state: &self.state,
+            is_choosing: self.is_choosing(),
+            reading: self.map_reading(),
+        }
+    }
+
+    /// Observers always watch kingdoms, with their own older controls.
+    pub(super) fn map_reading(&self) -> ui::MapReading {
+        if self.is_observer() {
+            return ui::MapReading {
+                mode: ui::MapMode::Political,
+                is_legend_hidden: true,
+                ..Default::default()
+            };
+        }
+        let others = self
+            .kingdom
+            .data
+            .as_ref()
+            .map_or(0, |data| ui::listed_kingdoms(&data.factions).count());
+        ui::MapReading {
+            mode: self.map_mode,
+            kingdoms: others + 1,
+            is_legend_hidden: self.overview_ui.expanded,
+        }
     }
 
     /// A recruit, build or focus choice is open on the map.

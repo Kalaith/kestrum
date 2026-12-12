@@ -13,6 +13,8 @@ pub enum Crest {
     Swords,
     /// A broken chain: supply is cut off.
     Broken,
+    /// A whole chain: supply holds.
+    Linked,
     Marching,
 }
 
@@ -202,6 +204,13 @@ fn charge(crest: Crest) -> Charge {
             charge.cut_line(vec2(-0.22, 1.0), vec2(0.22, -1.0), 0.42);
             charge.line(vec2(-0.30, -0.95), vec2(-0.14, -0.60), 0.14);
             charge.line(vec2(0.30, 0.95), vec2(0.14, 0.60), 0.14);
+        }
+        Crest::Linked => {
+            for x in [-0.46, 0.46] {
+                charge.circle(vec2(x, 0.0), 0.46);
+                charge.cut_circle(vec2(x, 0.0), 0.24);
+            }
+            charge.line(vec2(-0.40, 0.0), vec2(0.40, 0.0), 0.18);
         }
         Crest::Marching => {
             for x in [-0.55, 0.20] {

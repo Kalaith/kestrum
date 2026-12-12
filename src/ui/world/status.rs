@@ -24,6 +24,7 @@ pub struct MapStatusInput<'a> {
     pub overview_ui: &'a super::super::OverviewView,
     pub state: &'a GameState,
     pub is_choosing: bool,
+    pub reading: MapReading,
 }
 
 impl<'a> MapStatusInput<'a> {
@@ -39,6 +40,7 @@ impl<'a> MapStatusInput<'a> {
             overview_ui: ctx.overview_ui,
             state: ctx.state,
             is_choosing: super::super::selection::is_open(ctx),
+            reading: ctx.reading,
         })
     }
 }
@@ -422,7 +424,7 @@ fn base_reserved(input: &MapStatusInput<'_>) -> Vec<Rect> {
             campaign.observer_mode || input.is_choosing,
         )
     };
-    let mut reserved = Vec::from(super::super::hud::reserved(map_bounds));
+    let mut reserved = super::super::hud::reserved(map_bounds, input.reading);
     if let Some(panel) = panel {
         reserved.push(panel);
     }
@@ -517,7 +519,7 @@ impl StatusCandidate {
 }
 
 fn army_bounds(input: &MapStatusInput<'_>, target: &kestrum::navigation::ArmyTarget) -> Rect {
-    if input.view.band() == MapScaleBand::Overview {
+    if !armies::is_named(input.view, input.reading) {
         return target.bounds;
     }
     let center = target.bounds.center();

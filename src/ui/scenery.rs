@@ -16,7 +16,7 @@ const FRAME_BUDGET: f64 = 0.004;
 const FADE_SECONDS: f64 = 0.25;
 /// Quads one mesh may hold within the renderer's index limit.
 const MESH_QUADS: usize = 800;
-const CRESTS: [Crest; 13] = [
+const CRESTS: [Crest; 14] = [
     Crest::Emblem(Emblem::Rose),
     Crest::Emblem(Emblem::Oak),
     Crest::Emblem(Emblem::Fern),
@@ -29,6 +29,7 @@ const CRESTS: [Crest; 13] = [
     Crest::Crown,
     Crest::Swords,
     Crest::Broken,
+    Crest::Linked,
     Crest::Marching,
 ];
 

@@ -14,6 +14,6 @@
     "occupied": "Occupied", "contested": "Contested", "unknown_claim": "Claim unknown",
     "mixed": "Mixed control", "neutral": "Neutral", "work": "Work", "damage": "Damage",
     "wood": "Wood", "stone": "Stone",
-    "legend": "Crowned standard: capital   Tint: kingdom   Cream ring: selected   Swords: siege   Broken link: cut off   Chevrons: marching   / occupation   X contested   ! known conditions   ? unknown claim"
+    "legend": "Crowned standard: capital   Borders: kingdoms   Cream ring: selected   Swords: siege   Broken link: cut off   Chevrons: marching   / occupation   X contested   ! known conditions   ? unknown claim"
   }
 }

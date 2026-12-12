@@ -13,6 +13,7 @@ impl Game {
             viewport,
             ground: &self.ground,
             political_ink: &self.political_ink,
+            reading: self.map_reading(),
             scenery: &self.scenery,
             portraits: &self.portraits,
             notifications: &self.notifications,

@@ -1,7 +1,6 @@
 # Interface
 
-This describes the game today. [R3](campaign-redesign-plan.md#r3-one-contextual-panel)
-is moving the place and army cards into one bottom panel. Shared rules are in
+This describes the game today. Shared rules are in
 [UI_STYLE.md](../UI_STYLE.md).
 
 ## Viewport
@@ -32,14 +31,24 @@ pixels. Mouse and keys may add shortcuts but never be required.
 | Detail | Also resource captions, region markers and entrances |
 
 From afar a crowded area shows one place, with one danger mark; tapping it zooms in.
-Tint, borders and crowned standards show ownership, and a ring marks only the selection.
+Borders and crowned standards show ownership, and a ring marks only the selection.
 Zoom limits and thresholds are in [map_presentation.json](../assets/data/map_presentation.json).
+
+| Mode | Shows |
+| --- | --- |
+| Terrain | The land, with faint borders. The default |
+| Political | Kingdom colours and names; war, truce or peace with each; red along an enemy border |
+| Supply | Headquarters, the roads supply travels, and your land that is supplied or cut off |
+| Military | Your land, known enemies, sieges and threats, every planned march, and troops in each army |
+
+One mode is on at a time, and all but Terrain show a short legend. The legend steps aside
+while the Attention list is open. Observer always uses Political, without a legend.
 
 ## Around the map
 
 - **Top bar:** Menu, Country Map while in a region, stocks beside what last season actually
   added or cost, and the date. Full accounts are in the Army sheet. No forecasts.
-- **Lower right:** Overview, zoom, the target button, Key, and End Turn. Pause and Step
+- **Lower right:** the four map modes, Overview, zoom, the target button, Key, and End Turn. Pause and Step
   replace End Turn while rivals act.
 - **Army panel:** bottom centre, for the selected army. Commander, place, movement left and
   supply; six cards, where an empty one recruits; March, Recruit and Details. The line above

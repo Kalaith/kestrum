@@ -29,23 +29,23 @@ impl Game {
         assert_eq!(self.navigation.scope(), MapScope::World);
 
         let (badge, badge_id) = self.receipt_badge_for(urgent);
-        let group = ui::map_receipt_group(&self.map_status_input(), urgent);
+        let group = ui::map_receipt_group(&self.shown_status_input(), urgent);
         assert_eq!(group, vec![urgent, information]);
         assert_eq!(
             badge_id, urgent,
             "urgent receipt leads its shared-place group"
         );
-        let input = self.map_status_input();
+        let input = self.shown_status_input();
         assert!(ui::map_status_control_contains(badge, input));
         assert!(self.map_controls_block(badge));
         self.apply(UiAction::MapKey);
-        assert!(ui::map_status_layout(self.map_status_input())
+        assert!(ui::map_status_layout(self.shown_status_input())
             .control_targets()
             .next()
             .is_none());
         assert!(!ui::map_status_control_contains(
             badge,
-            self.map_status_input()
+            self.shown_status_input()
         ));
         assert!(!matches!(
             self.capture_sheet_pointer(badge, Some(badge), true),
@@ -107,7 +107,7 @@ impl Game {
         self.audit_hidden_receipt(separate);
         self.apply(UiAction::Notification(NotificationAction::AllOff));
         for id in [urgent, information, separate] {
-            assert!(ui::map_receipt_group(&self.map_status_input(), id).is_empty());
+            assert!(ui::map_receipt_group(&self.shown_status_input(), id).is_empty());
         }
         assert!(self
             .notification_projection
@@ -260,13 +260,13 @@ impl Game {
     fn audit_hidden_receipt(&mut self, id: NotificationId) {
         self.focus_receipt_place(id);
         let (center, _) = self.receipt_badge_for(id);
-        let visible = self.map_status_input();
+        let visible = self.shown_status_input();
         assert!(ui::map_status_control_contains(center, visible));
         self.apply(UiAction::Notification(NotificationAction::SetDelivery(
             NotificationKind::SiteReclaimed,
             NotificationDelivery::HistoryOnly,
         )));
-        let input = self.map_status_input();
+        let input = self.shown_status_input();
         assert!(!ui::map_status_control_contains(center, input));
         assert!(self
             .notification_projection
@@ -286,13 +286,13 @@ impl Game {
             .is_none());
         self.apply(UiAction::Notification(NotificationAction::OpenMapGroup(id)));
         assert!(!self.notifications.is_open);
-        assert!(ui::map_receipt_group(&self.map_status_input(), id).is_empty());
+        assert!(ui::map_receipt_group(&self.shown_status_input(), id).is_empty());
 
         self.apply(UiAction::Notification(NotificationAction::SetDelivery(
             NotificationKind::SiteReclaimed,
             NotificationDelivery::Off,
         )));
-        let input = self.map_status_input();
+        let input = self.shown_status_input();
         assert!(!ui::map_status_control_contains(center, input));
         assert!(!self
             .notification_projection
@@ -306,7 +306,7 @@ impl Game {
             .is_none());
         self.apply(UiAction::Notification(NotificationAction::OpenMapGroup(id)));
         assert!(!self.notifications.is_open);
-        assert!(ui::map_receipt_group(&self.map_status_input(), id).is_empty());
+        assert!(ui::map_receipt_group(&self.shown_status_input(), id).is_empty());
     }
 
     fn focus_receipt_place(&mut self, id: NotificationId) {
@@ -335,9 +335,9 @@ impl Game {
     }
 
     pub(super) fn receipt_badge_for(&self, wanted: NotificationId) -> (Vec2, NotificationId) {
-        let group = ui::map_receipt_group(&self.map_status_input(), wanted);
+        let group = ui::map_receipt_group(&self.shown_status_input(), wanted);
         assert!(!group.is_empty(), "receipt has a live map badge");
-        let layout = ui::map_status_layout(self.map_status_input());
+        let layout = ui::map_status_layout(self.shown_status_input());
         let targets = layout
             .control_targets()
             .zip(layout.control_bounds())
@@ -351,11 +351,11 @@ impl Game {
                 else {
                     continue;
                 };
-                if ui::map_receipt_group(&self.map_status_input(), id) == group {
+                if ui::map_receipt_group(&self.shown_status_input(), id) == group {
                     let label = bounds.center();
                     assert!(ui::map_status_control_contains(
                         label,
-                        self.map_status_input()
+                        self.shown_status_input()
                     ));
                     assert!(self.map_controls_block(label));
                     assert!(matches!(
@@ -376,7 +376,7 @@ impl Game {
                 (
                     receipt.id,
                     receipt.kind,
-                    ui::map_receipt_group(&self.map_status_input(), receipt.id),
+                    ui::map_receipt_group(&self.shown_status_input(), receipt.id),
                 )
             })
             .collect::<Vec<_>>();

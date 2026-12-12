@@ -36,6 +36,9 @@ impl Game {
                 | "overview_attention"
                 | "overview_siege"
                 | "overview_deficit"
+                | "mode_political"
+                | "mode_supply"
+                | "mode_military"
         ) {
             return false;
         }
@@ -103,6 +106,12 @@ impl Game {
         self.view.reset();
         self.apply(UiAction::Overview);
         self.overview_ui.expanded = scene == "overview_urgent";
+        self.apply(UiAction::SetMapMode(match scene {
+            "mode_political" => ui::MapMode::Political,
+            "mode_supply" => ui::MapMode::Supply,
+            "mode_military" => ui::MapMode::Military,
+            _ => ui::MapMode::Terrain,
+        }));
         if scene == "overview_border_yellow" {
             let campaign = self.state.campaign.as_ref().unwrap().strategic().unwrap();
             let yellow = campaign

@@ -15,6 +15,7 @@ use macroquad_toolkit::ui::truncate_text_to_width_ex;
 mod armies;
 mod fog;
 mod labels;
+mod modes;
 mod orders;
 mod places;
 mod receipts;
@@ -23,6 +24,8 @@ mod status;
 mod symbols;
 mod territory;
 pub use fog::{draw as draw_fog, exploration as map_exploration};
+pub(super) use modes::draw_legend;
+pub use modes::{legend_bounds, listed_kingdoms, MapMode, MapReading};
 pub use places::subjects as map_subjects;
 pub use receipts::map_receipt_group;
 pub use status::{layout as map_status_layout, map_control_contains, MapStatusInput};
@@ -33,6 +36,7 @@ pub(super) fn draw_grounded(ctx: &Context<'_>, exploration: Option<&MapExplorati
     territory::draw(ctx);
     places::draw_fields(ctx);
     routes::draw_roads(ctx, exploration);
+    modes::draw_supply_roads(ctx);
     if let Some(campaign) = ctx.campaign_view {
         let folded = ctx.navigation.folded(&campaign.world, ctx.view);
         for target in ctx.navigation.targets(&campaign.world, ctx.view) {
@@ -91,6 +95,7 @@ pub fn draw(ctx: &Context<'_>, exploration: Option<&MapExploration>) {
         let group = groups.iter().find(|group| group.lead == target.selection);
         symbols::danger(ctx, target, group);
     }
+    modes::draw_supply_source(ctx);
     armies::draw(ctx, panel);
     status::draw(ctx, &status);
     let label_targets: Vec<_> = targets

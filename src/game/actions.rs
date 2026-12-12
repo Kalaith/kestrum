@@ -206,6 +206,7 @@ impl Game {
             | UiAction::Recenter
             | UiAction::Overview
             | UiAction::MapKey
+            | UiAction::SetMapMode(_)
             | UiAction::FocusMapGroup(_, _)
             | UiAction::DismissFeedback => self.apply_view_action(action),
             UiAction::OpenSettings | UiAction::Quit => self.apply_view_action(action),
@@ -532,6 +533,7 @@ impl Game {
                 self.state.overlay = Overlay::Help;
                 self.help_page = ui::MAP_KEY_PAGE;
             }
+            UiAction::SetMapMode(mode) => self.map_mode = mode,
             UiAction::DismissFeedback => {
                 self.error = None;
                 self.notice = None;

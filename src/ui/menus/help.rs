@@ -33,10 +33,11 @@ const PAGES: &[&[&str]] = &[
     &["help_succession"],
     &["help_heirlooms"],
     &["help_notifications"],
-    &["help_map_scales", "help_map_symbols", "help_map_contacts"],
+    &["help_map_modes", "help_map_scales"],
+    &["help_map_symbols", "help_map_contacts"],
 ];
 pub const HELP_PAGE_COUNT: usize = PAGES.len();
-pub const MAP_KEY_PAGE: usize = HELP_PAGE_COUNT - 1;
+pub const MAP_KEY_PAGE: usize = HELP_PAGE_COUNT - 2;
 
 pub(super) fn draw(ctx: &Context<'_>) -> Option<UiAction> {
     if ctx

@@ -36,7 +36,7 @@ Recorded, not being pursued unless a slice touches them.
 | Issue | Where it belongs |
 | --- | --- |
 | Alert boxes such as "Supply cutoff" cover settlements. | R4 |
-| Kingdom names rarely fit in Overview; standards identify kingdoms there. | R4 |
+| Kingdom names rarely fit in Overview on the Terrain map; the Political map names them. | Open |
 | A unit with no officer shows only its troop's initial on its card, as do buildings; they need art. | Open |
 | Very long names are still cut short in the bottom panel; the full sheets show them. | Open |
 | Mouse shortcuts (right-click, hover, March, middle-drag, double-click, Tab) are built but captures only exercise touch; they need a hands-on check. | Open |

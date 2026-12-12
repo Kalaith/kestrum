@@ -1,8 +1,9 @@
 //! Review surface for the generated land: captures, graph audit and timing.
 
 use kestrum::{
-    data::{world::WorldLayout, GameData},
+    data::{economy::Habitation, rules::Emblem, world::WorldLayout, GameData},
     landscape::{map_window, GroundPainter, LandBuilder, LandPlan, Landscape, LandscapeRules},
+    scenery::{crest, Crest, Place, Prop, Scale, Subject},
 };
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
@@ -41,6 +42,11 @@ async fn main() {
             .await
             .expect("hidden capture framebuffer must match its requested dimensions");
         for config in configs {
+            if config.scene.starts_with("scenery_") {
+                let pieces = scenery(&config.scene);
+                capture::run_capture_once(&config, |_| show_scenery(&pieces)).await;
+                continue;
+            }
             let older;
             let land = if config.scene == "landscape_older_layout" {
                 let layout = data
@@ -129,6 +135,161 @@ fn scene(land: &Landscape, layout: &WorldLayout, name: &str) -> (Texture2D, Zoom
         (get_time() - started) * 1000.0
     );
     (upload(painter), zoom)
+}
+
+struct Piece {
+    texture: Texture2D,
+    corner: Vec2,
+    size: Vec2,
+    tint: Color,
+}
+
+/// Every settlement stage and state, or the trees, rocks and heraldry.
+fn scenery(name: &str) -> Vec<Piece> {
+    const STAGES: [Habitation; 8] = [
+        Habitation::Unsettled,
+        Habitation::Camp,
+        Habitation::Outpost,
+        Habitation::Hamlet,
+        Habitation::Village,
+        Habitation::Town,
+        Habitation::City,
+        Habitation::MajorCity,
+    ];
+    let mut pieces = Vec::new();
+    let mut stand = |subject: Subject, foot: Vec2, scale: f32| {
+        let mut bake = subject.bake(1.4);
+        let picture = loop {
+            if let Some(picture) = bake.advance() {
+                break picture;
+            }
+        };
+        let texture = Texture2D::from_image(&picture.image);
+        let scale = scale / picture.density;
+        pieces.push(Piece {
+            corner: foot - picture.anchor * scale,
+            size: texture.size() * scale,
+            texture,
+            tint: WHITE,
+        });
+    };
+    let plain = |scale, stage| Place {
+        scale,
+        stage,
+        variant: 1,
+        fort: false,
+        ruined: false,
+        damaged: false,
+        besieged: false,
+        building: false,
+        wood: false,
+        stone: false,
+    };
+    match name {
+        "scenery_country" => {
+            for (column, stage) in STAGES.into_iter().enumerate() {
+                let place = plain(Scale::Country, stage);
+                let states = [
+                    place,
+                    Place {
+                        variant: 2,
+                        fort: true,
+                        ..place
+                    },
+                    Place {
+                        damaged: true,
+                        ..place
+                    },
+                    Place {
+                        ruined: true,
+                        ..place
+                    },
+                    Place {
+                        besieged: true,
+                        ..place
+                    },
+                    Place {
+                        building: true,
+                        wood: true,
+                        stone: true,
+                        ..place
+                    },
+                ];
+                for (row, place) in states.into_iter().enumerate() {
+                    let foot = vec2(column as f32 * 236.0 + 130.0, row as f32 * 178.0 + 110.0);
+                    stand(Subject::Place(place), foot, 1.5);
+                }
+            }
+        }
+        "scenery_local" => {
+            for (index, stage) in STAGES.into_iter().enumerate() {
+                let foot = vec2(
+                    (index % 4) as f32 * 470.0 + 250.0,
+                    (index / 4) as f32 * 540.0 + 280.0,
+                );
+                stand(Subject::Place(plain(Scale::Local, stage)), foot, 1.2);
+            }
+        }
+        "scenery_props" => {
+            for index in 0..6 {
+                let x = index as f32 * 300.0 + 180.0;
+                stand(Subject::Prop(Prop::Broadleaf(index)), vec2(x, 160.0), 4.0);
+                stand(Subject::Prop(Prop::Conifer(index)), vec2(x, 340.0), 4.0);
+                stand(Subject::Prop(Prop::Boulder(index)), vec2(x, 450.0), 4.0);
+            }
+            let emblems = [
+                Emblem::Rose,
+                Emblem::Oak,
+                Emblem::Fern,
+                Emblem::Iris,
+                Emblem::Thistle,
+                Emblem::Ivy,
+                Emblem::Hawthorn,
+                Emblem::Laurel,
+            ];
+            let marks = [
+                Crest::Banner,
+                Crest::Crown,
+                Crest::Swords,
+                Crest::Broken,
+                Crest::Marching,
+            ];
+            for (index, kind) in emblems
+                .map(Crest::Emblem)
+                .into_iter()
+                .chain(marks)
+                .enumerate()
+            {
+                pieces.push(Piece {
+                    texture: Texture2D::from_image(&crest(kind, 160)),
+                    corner: vec2(
+                        (index % 8) as f32 * 230.0 + 60.0,
+                        (index / 8) as f32 * 230.0 + 560.0,
+                    ),
+                    size: Vec2::splat(160.0),
+                    tint: Color::new(0.07, 0.12, 0.12, 1.0),
+                });
+            }
+        }
+        other => panic!("unknown scenery scene {other}"),
+    }
+    pieces
+}
+
+fn show_scenery(pieces: &[Piece]) {
+    clear_background(Color::new(0.50, 0.53, 0.33, 1.0));
+    for piece in pieces {
+        draw_texture_ex(
+            &piece.texture,
+            piece.corner.x,
+            piece.corner.y,
+            piece.tint,
+            DrawTextureParams {
+                dest_size: Some(piece.size),
+                ..Default::default()
+            },
+        );
+    }
 }
 
 fn upload(painter: GroundPainter) -> Texture2D {

@@ -6,4 +6,5 @@ pub mod landscape;
 pub mod navigation;
 #[path = "game/portraits.rs"]
 pub mod portrait_rendering;
+pub mod scenery;
 pub mod state;

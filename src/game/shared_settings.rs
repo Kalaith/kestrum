@@ -9,6 +9,7 @@ use macroquad_toolkit::{
 
 const LABELS: &str = "map_labels";
 const CONTRAST: &str = "map_contrast";
+const MOTION: &str = "motion";
 
 /// Options in the order the notification buttons appear.
 const DELIVERIES: [(NotificationDelivery, &str); 3] = [
@@ -48,6 +49,9 @@ impl Game {
         if let Some(value) = menu::settings_choice(CONTRAST) {
             self.preferences.high_contrast = value == 1;
         }
+        if let Some(value) = menu::settings_choice(MOTION) {
+            self.preferences.reduced_motion = value == 1;
+        }
         for (kind, rule) in &self.data.notifications.kinds {
             let chosen =
                 menu::settings_choice(&kind_key(*kind)).and_then(|index| DELIVERIES.get(index));
@@ -86,6 +90,13 @@ impl Game {
                     "contrast",
                     ["standard", "high"],
                     preferences.high_contrast,
+                    0,
+                ),
+                switch(
+                    MOTION,
+                    "motion",
+                    ["motion_full", "motion_reduced"],
+                    preferences.reduced_motion,
                     0,
                 ),
             ],

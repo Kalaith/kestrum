@@ -215,7 +215,7 @@ pub(super) fn draw_fields(ctx: &Context<'_>) {
             })
         })
         .collect();
-    ctx.scenery.draw(&mut plots, ctx.view.bounds());
+    ctx.scenery.draw(&ctx.motion, &mut plots, ctx.view.bounds());
 }
 
 /// Woods and settlements together, so trees in front overlap houses behind.
@@ -247,5 +247,6 @@ pub(super) fn draw(ctx: &Context<'_>) {
         subject: Subject::Place(look.place),
         scale: look.scale,
     }));
-    ctx.scenery.draw(&mut stands, ctx.view.bounds());
+    ctx.scenery
+        .draw(&ctx.motion, &mut stands, ctx.view.bounds());
 }

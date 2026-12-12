@@ -12,6 +12,7 @@ mod history;
 mod hud;
 mod kingdom;
 mod menus;
+mod motion;
 mod movement;
 mod notifications;
 mod observer;
@@ -59,6 +60,7 @@ pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCR
 pub use hud::map_controls_contain;
 pub use kingdom::{KingdomIntent, KingdomView, KINGDOM_PAGE_SIZE};
 pub use menus::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
+pub use motion::{Motion, Shown};
 pub use movement::draw_map_overlay as draw_move_map_overlay;
 pub use movement::{MoveStage, MoveView, MOVE_GROUP_PAGE_SIZE, ROUTE_PAGE_SIZE};
 pub use notifications::{
@@ -379,6 +381,7 @@ pub struct Context<'a> {
     pub ground: &'a GroundArt,
     pub political_ink: &'a PoliticalInk,
     pub reading: MapReading,
+    pub motion: Motion,
     pub scenery: &'a SceneryArt,
     pub viewport: &'a macroquad_toolkit::ui::VirtualUi,
     pub portraits: &'a crate::game::portraits::PortraitCache,
@@ -460,13 +463,15 @@ pub fn draw(ctx: &Context<'_>) -> Option<UiAction> {
 }
 
 fn campaign_hud(ctx: &Context<'_>) -> Option<UiAction> {
-    let selection = if is_open_for_map(ctx) {
-        None
-    } else if ctx.movement.stage == MoveStage::Map {
-        draw_move_map_overlay(ctx)
-    } else {
-        selection::draw(ctx)
-    };
+    let selection = motion::rise(ctx, || {
+        if is_open_for_map(ctx) {
+            None
+        } else if ctx.movement.stage == MoveStage::Map {
+            draw_move_map_overlay(ctx)
+        } else {
+            selection::draw(ctx)
+        }
+    });
     let attention = overview::draw(ctx);
     selection.or(attention).or_else(|| hud::draw(ctx))
 }
@@ -505,10 +510,12 @@ fn centered_sheet(
     draw: impl FnOnce(&Context<'_>) -> Option<UiAction>,
 ) -> Option<UiAction> {
     let size = vec2(ctx.viewport.logical_width, ctx.viewport.logical_height);
-    draw_rectangle(0.0, 0.0, size.x, size.y, components::SCRIM);
+    let shown = ctx.motion.sheet();
+    let dim = macroquad_toolkit::colors::with_alpha(components::SCRIM, components::SCRIM.a * shown);
+    draw_rectangle(0.0, 0.0, size.x, size.y, dim);
     let offset = (size - SHEET_SIZE) * 0.5;
     let mut camera = ctx.viewport.camera();
-    camera.target -= offset;
+    camera.target -= offset + vec2(0.0, (1.0 - shown) * 24.0);
     push_camera_state();
     set_camera(&camera);
     let local = Context {

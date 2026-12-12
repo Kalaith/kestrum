@@ -112,6 +112,7 @@ pub struct Game {
     overview: Option<engine::MapOverview>,
     overview_ui: ui::OverviewView,
     map_mode: ui::MapMode,
+    motion: ui::Motion,
     /// The player season and event that urgent cards have covered.
     critical_seen: Option<(Option<u32>, kestrum::state::notifications::NotificationId)>,
     projection_revision: Option<(kestrum::state::CampaignId, u64)>,
@@ -209,6 +210,7 @@ impl Game {
             overview: None,
             overview_ui: ui::OverviewView::default(),
             map_mode: Default::default(),
+            motion: Default::default(),
             critical_seen: None,
             projection_revision: None,
             history_return: Overlay::None,
@@ -580,6 +582,7 @@ impl Game {
         }
         self.clamp_pages();
         self.kingdom_events();
+        self.progress_motion(dt);
         self.progress_land(&viewport, pointer);
         let action = self.draw_frame(&viewport, pointer);
         end_virtual_ui_frame();

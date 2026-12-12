@@ -81,6 +81,9 @@ Army, Manage, Career, Households, Succession, Records, Kingdom, Saves and Settin
 over a dimmed map. Costs, requirements and confirmation sit beside the action, and Back
 returns to the same selection. Battles have preparation, playback and aftermath in one scene.
 
+Panels, sheets and map modes arrive with a movement of about a fifth of a second, and controls
+work from the first frame. **Screen movement: Reduced** in Settings turns these and the map fades off.
+
 **Observer** runs a separate AI-only world without fog, with pause, step and three speeds.
 It never touches the player's campaign.
 

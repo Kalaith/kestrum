@@ -1,5 +1,6 @@
 //! One sheet holding every generated picture, filled as places come into view.
 
+use super::Motion;
 use kestrum::{
     data::rules::Emblem,
     scenery::{crest, Bake, Crest, Picture, Place, Prop, Scale, Subject},
@@ -173,7 +174,7 @@ impl SceneryArt {
     }
 
     /// Draw standing things from north to south, so nearer ones overlap.
-    pub fn draw(&self, stands: &mut [Stand], bounds: Rect) {
+    pub fn draw(&self, motion: &Motion, stands: &mut [Stand], bounds: Rect) {
         stands.sort_by(|a, b| a.foot.y.total_cmp(&b.foot.y));
         let now = get_time();
         let mut quads = Vec::new();
@@ -186,7 +187,7 @@ impl SceneryArt {
             let size = slot.source.size() * scale;
             let target = Rect::new(corner.x, corner.y, size.x, size.y);
             if target.overlaps(&bounds) {
-                let fade = ((now - slot.shown_at) / FADE_SECONDS).clamp(0.0, 1.0) as f32;
+                let fade = motion.fade(((now - slot.shown_at) / FADE_SECONDS) as f32);
                 let color = Color::new(1.0, 1.0, 1.0, fade);
                 quads.push((target, slot.source, color));
             }

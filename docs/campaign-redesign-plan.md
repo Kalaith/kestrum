@@ -142,7 +142,7 @@ Five commits:
 
 1. The charcoal, gold and parchment palette. Done 2026-12-12. Shared interface colours are in
    `src/ui/palette.rs`; map and battlefield colours stay beside what they draw.
-2. Short panel and mode transitions, with a reduced-motion setting.
+2. Short panel and mode transitions, with a reduced-motion setting. Done 2026-12-12.
 3. A body font that suits the headings better than DejaVu Sans.
 4. Measurements, and review of high contrast and a close siege.
 5. Acceptance play.

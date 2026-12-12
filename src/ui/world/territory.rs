@@ -56,6 +56,8 @@ struct Facts {
 pub struct PoliticalInk {
     facts: Option<Facts>,
     tint: Option<Texture2D>,
+    /// The tint just replaced, which a new mode fades out.
+    before: Option<Texture2D>,
     borders: Vec<Border>,
 }
 
@@ -73,7 +75,7 @@ impl PoliticalInk {
             return;
         }
         self.borders.clear();
-        self.tint = None;
+        self.before = self.tint.take();
         if !facts.claims.is_empty() && ctx.ground.land().is_some() {
             let survey = Survey::new(ctx, &facts);
             self.borders = survey.borders();
@@ -86,13 +88,17 @@ impl PoliticalInk {
 
 pub(super) fn draw(ctx: &Context<'_>) {
     let ink = ctx.political_ink;
-    if let Some(tint) = &ink.tint {
+    let arrived = ctx.motion.mode();
+    for (tint, opacity) in [(&ink.before, 1.0 - arrived), (&ink.tint, arrived)] {
+        let Some(tint) = tint.as_ref().filter(|_| opacity > 0.0) else {
+            continue;
+        };
         let corner = ctx.view.project(Vec2::ZERO);
         draw_texture_ex(
             tint,
             corner.x,
             corner.y,
-            WHITE,
+            with_alpha(WHITE, opacity),
             DrawTextureParams {
                 dest_size: Some(ctx.view.extent() * ctx.view.camera.zoom()),
                 ..Default::default()

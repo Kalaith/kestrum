@@ -14,6 +14,7 @@ impl Game {
             ground: &self.ground,
             political_ink: &self.political_ink,
             reading: self.map_reading(),
+            motion: self.motion,
             scenery: &self.scenery,
             portraits: &self.portraits,
             notifications: &self.notifications,
@@ -63,6 +64,18 @@ impl Game {
             setup: &self.setup,
             campaign_view: self.projection.as_ref(),
         }
+    }
+
+    /// Captures show everything already in place.
+    pub(super) fn progress_motion(&mut self, dt: f32) {
+        let shown = ui::Shown {
+            has_sheet: self.state.overlay != Overlay::None,
+            has_panel: self.movement.stage == ui::MoveStage::Map
+                || self.navigation.selection().is_some(),
+            mode: self.map_mode,
+        };
+        let is_still = self.capture || self.preferences.reduced_motion;
+        self.motion.advance(shown, dt, is_still);
     }
 
     pub(super) fn draw_frame(&self, viewport: &VirtualUi, pointer: Pointer) -> Option<UiAction> {

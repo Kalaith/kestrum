@@ -175,6 +175,7 @@ pub struct Preferences {
     pub notifications: notifications::NotificationPreferences,
     pub hide_labels: bool,
     pub high_contrast: bool,
+    pub reduced_motion: bool,
 }
 
 #[derive(Debug)]

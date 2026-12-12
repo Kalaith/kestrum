@@ -34,8 +34,9 @@ impl Picture {
         })
     }
 
-    fn opacity(&self) -> f32 {
-        ((get_time() - self.shown_at) / FADE_SECONDS).clamp(0.0, 1.0) as f32
+    fn opacity(&self, ctx: &Context<'_>) -> f32 {
+        let share = (get_time() - self.shown_at) / FADE_SECONDS;
+        ctx.motion.fade(share as f32)
     }
 }
 
@@ -212,13 +213,13 @@ pub(super) fn draw(ctx: &Context<'_>) {
         let image = country.texture.size();
         let size = image * (window / image).max_element();
         let corner = (window - size) * 0.5;
-        picture(&country.texture, corner, size, None, country.opacity());
+        picture(&country.texture, corner, size, None, country.opacity(ctx));
         return;
     }
     let corner = ctx.view.project(Vec2::ZERO);
     let size = ctx.view.extent() * ctx.view.camera.zoom();
     let Some(window) = region_window(ctx) else {
-        picture(&country.texture, corner, size, None, country.opacity());
+        picture(&country.texture, corner, size, None, country.opacity(ctx));
         return;
     };
     // The same ground enlarged stands in until the closer picture is ready.
@@ -230,7 +231,7 @@ pub(super) fn draw(ctx: &Context<'_>) {
             Close::Painted(picture) if region.window == window => Some(picture),
             _ => None,
         });
-    let opacity = region.map_or(0.0, Picture::opacity);
+    let opacity = region.map_or(0.0, |picture| picture.opacity(ctx));
     if opacity < 1.0 {
         let image = country.texture.size();
         let source = Rect::new(
@@ -244,7 +245,7 @@ pub(super) fn draw(ctx: &Context<'_>) {
             corner,
             size,
             Some(source),
-            country.opacity(),
+            country.opacity(ctx),
         );
     }
     if let Some(region) = region {

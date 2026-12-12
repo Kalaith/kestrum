@@ -108,6 +108,7 @@ pub struct Game {
     battle_return: Option<Overlay>,
     help_page: usize,
     help_return_overlay: Overlay,
+    settings_detail_return: Option<Overlay>,
     pending_save: Option<storage::PendingWrite>,
     retry_save_when_ready: bool,
     save_error: String,
@@ -136,10 +137,10 @@ impl Game {
         if capture {
             set_fullscreen(false);
         }
-        macroquad_toolkit::menu::set_menu_actions(&[macroquad_toolkit::menu::PauseAction {
+        macroquad_toolkit::menu::set_settings_page(macroquad_toolkit::menu::PauseAction {
             id: "options",
-            label: "Game Options",
-        }]);
+            label: "Map & Notifications",
+        });
         macroquad_toolkit::menu::set_pause_actions(&[
             macroquad_toolkit::menu::PauseAction {
                 id: "campaign_menu",
@@ -201,6 +202,7 @@ impl Game {
             battle_return: None,
             help_page: 0,
             help_return_overlay: Overlay::None,
+            settings_detail_return: None,
             pending_save: None,
             retry_save_when_ready: false,
             save_error: String::new(),
@@ -366,7 +368,8 @@ impl Game {
                 self.capture_campaign();
                 self.state.overlay = Overlay::Menu;
             }
-            "settings" => self.state.overlay = Overlay::Settings,
+            "settings" => macroquad_toolkit::menu::open_settings(),
+            "settings_detail" => self.state.overlay = Overlay::Settings,
             "help" => self.state.overlay = Overlay::Help,
             "help_army" => {
                 self.state.overlay = Overlay::Help;
@@ -428,6 +431,7 @@ impl Game {
     }
 
     fn reset_capture_scene(&mut self) {
+        macroquad_toolkit::menu::close();
         self.portraits.request_reset();
         self.reset_notifications();
         self.capture = true;
@@ -459,6 +463,7 @@ impl Game {
         self.army = ui::ArmyView::default();
         self.help_page = 0;
         self.help_return_overlay = Overlay::None;
+        self.settings_detail_return = None;
         self.save_error.clear();
     }
 

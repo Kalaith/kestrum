@@ -45,7 +45,6 @@ pub fn title(ctx: &Context<'_>) -> Option<UiAction> {
         ("new_game", UiAction::NewGame, true),
         ("observer", UiAction::OpenObserverSetup, true),
         ("settings", UiAction::OpenSettings, true),
-        ("options", UiAction::Open(Overlay::Settings), true),
         ("help", UiAction::Open(Overlay::Help), true),
         ("credits", UiAction::Open(Overlay::Credits), true),
     ];
@@ -155,7 +154,7 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
     );
     let title_key = match ctx.state.overlay {
         Overlay::Menu => "menu",
-        Overlay::Settings => "options",
+        Overlay::Settings => "map_and_notifications",
         Overlay::Help => "help_title",
         Overlay::Credits => "credits",
         Overlay::ConfirmNew => "new_title",
@@ -258,7 +257,7 @@ fn pause(ctx: &Context<'_>) -> Option<UiAction> {
         ("save", UiAction::Save),
         ("load", UiAction::Load),
         ("records", UiAction::OpenRecords),
-        ("options", UiAction::Open(Overlay::Settings)),
+        ("settings", UiAction::OpenSettings),
         ("help", UiAction::Open(Overlay::Help)),
         ("main_menu", UiAction::MainMenu),
     ]

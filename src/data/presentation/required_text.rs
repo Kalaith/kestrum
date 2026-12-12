@@ -430,7 +430,7 @@ pub(super) const REQUIRED_TEXT: &[&str] = &[
     "continue",
     "no_save",
     "settings",
-    "options",
+    "map_and_notifications",
     "help",
     "credits",
     "quit",

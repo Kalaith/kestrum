@@ -89,8 +89,9 @@ impl Game {
     fn capture_menu_pointer_actions(&mut self) {
         self.apply(UiAction::Open(Overlay::Menu));
         let settings = self.capture_sheet_tap(vec2(1079.0, 568.0));
-        assert!(matches!(settings, UiAction::Open(Overlay::Settings)));
-        self.apply(settings);
+        assert!(matches!(settings, UiAction::OpenSettings));
+        // The shared editor owns the first page. Exercise its game detail here.
+        self.apply(UiAction::Open(Overlay::Settings));
         let back = vec2(960.0, 752.0);
         assert!(self
             .capture_sheet_pointer(back, Some(back), false)

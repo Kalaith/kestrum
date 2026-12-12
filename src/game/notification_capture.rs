@@ -17,7 +17,6 @@ use macroquad::prelude::vec2;
 use macroquad_toolkit::ui::Pointer;
 
 mod fixtures;
-mod settings;
 use fixtures::{
     append_receipt, append_warning, facts_detail, person_snapshot, person_snapshot_for,
     place_snapshot,
@@ -42,7 +41,6 @@ impl Game {
                 | "notification_details"
                 | "notification_warning"
                 | "notification_settings"
-                | "notification_global_settings"
                 | "notifications_dense"
         ) {
             return false;
@@ -66,12 +64,6 @@ impl Game {
             "notification_settings" => self.apply(UiAction::Notification(
                 NotificationAction::SetTab(NotificationTab::Settings),
             )),
-            "notification_global_settings" => {
-                self.state.overlay = Overlay::Settings;
-                self.apply(UiAction::Notification(
-                    NotificationAction::OpenGlobalSettings,
-                ));
-            }
             "notifications_dense" => {}
             _ => unreachable!("matched notification capture scene"),
         }
@@ -374,7 +366,6 @@ impl Game {
     fn audit_notification_actions(&mut self) {
         let mut ids = self.populate_notification_fixture();
         self.validate_notification_capture();
-        self.audit_notification_global_settings();
         let (player_army, destination) = {
             let Campaign::Strategic(campaign) = self.state.campaign.as_mut().expect("campaign")
             else {

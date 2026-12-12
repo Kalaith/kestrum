@@ -204,8 +204,6 @@ impl Game {
             | UiAction::Overview
             | UiAction::MapKey
             | UiAction::FocusMapGroup(_, _)
-            | UiAction::ToggleLabels
-            | UiAction::ToggleContrast
             | UiAction::DismissFeedback => self.apply_view_action(action),
             UiAction::OpenSettings | UiAction::Quit => self.apply_view_action(action),
             _ => unreachable!("history actions handled above"),
@@ -519,14 +517,6 @@ impl Game {
                 self.help_return_overlay = self.state.overlay;
                 self.state.overlay = Overlay::Help;
                 self.help_page = ui::MAP_KEY_PAGE;
-            }
-            UiAction::ToggleLabels => {
-                self.preferences.hide_labels = !self.preferences.hide_labels;
-                self.save_preferences();
-            }
-            UiAction::ToggleContrast => {
-                self.preferences.high_contrast = !self.preferences.high_contrast;
-                self.save_preferences();
             }
             UiAction::DismissFeedback => {
                 self.error = None;

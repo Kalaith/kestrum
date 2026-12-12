@@ -44,8 +44,6 @@ pub enum NotificationAction {
     SelectGroupItem(NotificationId),
     Page(i32),
     OpenRecords,
-    OpenGlobalSettings,
-    CloseGlobalSettings,
     MarkAllRead,
     Dismiss(NotificationId),
     DismissRead,
@@ -82,7 +80,6 @@ pub struct NotificationSession {
     pub detail_page: usize,
     pub settings_category: NotificationSettingsCategory,
     pub settings_page: usize,
-    pub global_settings_open: bool,
     pub return_context: Option<NotificationReturnContext>,
     pub pointer_captured: bool,
     pub release_pending: bool,
@@ -103,7 +100,6 @@ impl Default for NotificationSession {
             detail_page: 0,
             settings_category: NotificationSettingsCategory::All,
             settings_page: 0,
-            global_settings_open: false,
             return_context: None,
             pointer_captured: false,
             release_pending: false,
@@ -217,7 +213,6 @@ impl NotificationSession {
         self.group_page = 0;
         self.detail_page = 0;
         self.return_context = None;
-        self.global_settings_open = false;
     }
 
     pub fn suspend_for_route(&mut self) {
@@ -313,10 +308,6 @@ pub fn draw_notification_overlay(ctx: &Context<'_>) -> Option<super::UiAction> {
         NotificationTab::Settings => settings::draw_card(ctx),
     };
     action.map(super::UiAction::Notification)
-}
-
-pub fn draw_global_settings(ctx: &Context<'_>) -> Option<super::UiAction> {
-    settings::draw_global(ctx).map(super::UiAction::Notification)
 }
 
 fn rail_width(group_count: usize, has_more: bool) -> f32 {

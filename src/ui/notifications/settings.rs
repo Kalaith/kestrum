@@ -1,4 +1,4 @@
-//! Campaign and title-menu delivery controls share the same preference choices.
+//! Delivery controls inside the in-campaign notification card.
 
 use super::*;
 use crate::ui::components::{body, button, centered, BRASS, CREAM, MUTED};
@@ -7,7 +7,6 @@ use macroquad::prelude::*;
 use macroquad_toolkit::ui::truncate_text_to_width_ex;
 
 const CARD_KINDS_PER_PAGE: usize = 3;
-const GLOBAL_KINDS_PER_PAGE: usize = 2;
 
 pub(super) fn draw_card(ctx: &Context<'_>) -> Option<NotificationAction> {
     let card = card_bounds(ctx.view.bounds());
@@ -41,56 +40,6 @@ pub(super) fn draw_card(ctx: &Context<'_>) -> Option<NotificationAction> {
         pages,
         Rect::new(card.x + 14.0, card.y + 492.0, card.w - 28.0, 48.0),
     )
-}
-
-pub(super) fn draw_global(ctx: &Context<'_>) -> Option<NotificationAction> {
-    let panel = Rect::new(378.0, 104.0, 524.0, 512.0);
-    centered(
-        ctx,
-        rules_term(ctx, "ui_notification_settings", "Notification delivery"),
-        vec2(panel.x + panel.w * 0.5, panel.y + 111.0),
-        19.0,
-        BRASS,
-    );
-    if let Some(action) = draw_global_category(ctx, panel) {
-        return Some(action);
-    }
-    let kinds = visible_kinds(ctx.notifications.settings_category);
-    let pages = kinds.len().div_ceil(GLOBAL_KINDS_PER_PAGE).max(1);
-    let page = ctx.notifications.settings_page.min(pages - 1);
-    for (offset, kind) in kinds
-        .iter()
-        .skip(page * GLOBAL_KINDS_PER_PAGE)
-        .take(GLOBAL_KINDS_PER_PAGE)
-        .enumerate()
-    {
-        let y = panel.y + 178.0 + offset as f32 * 68.0;
-        if let Some(action) = draw_kind_row(ctx, *kind, y, panel.x + 18.0, panel.w - 36.0) {
-            return Some(action);
-        }
-    }
-    if let Some(action) = draw_pager(
-        ctx,
-        page,
-        pages,
-        Rect::new(panel.x + 18.0, panel.y + 315.0, panel.w - 36.0, 44.0),
-    ) {
-        return Some(action);
-    }
-    if let Some(action) = draw_bulk_actions(
-        ctx,
-        Rect::new(panel.x + 18.0, panel.y + 372.0, panel.w - 36.0, 46.0),
-    ) {
-        return Some(action);
-    }
-    button(
-        ctx,
-        Rect::new(panel.x + 144.0, panel.bottom() - 66.0, 236.0, 48.0),
-        rules_term(ctx, "ui_back", "Back"),
-        true,
-        false,
-    )
-    .then_some(NotificationAction::CloseGlobalSettings)
 }
 
 fn draw_categories(ctx: &Context<'_>) -> Option<NotificationAction> {
@@ -155,42 +104,6 @@ fn draw_bulk_actions(ctx: &Context<'_>, row: Rect) -> Option<NotificationAction>
         false,
     )
     .then_some(NotificationAction::RestoreDefaults)
-}
-
-fn draw_global_category(ctx: &Context<'_>, panel: Rect) -> Option<NotificationAction> {
-    let options = categories();
-    let current = options
-        .iter()
-        .position(|category| *category == ctx.notifications.settings_category)
-        .unwrap_or(0);
-    let y = panel.y + 126.0;
-    if button(
-        ctx,
-        Rect::new(panel.x + 18.0, y, 104.0, 48.0),
-        rules_term(ctx, "ui_previous", "Previous"),
-        current > 0,
-        false,
-    ) {
-        return Some(NotificationAction::ToggleSettingsCategory(
-            options[current - 1],
-        ));
-    }
-    let label = category_name(ctx, options[current]);
-    centered(
-        ctx,
-        label,
-        vec2(panel.x + panel.w * 0.5, y + 30.0),
-        17.0,
-        CREAM,
-    );
-    button(
-        ctx,
-        Rect::new(panel.right() - 122.0, y, 104.0, 48.0),
-        rules_term(ctx, "ui_next", "Next"),
-        current + 1 < options.len(),
-        false,
-    )
-    .then(|| NotificationAction::ToggleSettingsCategory(options[current + 1]))
 }
 
 fn draw_kind_row(
@@ -357,18 +270,6 @@ fn visible_kinds(selected: NotificationSettingsCategory) -> Vec<NotificationKind
         .into_iter()
         .filter(|kind| wanted.is_none_or(|category| kind.category() == category))
         .collect()
-}
-
-fn category_name<'a>(ctx: &'a Context<'_>, category: NotificationSettingsCategory) -> &'a str {
-    if let Some(category) = category_for(category) {
-        ctx.notification_rules
-            .categories
-            .get(&category)
-            .map(String::as_str)
-            .unwrap_or("Events")
-    } else {
-        rules_term(ctx, "ui_all_notification_types", "All types")
-    }
 }
 
 pub(super) fn category_short_name<'a>(

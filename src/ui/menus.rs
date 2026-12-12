@@ -154,7 +154,6 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
     );
     let title_key = match ctx.state.overlay {
         Overlay::Menu => "menu",
-        Overlay::Settings => "map_and_notifications",
         Overlay::Help => "help_title",
         Overlay::Credits => "credits",
         Overlay::ConfirmNew => "new_title",
@@ -177,12 +176,8 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
         | Overlay::Settlement
         | Overlay::Battlefield => return None,
     };
-    let notification_settings =
-        ctx.state.overlay == Overlay::Settings && ctx.notifications.global_settings_open;
-    if !notification_settings {
-        centered(ctx, &ctx.text(title_key), vec2(640.0, 159.0), 28.0, CREAM);
-        horizontal_rule(vec2(640.0, 184.0), 206.0);
-    }
+    centered(ctx, &ctx.text(title_key), vec2(640.0, 159.0), 28.0, CREAM);
+    horizontal_rule(vec2(640.0, 184.0), 206.0);
     let action = match ctx.state.overlay {
         Overlay::Menu => {
             if ctx
@@ -194,7 +189,6 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
                 pause(ctx)
             }
         }
-        Overlay::Settings => settings(ctx),
         Overlay::Help => help::draw(ctx),
         Overlay::Credits => {
             credits(ctx);
@@ -222,9 +216,6 @@ pub fn overlay(ctx: &Context<'_>) -> Option<UiAction> {
     };
     if action.is_some() {
         return action;
-    }
-    if notification_settings {
-        return None;
     }
     let key = if ctx.state.overlay == Overlay::ConfirmNew {
         "cancel"
@@ -300,59 +291,6 @@ fn pause(ctx: &Context<'_>) -> Option<UiAction> {
         ) {
             return Some(action);
         }
-    }
-    None
-}
-
-fn settings(ctx: &Context<'_>) -> Option<UiAction> {
-    if ctx.notifications.global_settings_open {
-        return super::notifications::draw_global_settings(ctx);
-    }
-    for (index, (key, value, action)) in [
-        (
-            "labels",
-            if ctx.preferences.hide_labels {
-                "off"
-            } else {
-                "on"
-            },
-            UiAction::ToggleLabels,
-        ),
-        (
-            "contrast",
-            if ctx.preferences.high_contrast {
-                "high"
-            } else {
-                "standard"
-            },
-            UiAction::ToggleContrast,
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let y = 232.0 + index as f32 * 95.0;
-        body(ctx, &ctx.text(key), vec2(415.0, y + 30.0), 23.0, CREAM);
-        if button(
-            ctx,
-            Rect::new(724.0, y, 144.0, 48.0),
-            &ctx.text(value),
-            true,
-            true,
-        ) {
-            return Some(action);
-        }
-    }
-    if button(
-        ctx,
-        Rect::new(478.0, 382.0, 324.0, 48.0),
-        super::notifications::rules_term(ctx, "ui_notification_settings", "Notifications"),
-        true,
-        false,
-    ) {
-        return Some(UiAction::Notification(
-            super::NotificationAction::OpenGlobalSettings,
-        ));
     }
     None
 }

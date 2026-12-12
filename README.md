@@ -142,11 +142,10 @@ places, routes and resources. Menu contains Kingdom, Records,
 save/load, settings and help. Recruit, Build and Focus also open directly from
 an owned place's compact map inspector.
 
-The title, campaign, observer and Escape menus all open **Settings**.
-Use **General** for fullscreen and sound. Choose **Map & Notifications** to
-change map labels, contrast or individual notification rules. These changes
-take effect immediately. **Back** returns to General with your pending edits
-intact. Apply or cancel those edits to return to the menu you came from.
+The title, campaign, observer and Escape menus all open the same full-window
+**Settings** page. **General** holds fullscreen, sound, map names and label
+contrast; **Notifications** sets how each event type is delivered. **Apply**
+saves both tabs and **Cancel** discards both. **Defaults** resets the visible tab.
 
 The introduction starts by managing the capital and paying for city development,
 then enters that capital's region and returns to the Country Map. Movement

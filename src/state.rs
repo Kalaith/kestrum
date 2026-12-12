@@ -50,7 +50,6 @@ pub enum Screen {
 pub enum Overlay {
     None,
     Menu,
-    Settings,
     Help,
     Credits,
     ConfirmNew,
@@ -410,11 +409,7 @@ impl GameState {
     pub fn back(&mut self) {
         self.overlay = match self.overlay {
             Overlay::None if self.screen == Screen::Campaign => Overlay::Menu,
-            Overlay::Settings | Overlay::Help | Overlay::Saves
-                if self.screen == Screen::Campaign =>
-            {
-                Overlay::Menu
-            }
+            Overlay::Help | Overlay::Saves if self.screen == Screen::Campaign => Overlay::Menu,
             _ => Overlay::None,
         };
     }

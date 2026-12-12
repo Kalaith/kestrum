@@ -154,7 +154,7 @@ not invent advance knowledge or delay game rules to guarantee warning time.
 ## Noise controls and message lifecycle
 
 **Notification settings** is a visible action on every card and in
-**Menu → Settings → Notifications**. The top-bar **Notifications** control
+**Settings → Notifications**. The top-bar **Notifications** control
 opens the same compact surface with **Recent** and **Settings** tabs. Settings
 can be reached even when every category is muted and the event rail is empty.
 Use broad categories with expandable individual message types, so “growth

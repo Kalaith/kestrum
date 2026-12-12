@@ -197,3 +197,18 @@ pub fn horizontal_rule(center: Vec2, half_width: f32) {
     );
     draw_poly(center.x, center.y, 4, 4.0, 0.0, BRASS);
 }
+
+/// The shared Settings window and pause menu wear Kestrum's palette and type.
+pub fn style_shared_menus(assets: &macroquad_toolkit::assets::AssetManager) {
+    macroquad_toolkit::settings::set_menu_style(macroquad_toolkit::settings::MenuStyle {
+        background: Color::new(0.05, 0.09, 0.09, 1.0),
+        card: Color::new(0.06, 0.11, 0.11, 0.98),
+        control: Color::new(0.13, 0.19, 0.18, 1.0),
+        control_hover: Color::new(0.24, 0.30, 0.25, 1.0),
+        edge: BRASS,
+        accent: BRASS,
+        text: CREAM,
+        heading_font: assets.get_font("cinzel").cloned(),
+        body_font: assets.get_font("body").cloned(),
+    });
+}

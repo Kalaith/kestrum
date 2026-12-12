@@ -90,8 +90,6 @@ impl Game {
         self.apply(UiAction::Open(Overlay::Menu));
         let settings = self.capture_sheet_tap(vec2(1079.0, 568.0));
         assert!(matches!(settings, UiAction::OpenSettings));
-        // The shared editor owns the first page. Exercise its game detail here.
-        self.apply(UiAction::Open(Overlay::Settings));
         let back = vec2(960.0, 752.0);
         assert!(self
             .capture_sheet_pointer(back, Some(back), false)
@@ -103,10 +101,6 @@ impl Game {
         assert!(self
             .capture_sheet_pointer(vec2(640.0, 572.0), Some(vec2(640.0, 572.0)), true)
             .is_none());
-        let action = self.capture_sheet_tap(back);
-        assert!(matches!(action, UiAction::Back));
-        self.apply(action);
-        assert_eq!(self.state.overlay, Overlay::Menu);
         let action = self.capture_sheet_tap(back);
         assert!(matches!(action, UiAction::Back));
         self.apply(action);

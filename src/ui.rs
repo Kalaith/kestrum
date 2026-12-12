@@ -48,6 +48,7 @@ pub use army::{
 pub use atlas::map_controls_contain;
 pub use battle::{BattleTab, BattleView};
 pub use battlefield::{BattlefieldAction, BattlefieldView, TacticEdit};
+pub use components::style_shared_menus;
 pub use history::{HistoryMode, HistoryView, RecordCategory, HISTORY_ROWS_PER_SCREEN};
 pub use kingdom::{KingdomIntent, KingdomView, KINGDOM_PAGE_SIZE};
 pub use menus::{HELP_PAGE_COUNT, MAP_KEY_PAGE};
@@ -58,7 +59,7 @@ pub use movement::{MoveStage, MoveView, MOVE_GROUP_PAGE_SIZE, ROUTE_PAGE_SIZE};
 pub use notifications::{
     draw_notification_overlay, is_open_for_map, notification_controls_contain,
     notification_reserved_rects, rail_bounds, NotificationAction, NotificationSession,
-    NotificationSettingsCategory, NotificationTab,
+    NotificationTab,
 };
 pub use observer::controls_contain as observer_controls_contain;
 pub use observer::ObserverEventLog;
@@ -265,8 +266,6 @@ pub enum UiAction {
     MapKey,
     FocusMapGroup([f32; 2], f32),
     Recenter,
-    ToggleLabels,
-    ToggleContrast,
     DismissFeedback,
     OpenSettings,
     Quit,

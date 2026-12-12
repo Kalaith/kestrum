@@ -117,7 +117,6 @@ impl Game {
             }
             NotificationAction::Close => {
                 self.notifications.is_open = false;
-                self.notifications.global_settings_open = false;
             }
             NotificationAction::SetTab(tab) => {
                 if !self.notifications.is_open {
@@ -145,12 +144,6 @@ impl Game {
             }
             NotificationAction::Page(delta) => self.change_notification_page(delta),
             NotificationAction::OpenRecords => self.open_notification_records(),
-            NotificationAction::OpenGlobalSettings => {
-                self.notifications.global_settings_open = true;
-            }
-            NotificationAction::CloseGlobalSettings => {
-                self.notifications.global_settings_open = false;
-            }
             NotificationAction::MarkAllRead => {
                 self.mutate_notification_inbox(|inbox| {
                     inbox.mark_all_read();
@@ -311,7 +304,7 @@ impl Game {
         self.save_preferences();
     }
 
-    fn sync_notification_preferences(&mut self) {
+    pub(super) fn sync_notification_preferences(&mut self) {
         match &mut self.state.campaign {
             Some(Campaign::Strategic(campaign)) if !campaign.observer_mode => {
                 campaign
@@ -339,15 +332,6 @@ impl Game {
     }
 
     fn change_notification_page(&mut self, delta: i32) {
-        if self.notifications.global_settings_open {
-            let last_page = self.notification_settings_last_page();
-            self.notifications.settings_page = self
-                .notifications
-                .settings_page
-                .saturating_add_signed(delta as isize)
-                .min(last_page);
-            return;
-        }
         match self.notifications.tab {
             NotificationTab::Recent if self.notifications.selected.is_some() => {
                 self.notifications.detail_page = self
@@ -438,12 +422,7 @@ impl Game {
             .keys()
             .filter(|kind| category.is_none_or(|category| kind.category() == category))
             .count();
-        let page_size = if self.notifications.global_settings_open {
-            2
-        } else {
-            3
-        };
-        count.div_ceil(page_size).saturating_sub(1)
+        count.div_ceil(3).saturating_sub(1)
     }
 
     fn show_notification_on_map(&mut self, id: NotificationId) {

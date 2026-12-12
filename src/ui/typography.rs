@@ -13,9 +13,6 @@ pub fn prepare_dynamic_text(ctx: &Context<'_>, feedback: Option<&str>) {
     {
         super::notifications::prepare_text(ctx);
     }
-    if ctx.notifications.global_settings_open && ctx.state.overlay == Overlay::Settings {
-        super::notifications::prepare_text(ctx);
-    }
     if ctx.state.overlay == Overlay::Kingdom {
         super::kingdom::prepare_text(ctx);
     }

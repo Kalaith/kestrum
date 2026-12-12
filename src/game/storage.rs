@@ -180,27 +180,15 @@ impl Game {
         use macroquad_toolkit::menu::MenuEvent;
         match event {
             MenuEvent::ExitToMenu => self.apply(UiAction::MainMenu),
-            MenuEvent::Action("options") => {
-                self.settings_detail_return = Some(self.state.overlay);
-                self.apply(UiAction::Open(Overlay::Settings));
-            }
             MenuEvent::Action("campaign_menu") => self.state.overlay = Overlay::Menu,
             MenuEvent::Action("save") => self.apply(UiAction::Save),
             MenuEvent::Action("load") => self.apply(UiAction::Load),
-            MenuEvent::SettingsApplied(_) | MenuEvent::Action(_) => {}
+            MenuEvent::SettingsApplied(_) => self.adopt_settings(),
+            MenuEvent::Action(_) => {}
         }
     }
 
     pub(super) fn go_back(&mut self) {
-        if self.state.overlay == Overlay::Settings && self.notifications.global_settings_open {
-            self.apply_notification_action(ui::NotificationAction::CloseGlobalSettings);
-            return;
-        }
-        if self.state.overlay == Overlay::Settings && macroquad_toolkit::menu::return_to_settings()
-        {
-            self.state.overlay = self.settings_detail_return.take().unwrap_or(Overlay::None);
-            return;
-        }
         if self.state.overlay == Overlay::None && self.notifications.is_open {
             self.apply_notification_action(ui::NotificationAction::Close);
             return;
